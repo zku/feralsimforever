@@ -1,4 +1,5 @@
 /target
+/dist
 ui/src/node_modules
 
 # never publish keys or personal files

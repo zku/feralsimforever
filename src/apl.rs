@@ -49,6 +49,9 @@ pub const SHORT: [(&str, &str); 4] = [("rip.missing", "(rip.down >= 0)"), ("rake
 #[serde(rename_all = "lowercase")]
 #[repr(u8)]
 pub enum Action { Pool, Shred, Claw, Rake, Rip, Bite, Shift, Ff, Ravage, Innervate, Tea, Potion, Rune }
+/// v * c + b, rounded once where the CPU can do that. In software it would take longer than all the rest.
+#[inline(always)] fn fused(v: f32, c: f32, b: f32) -> f32 { if cfg!(target_feature = "fma") { v.mul_add(c, b) } else { v * c + b } }
+
 impl Action {
     fn parse(s: &str) -> Option<Action> {
         use Action::*;
@@ -153,7 +156,7 @@ impl Split {
                 let v = x[(p.f[r] as usize) & (NX - 1)];
                 let c = p.c[r];
                 let b = &p.b[r];
-                for i in 0..NB { let t = v.mul_add(c, b[i]); need[i] = if t > need[i] { t } else { need[i] } }
+                for i in 0..NB { let t = fused(v, c, b[i]); need[i] = if t > need[i] { t } else { need[i] } }
             }
             let mut m = 0u32;
             for i in 0..NB { m |= ((need[i] <= EPS) as u32) << i }

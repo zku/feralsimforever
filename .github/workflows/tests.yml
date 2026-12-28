@@ -1,4 +1,4 @@
-name: Tests
+name: Tests and web page
 
 on:
   push:
@@ -23,6 +23,7 @@ env:
 
 jobs:
   test:
+    name: Program on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -47,3 +48,49 @@ jobs:
         run: cargo build --release --locked
       - name: Start the program and simulate one cat
         run: node .github/smoke.mjs
+
+  web:
+    name: Version for browsers
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Update Rust
+        run: rustup update stable --no-self-update && rustup default stable && rustup target add wasm32-unknown-unknown
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: web-${{ hashFiles('Cargo.lock') }}
+      - name: Build for browsers
+        run: cargo build --release --locked -p feralsim-web --target wasm32-unknown-unknown
+        env:
+          RUSTFLAGS: -C target-feature=+simd128
+      - name: Build the program to compare with
+        run: cargo build --release --locked
+      - name: Both give the same numbers
+        run: node web/check.mjs target/wasm32-unknown-unknown/release/feralsim_web.wasm target/release/feralsim
+      - name: Put the page together
+        run: node web/build.mjs target/wasm32-unknown-unknown/release/feralsim_web.wasm dist
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+  publish:
+    name: Publish the page
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: [test, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.page.outputs.page_url }}
+    steps:
+      - id: page
+        uses: actions/deploy-pages@v5

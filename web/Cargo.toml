@@ -1,0 +1,16 @@
+[package]
+name = "feralsim-web"
+version = "0.1.0"
+edition = "2021"
+description = "The simulator compiled for browsers: the same engine, without the parts that need a computer around them"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+wide = "1.8"
+bytemuck = "1.25.2"

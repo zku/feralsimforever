@@ -1,5 +1,5 @@
 // Starts the built program, opens its page and simulates the default cat once: does it run on this system at all?
-import { spawn } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -21,5 +21,6 @@ try {
   need(page.includes('feralsim'), 'the page is served and its script can be read')
   need((await fetch(`${url}/scene.js`)).ok, 'the 3D code is served')
   const r = await json('sim', { setup: info.setup })
-  need(r.dps > 845 && r.dps < 862, `the default cat does ${r.dps?.toFixed(1)} DPS, expected about 853.5`)
+  const want = JSON.parse(execFileSync(exe, ['json'], { env, input: JSON.stringify({ n: 20000, setup: info.setup }) + '\n' })).lanes
+  need(want > 300 && Math.abs(r.dps / want - 1) < 0.003, `the default cat does ${r.dps?.toFixed(1)} DPS on the page and ${want?.toFixed(1)} on the command line`)
 } catch (e) { console.error('failed:', e.message); process.exitCode = 1 } finally { app.kill() }

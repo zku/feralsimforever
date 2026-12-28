@@ -124,6 +124,27 @@ pub struct Detail {
     pub rip_cp: [u64; 6], pub bite_cp: [u64; 6],
 }
 
+impl crate::work::Part for Detail {
+    fn put(&self, o: &mut Vec<f64>) {
+        macro_rules! arr { ($($f:ident)*) => { $( o.extend(self.$f.iter().map(|x| *x as f64)); )* } }
+        macro_rules! vecs { ($($f:ident)*) => { $( o.push(self.$f.len() as f64); o.extend(self.$f.iter().map(|x| *x as f64)); )* } }
+        macro_rules! num { ($($f:ident)*) => { $( o.push(self.$f as f64); )* } }
+        arr!(casts hits crits avoided glances rip_cp bite_cp);
+        vecs!(buff_up proc_n proc_dmg use_n);
+        num!(looks idles shorts polls shifts ffs innervates omens teas potions runes energy_spent energy_wasted mana_end cp_wasted oom_us rip_up rake_up);
+    }
+    fn get(i: &mut std::slice::Iter<f64>) -> Detail {
+        let mut d = Detail::default();
+        let mut one = || *i.next().unwrap_or(&0.0);
+        macro_rules! arr { ($($f:ident)*) => { $( for x in d.$f.iter_mut() { *x = one() as _ } )* } }
+        macro_rules! vecs { ($($f:ident)*) => { $( let n = one() as usize; d.$f = (0..n).map(|_| one() as _).collect(); )* } }
+        macro_rules! num { ($($f:ident)*) => { $( d.$f = one() as _; )* } }
+        arr!(casts hits crits avoided glances rip_cp bite_cp);
+        vecs!(buff_up proc_n proc_dmg use_n);
+        num!(looks idles shorts polls shifts ffs innervates omens teas potions runes energy_spent energy_wasted mana_end cp_wasted oom_us rip_up rake_up);
+        d
+    }
+}
 impl Detail {
     pub fn add(&mut self, o: &Detail) {
         macro_rules! arr { ($($f:ident)*) => { $( for (a, b) in self.$f.iter_mut().zip(&o.$f) { *a += *b } )* } }

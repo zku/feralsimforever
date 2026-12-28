@@ -9,12 +9,11 @@
 use crate::data::{db, Item};
 use crate::engine::Ready;
 use crate::stats::*;
-use rayon::prelude::*;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use crate::work::Instant;
 
 /// Raises a shared maximum, kept as the bits of an f64.
 fn raise(a: &AtomicU64, m: f64) { let mut b = a.load(Relaxed); while m > f64::from_bits(b) { match a.compare_exchange_weak(b, m.to_bits(), Relaxed, Relaxed) { Ok(_) => break, Err(x) => b = x } } }
@@ -112,6 +111,35 @@ impl Acc {
 #[derive(Clone, Debug)]
 pub struct Row { pub p: Point, pub a: Acc }
 
+/// batches of the first look
+const FIRST: u32 = 4;
+#[cfg(target_family = "wasm")]
+const AHEAD: usize = 40;
+#[cfg(target_family = "wasm")]
+type Asked = (Vec<(u32, u32, u32)>, usize, usize);
+/// A piece of a search, worked on by another copy of the program: for every point the number of batches it played and
+/// their sums. No batches: it cannot be simulated. One instead of four: hopeless already.
+#[cfg(target_family = "wasm")]
+pub fn piece(what: &str) -> Result<Vec<f64>, String> {
+    #[derive(Deserialize)] struct Q { base: Setup, seed: u64, from: u32, to: u32, best: Option<f64>, texts: Vec<String>, points: Vec<Asked> }
+    let q: Q = serde_json::from_str(what).map_err(|e| e.to_string())?;
+    let job = Job::default();
+    let s = Search { base: &q.base, job: &job, seed: q.seed, keep: 0, goal: 0.0, t0: Instant::now() };
+    let texts: Vec<Arc<str>> = q.texts.iter().map(|t| t.as_str().into()).collect();
+    let (mut setup, mut best, mut o) = (q.base.clone(), q.best, vec![]);
+    for (g, t, a) in &q.points {
+        let mut p = Point { gear: [Gear::default(); NSLOT], tal: texts[*t].clone(), apl: texts[*a].clone() };
+        for (x, g) in p.gear.iter_mut().zip(g) { *x = Gear { id: g.0, ench: g.1, sfx: g.2 } }
+        let mut a = Acc::default();
+        let ok = match best {
+            None => s.eval(&mut setup, &p, &mut a, q.from, q.to),
+            Some(b) => s.eval(&mut setup, &p, &mut a, 0, 1) && { best = Some(b.max(a.sum[0])); a.sum[0] < b - 14.0 || s.eval(&mut setup, &p, &mut a, 1, q.to) },
+        };
+        o.push(if ok { (a.n - if best.is_none() { q.from } else { 0 }) as f64 } else { 0.0 }); o.extend(a.sum);
+    }
+    Ok(o)
+}
+
 pub struct Search<'a> { pub base: &'a Setup, pub job: &'a Job, pub seed: u64, pub keep: usize, /// error the final ranking aims for, DPS
     pub goal: f64, pub t0: Instant }
 
@@ -132,18 +160,41 @@ impl<'a> Search<'a> {
 
     /// Ranks `total` candidates, best first. The base setup always takes part and is returned on its own as well.
     /// `last` is the batch count of the final round.
-    pub fn race(&self, total: u64, get: &(dyn Fn(u64) -> Option<Point> + Sync), keep: usize, last: u32) -> (Vec<Row>, Row) {
-        const FIRST: u32 = 4;
+    pub async fn race(&self, total: u64, get: &(dyn Fn(u64) -> Option<Point> + Sync), keep: usize, last: u32) -> (Vec<Row>, Row) {
         let base = Point::of(self.base);
         let mut b0 = Row { p: base.clone(), a: Acc::default() };
         self.eval(&mut self.base.clone(), &base, &mut b0.a, 0, FIRST);
-        // round one, streamed: only candidates near the best so far are kept, so millions fit in memory
+        let mut rows = self.look(total, get, &b0).await;
+        let mut n = FIRST;
+        let mut round = 1;
+        loop {
+            crate::work::sort(&mut rows, |a, b| b.a.mean().total_cmp(&a.a.mean()));
+            self.cut(&mut rows, keep);
+            round += 1;
+            self.publish(&rows, &b0, round);
+            if n >= last || self.stopped() || rows.is_empty() { break }
+            // settled early: everyone left is known to well within the goal
+            if n >= 64 && rows.len() <= keep && self.settled(&rows, &b0, last) { break }
+            let to = (n * 4).min(last);
+            self.more(&mut rows, &mut b0, n, to, last).await;
+            // stopped halfway: rows with different batch counts cannot be compared
+            if self.stopped() { let m = rows.iter().map(|r| r.a.n).max().unwrap_or(0); let full = rows.iter().filter(|r| r.a.n == m).count(); if full >= keep.min(rows.len()) { rows.retain(|r| r.a.n == m) } else { rows.retain(|r| r.a.n < m || m == n) } }
+            n = to;
+        }
+        rows.truncate(keep);
+        (rows, b0)
+    }
+    /// The first round: everyone gets a short look. Streamed, and only candidates near the best so far are kept, so millions
+    /// fit in memory.
+    #[cfg(not(target_family = "wasm"))]
+    async fn look(&self, total: u64, get: &(dyn Fn(u64) -> Option<Point> + Sync), b0: &Row) -> Vec<Row> {
+        use rayon::prelude::*;
         let best = AtomicU64::new(b0.a.mean().to_bits());
         let best1 = AtomicU64::new(b0.a.sum[0].to_bits());
         let slack = 14.0; // DPS; well over the paired error of 64 fights
         let seen = AtomicU64::new(0);
         let chunk = 64u64;
-        let mut rows: Vec<Row> = (0..total.div_ceil(chunk)).into_par_iter().fold(|| (self.base.clone(), Vec::<Row>::new()), |(mut s, mut v), c| {
+        (0..total.div_ceil(chunk)).into_par_iter().fold(|| (self.base.clone(), Vec::<Row>::new()), |(mut s, mut v), c| {
             if self.stopped() { return (s, v) }
             let watched = clock() < self.job.show.until.load(Relaxed);
             let mut dots = vec![];
@@ -172,28 +223,79 @@ impl<'a> Search<'a> {
             let n = seen.fetch_add(chunk, Relaxed) + chunk;
             if n % 1024 == 0 || total < 1024 { self.view(|w| w.progress = (n as f64 / total as f64).min(1.0) * 0.7) }
             (s, v)
-        }).map(|x| x.1).reduce(Vec::new, |mut a, mut b| { if a.len() < b.len() { std::mem::swap(&mut a, &mut b) } a.append(&mut b); a });
-        let mut n = FIRST;
-        let mut round = 1;
+        }).map(|x| x.1).reduce(Vec::new, |mut a, mut b| { if a.len() < b.len() { std::mem::swap(&mut a, &mut b) } a.append(&mut b); a })
+    }
+    /// Takes the rows, and the base setup, from batch `n` to batch `to`.
+    #[cfg(not(target_family = "wasm"))]
+    async fn more(&self, rows: &mut [Row], b0: &mut Row, n: u32, to: u32, last: u32) {
+        use rayon::prelude::*;
+        let k = AtomicU64::new(0);
+        let all = rows.len() as f64;
+        rows.par_iter_mut().for_each_init(|| self.base.clone(), |s, r| if !self.stopped() { let from = r.a.n; self.eval(s, &r.p, &mut r.a, from, to); let q = k.fetch_add(1, Relaxed); if q % 64 == 0 { self.view(|w| w.progress = 0.7 + 0.3 * (n as f64 + (to - n) as f64 * q as f64 / all) / last as f64) } });
+        let p = b0.p.clone();
+        self.eval(&mut self.base.clone(), &p, &mut b0.a, n, to);
+    }
+    /// The same two rounds with the work sent out as messages, a few pieces ahead of the answers.
+    #[cfg(target_family = "wasm")]
+    async fn look(&self, total: u64, get: &(dyn Fn(u64) -> Option<Point> + Sync), b0: &Row) -> Vec<Row> {
+        let slack = 14.0;
+        let (mut best, mut best1) = (b0.a.mean(), b0.a.sum[0]);
+        let (mut rows, mut out, mut i): (Vec<Row>, std::collections::VecDeque<(Vec<(u64, Point)>, crate::work::Reply)>, u64) = (vec![], Default::default(), 0);
+        let quick = total >= 2000;
         loop {
-            rows.par_sort_unstable_by(|a, b| b.a.mean().total_cmp(&a.a.mean()));
-            self.cut(&mut rows, keep);
-            round += 1;
-            self.publish(&rows, &b0, round);
-            if n >= last || self.stopped() || rows.is_empty() { break }
-            // settled early: everyone left is known to well within the goal
-            if n >= 64 && rows.len() <= keep && self.settled(&rows, &b0, last) { break }
-            let to = (n * 4).min(last);
-            let k = AtomicU64::new(0);
-            let all = rows.len() as f64;
-            rows.par_iter_mut().for_each_init(|| self.base.clone(), |s, r| if !self.stopped() { let from = r.a.n; self.eval(s, &r.p, &mut r.a, from, to); let q = k.fetch_add(1, Relaxed); if q % 64 == 0 { self.view(|w| w.progress = 0.7 + 0.3 * (n as f64 + (to - n) as f64 * q as f64 / all) / last as f64) } });
-            // stopped halfway: rows with different batch counts cannot be compared
-            if self.stopped() { let m = rows.iter().map(|r| r.a.n).max().unwrap_or(0); let full = rows.iter().filter(|r| r.a.n == m).count(); if full >= keep.min(rows.len()) { rows.retain(|r| r.a.n == m) } else { rows.retain(|r| r.a.n < m || m == n) } }
-            self.eval(&mut self.base.clone(), &base, &mut b0.a, n, to);
-            n = to;
+            while i < total && out.len() < AHEAD && !self.stopped() {
+                let mut v = vec![];
+                while i < total && v.len() < 48 { if let Some(p) = get(i) { v.push((i, p)) } i += 1 }
+                if !v.is_empty() { let m = self.ask(v.iter().map(|x| &x.1), 0, FIRST, if quick { best1 } else { f64::NAN }); out.push_back((v, m)) }
+            }
+            let Some((v, m)) = out.pop_front() else { break };
+            let got = m.await;
+            let watched = clock() < self.job.show.until.load(Relaxed);
+            for ((i, p), x) in v.into_iter().zip(got.chunks(1 + G)) {
+                let mut a = Acc { sum: [0.0; G], n: x[0] as u32 };
+                a.sum.copy_from_slice(&x[1..]);
+                if a.n == 0 { continue }
+                self.job.fights.fetch_add(a.n as u64 * 16, Relaxed);
+                self.job.built.fetch_add(1, Relaxed);
+                best1 = best1.max(a.sum[0]);
+                let d = if a.n < FIRST { a.sum[0] - b0.a.sum[0] } else { a.mean() - b0.a.mean() };
+                if watched && i % 5 == 0 && self.job.show.room.load(Relaxed) > 0 { self.job.show.room.fetch_sub(1, Relaxed); self.job.show.dots.lock().unwrap().push((d as f32, keys(&p.gear, &p.tal, &p.apl))) }
+                if a.n < FIRST { continue }
+                best = best.max(a.mean());
+                if total < 20_000 || a.mean() > best - slack { rows.push(Row { p, a }) }
+            }
+            if total >= 20_000 && rows.len() > 65_536 { rows.retain(|r| r.a.mean() > best - slack) }
+            self.view(|w| w.progress = (i as f64 / total as f64).min(1.0) * 0.7);
         }
-        rows.truncate(keep);
-        (rows, b0)
+        rows
+    }
+    #[cfg(target_family = "wasm")]
+    async fn more(&self, rows: &mut [Row], b0: &mut Row, n: u32, to: u32, last: u32) {
+        // pieces of about 3000 fights: several rows, or a part of one
+        let step = (to - n).min(192);
+        let per = (192 / (to - n)).max(1) as usize;
+        let mut todo = vec![];
+        for from in (n..to).step_by(step as usize) { for k in (0..=rows.len()).step_by(per) { todo.push((k, (k + per).min(rows.len() + 1), from, (from + step).min(to))) } }
+        let all = todo.len() as f64;
+        let (mut out, mut sum, mut next) = (std::collections::VecDeque::new(), vec![[0.0; G]; rows.len() + 1], 0);
+        loop {
+            while next < todo.len() && out.len() < AHEAD && !self.stopped() { let (a, b, from, till) = todo[next]; next += 1; out.push_back((a, till - from, self.ask((a..b).map(|k| rows.get(k).map_or(&b0.p, |r| &r.p)), from, till, f64::NAN))) }
+            let Some((a, fights, m)) = out.pop_front() else { break };
+            for (k, x) in m.await.chunks(1 + G).enumerate() { for g in 0..G { sum[a + k][g] += x[1 + g] } self.job.fights.fetch_add(fights as u64 * 16, Relaxed); }
+            self.view(|w| w.progress = 0.7 + 0.3 * (n as f64 + (to - n) as f64 * next as f64 / all) / last as f64);
+        }
+        // stopped halfway: nobody has the new fights
+        if next < todo.len() { return }
+        for (r, s) in rows.iter_mut().chain(std::iter::once(b0)).zip(&sum) { for g in 0..G { r.a.sum[g] += s[g] } r.a.n = to }
+    }
+    #[cfg(target_family = "wasm")]
+    fn ask<'b>(&self, p: impl Iterator<Item = &'b Point>, from: u32, to: u32, best1: f64) -> crate::work::Reply {
+        // texts are long and mostly the same: each one is sent once
+        let mut texts: Vec<Arc<str>> = vec![];
+        let mut text = |t: &Arc<str>| texts.iter().position(|x| x == t).unwrap_or_else(|| { texts.push(t.clone()); texts.len() - 1 });
+        let p: Vec<Asked> = p.map(|p| (p.gear.iter().map(|g| (g.id, g.ench, g.sfx)).collect(), text(&p.tal), text(&p.apl))).collect();
+        let t: Vec<&str> = texts.iter().map(|t| &**t).collect();
+        crate::work::send(&serde_json::json!({"base": self.base, "seed": self.seed, "from": from, "to": to, "best": if best1.is_nan() { None } else { Some(best1) }, "texts": t, "points": p}).to_string())
     }
     /// Is more precision pointless? Yes once neighbours at the top are either told apart or within the goal of each other.
     fn settled(&self, rows: &[Row], b0: &Row, last: u32) -> bool {
@@ -224,19 +326,19 @@ impl<'a> Search<'a> {
         self.view(|w| { w.alive = rows.len() as u64; w.round = round; if !v.is_empty() { w.rows = v } w.base = views(&[base.clone()], base, 1).pop() }) }
 
     /// Every combination.
-    pub fn all(&self, sp: &Space, last: u32) -> Result<(Vec<Row>, Row), String> {
+    pub async fn all(&self, sp: &Space, last: u32) -> Result<(Vec<Row>, Row), String> {
         let d = sp.dims(self.base);
         let total = d.iter().try_fold(1u64, |a, x| a.checked_mul(x.len() as u64)).filter(|n| *n <= 1u64 << 40).ok_or("too many combinations")?;
         self.view(|v| { v.phase = "every combination".into(); v.total = total });
         let base = Point::of(self.base);
-        Ok(self.race(total, &|i| combine(&base, &d, i), self.keep, last))
+        Ok(self.race(total, &|i| combine(&base, &d, i), self.keep, last).await)
     }
 
     /// Climbs from several starting points, then races the combinations of whatever came close to the winner.
     ///
     /// A climb moves one step at a time, and between a Shred cat and a Claw cat lies a valley: talents, rotation and
     /// idol all have to change before it pays. So each kind of cat gets a climb of its own.
-    pub fn best(&self, sp: &Space, last: u32) -> Result<(Vec<Row>, Row), String> {
+    pub async fn best(&self, sp: &Space, last: u32) -> Result<(Vec<Row>, Row), String> {
         let base = Point::of(self.base);
         let uniq = |v: Vec<Arc<str>>| { let mut o: Vec<Arc<str>> = vec![]; for x in v { if !o.contains(&x) { o.push(x) } } o };
         let preset = crate::presets::TALENTS.iter().filter(|_| sp.free_talents).map(|t| Arc::from(t.1));
@@ -244,18 +346,18 @@ impl<'a> Search<'a> {
         let apls = uniq(std::iter::once(base.apl.clone()).chain(sp.apls.iter().map(|t| t.as_str().into())).collect());
         let mut loss: Loss = HashMap::new();
         // every kind of cat in the gear of `p`, best first; `each` keeps one per build and one per rotation
-        let kinds = |p: &Point| -> Vec<Row> {
+        let kinds = async |p: &Point| -> Vec<Row> {
             let v: Vec<Point> = tals.iter().flat_map(|t| apls.iter().map(move |a| (t, a))).map(|(t, a)| Point { gear: p.gear, tal: t.clone(), apl: a.clone() }).collect();
-            self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), v.len(), 64).0
+            self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), v.len(), 64).await.0
         };
         self.view(|w| w.phase = "first look at every build and rotation".into());
-        let first = kinds(&base);
+        let first = kinds(&base).await;
         let Some(top) = first.first() else { return Ok((vec![], Row { p: base, a: Acc::default() })) };
         let mut done: Vec<Point> = vec![]; // where the climbs ended, and the best of what they passed
-        let mut lead = self.climb(sp, vec![top.p.clone()], &mut loss, &mut done, false).unwrap_or(top.p.clone());
+        let mut lead = self.climb(sp, vec![top.p.clone()], &mut loss, &mut done, false).await.unwrap_or(top.p.clone());
         if !self.stopped() && (tals.len() > 1 || apls.len() > 1) {
             // the other kinds start from the gear just found: most of it suits any cat
-            let row = kinds(&lead);
+            let row = kinds(&lead).await;
             let mut starts: Vec<Point> = vec![];
             for t in &tals { if let Some(r) = row.iter().find(|r| r.p.tal == *t) { starts.push(r.p.clone()) } }
             // changing the rotation is one step, so rotations need a start of their own only when their numbers move too
@@ -267,20 +369,20 @@ impl<'a> Search<'a> {
                 if self.stopped() { break }
                 self.view(|w| { w.phase = format!("climbing from start {} of {}", k + 2, n + 1); w.progress = 0.0 });
                 let mut l: Loss = HashMap::new();
-                self.climb(sp, vec![p], &mut l, &mut done, false);
+                self.climb(sp, vec![p], &mut l, &mut done, false).await;
             }
             // every rotation as written, on the winners of the climbs
             let mut v = done.clone();
-            let ends = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), 6, 256).0;
+            let ends = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), 6, 256).await.0;
             for r in &ends { for a in &apls { let p = Point { apl: a.clone(), ..r.p.clone() }; if !v.contains(&p) { v.push(p) } } }
-            let ends = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), 24, 512).0;
+            let ends = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), 24, 512).await.0;
             if let Some(r) = ends.first() { if r.p != lead { loss.clear(); lead = r.p.clone() } }
             done = ends.into_iter().map(|r| r.p).collect();
         }
         let mut list: Vec<Row> = vec![];
         for _ in 0..3 {
             if self.stopped() { break }
-            if let Some(p) = self.climb(sp, std::iter::once(lead.clone()).chain(done.iter().take(3).cloned()).collect(), &mut loss, &mut done, true) { lead = p }
+            if let Some(p) = self.climb(sp, std::iter::once(lead.clone()).chain(done.iter().take(3).cloned()).collect(), &mut loss, &mut done, true).await { lead = p }
             if self.stopped() { break }
             // everything within reach of the winner, in every combination
             let mut near = Space::default();
@@ -296,7 +398,7 @@ impl<'a> Search<'a> {
             let total = d.iter().map(|x| x.len() as u64).product();
             self.trace(&format!("product {total}"));
             self.view(|w| { w.phase = "combinations of the closest options".into(); w.total = total });
-            let rows = self.race(total, &|i| combine(&lead, &d, i), self.keep, 256).0;
+            let rows = self.race(total, &|i| combine(&lead, &d, i), self.keep, 256).await.0;
             let Some(r) = rows.first() else { break };
             let same = r.p == lead;
             lead = r.p.clone();
@@ -307,13 +409,13 @@ impl<'a> Search<'a> {
         let mut v: Vec<Point> = list.into_iter().map(|r| r.p).collect();
         for p in std::iter::once(lead).chain(done) { if !v.contains(&p) { v.push(p) } }
         // when stopped, a short ranking of what was found so far still has to be made
-        if self.stopped() { let j = Job::default(); let s = Search { base: self.base, job: &j, seed: self.seed, keep: self.keep, goal: self.goal, t0: self.t0 }; return Ok(s.race(v.len() as u64, &|i| Some(v[i as usize].clone()), self.keep, 64)) }
-        Ok(self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), self.keep, last))
+        if self.stopped() { let j = Job::default(); let s = Search { base: self.base, job: &j, seed: self.seed, keep: self.keep, goal: self.goal, t0: self.t0 }; return Ok(s.race(v.len() as u64, &|i| Some(v[i as usize].clone()), self.keep, 64).await) }
+        Ok(self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), self.keep, last).await)
     }
     /// Compares the items somebody picked: a climb finds the enchants (and talents) that suit them, then every combination of
     /// the items is ranked with those, so that none of them is missing from the list.
-    pub fn picked(&self, sp: &Space, last: u32) -> Result<(Vec<Row>, Row), String> {
-        let (rows, base) = self.best(sp, last)?;
+    pub async fn picked(&self, sp: &Space, last: u32) -> Result<(Vec<Row>, Row), String> {
+        let (rows, base) = self.best(sp, last).await?;
         let Some(lead) = rows.first().map(|r| r.p.clone()) else { return Ok((rows, base)) };
         if self.stopped() { return Ok((rows, base)) }
         let mut all = Space::default();
@@ -329,7 +431,7 @@ impl<'a> Search<'a> {
         let n = d.iter().fold(1u64, |a, d| a.saturating_mul(d.len() as u64));
         if n > 2_000_000 { return Ok((rows, base)) }
         self.view(|w| { w.phase = "every combination of your items".into(); w.total = n });
-        let more = self.race(n, &|i| combine(&lead, &d, i), self.keep.max(400), 256).0;
+        let more = self.race(n, &|i| combine(&lead, &d, i), self.keep.max(400), 256).await.0;
         // one row per set of items: with the best enchants the climb saw for it, or the winner's
         type Key = ([(u32, u32); NSLOT], Arc<str>, Arc<str>);
         let key = |p: &Point| -> Key { (std::array::from_fn(|k| (p.gear[k].id, p.gear[k].sfx)), p.tal.clone(), p.apl.clone()) };
@@ -337,7 +439,7 @@ impl<'a> Search<'a> {
         let mut v: Vec<Point> = vec![];
         for from in [rows, more] { let mut seen: HashSet<Key> = HashSet::new(); for r in from { if seen.len() < self.keep && seen.insert(key(&r.p)) && !v.contains(&r.p) { v.push(r.p) } } }
         self.view(|w| w.phase = "settling the ranking".into());
-        let (mut rows, base) = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), v.len(), last);
+        let (mut rows, base) = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), v.len(), last).await;
         let mut seen: HashSet<Key> = HashSet::new();
         rows.retain(|r| seen.insert(key(&r.p)));
         Ok((rows, base))
@@ -346,7 +448,7 @@ impl<'a> Search<'a> {
 
     /// Tries every single change to the few best characters until none helps; returns the best and adds it and its
     /// neighbours to `done`. `loss` collects how much each option costs against the best character.
-    fn climb(&self, sp: &Space, mut beam: Vec<Point>, loss: &mut Loss, done: &mut Vec<Point>, thorough: bool) -> Option<Point> {
+    async fn climb(&self, sp: &Space, mut beam: Vec<Point>, loss: &mut Loss, done: &mut Vec<Point>, thorough: bool) -> Option<Point> {
         const BEAM: usize = 4;
         let mut found: Vec<Point> = vec![];
         // plain steps until they stop paying, then, in a thorough climb, one with pairs of changes in talents and rotation numbers
@@ -363,7 +465,7 @@ impl<'a> Search<'a> {
             let v: Vec<Point> = set.into_iter().filter(|p| p.wearable()).collect();
             self.trace(&format!("step {step} wide {wide} candidates {}", v.len()));
             self.view(|w| w.total = v.len() as u64);
-            let rows = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), 600, 16).0;
+            let rows = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), 600, 16).await.0;
             if rows.is_empty() { break }
             let lead = rows[0].a.mean();
             for r in &rows { let diff: Vec<usize> = (0..NSLOT).filter(|&k| r.p.gear[k] != rows[0].p.gear[k]).collect(); if diff.len() == 1 && r.p.tal == rows[0].p.tal && r.p.apl == rows[0].p.apl { loss.insert((diff[0], r.p.gear[diff[0]]), lead - r.a.mean()); } }
@@ -380,7 +482,7 @@ impl<'a> Search<'a> {
             }
             // settle the front with more fights
             let front: Vec<Point> = rows.iter().take(48).map(|r| r.p.clone()).chain(beam.iter().take(1).cloned()).chain(jumps.into_iter().filter(|p| p.wearable())).collect::<HashSet<_>>().into_iter().collect();
-            let rows = self.race(front.len() as u64, &|i| Some(front[i as usize].clone()), 32, 128).0;
+            let rows = self.race(front.len() as u64, &|i| Some(front[i as usize].clone()), 32, 128).await.0;
             if rows.is_empty() { break }
             let old = rows.iter().find(|r| r.p == beam[0]).map_or(f64::MIN, |r| r.a.mean());
             let stuck = rows[0].p == beam[0] || rows[0].a.mean() - old < 0.05;

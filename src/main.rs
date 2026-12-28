@@ -1,3 +1,4 @@
+mod api;
 mod apl;
 mod data;
 mod engine;
@@ -11,6 +12,7 @@ mod search;
 mod server;
 mod stats;
 mod update;
+mod work;
 #[cfg(test)]
 mod tests;
 
@@ -18,6 +20,7 @@ use engine::*;
 use search::Point;
 use stats::*;
 use std::time::Instant;
+use work::now;
 
 fn load(a: Option<&String>) -> Setup {
     let mut s: Setup = match a { Some(p) => serde_json::from_str(&std::fs::read_to_string(p).unwrap()).unwrap(), None => presets::default_setup() };
@@ -53,6 +56,12 @@ fn main() {
         }
         Some("update") => { // look for newer game data once
             println!("{}", update::once().unwrap_or_else(|e| e));
+        }
+        Some("take") => { // take [folder]: newer game data for the repository, with what changed; used by GitHub
+            match update::take(a.get(2).map_or("data", |s| s)) { Ok(Some(t)) => print!("{t}"), Ok(None) => println!("nothing new"), Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
+        }
+        Some("reference") => { // reference [file]: the test characters, simulated again by the newest wowsims
+            match update::reference(a.get(2).map_or("data/reference.json", |s| s)) { Ok(t) => println!("{t}"), Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
         }
         Some("verify") => { // verify [setup.json]: against the newest wowsims release
             match update::verify(a.get(2).map(|_| load(a.get(2)))) {
@@ -91,7 +100,7 @@ fn main() {
             let pool = search::Pool { max_ilvl: 80, phase: 1, ..Default::default() };
             let mut sp = pool.space(&base); sp.free_talents = true;
             for k in 0..NSLOT { println!("{} {}", SLOTS[k], sp.slots[k].len()) }
-            let (rows, b) = if a[2] == "all" { for k in 0..NSLOT { let k0 = Point::of(&base).gear[k]; if k < 10 { sp.slots[k].truncate(2); sp.slots[k].push(k0) } else { sp.slots[k].clear() } } s.all(&sp, 1024) } else { s.best(&sp, 4096) }.unwrap();
+            let (rows, b) = if a[2] == "all" { for k in 0..NSLOT { let k0 = Point::of(&base).gear[k]; if k < 10 { sp.slots[k].truncate(2); sp.slots[k].push(k0) } else { sp.slots[k].clear() } } now(s.all(&sp, 1024)) } else { now(s.best(&sp, 4096)) }.unwrap();
             for r in search::views(&rows, &b, 10) { println!("{:.2} ±{:.2}  vs base {:+.2} ±{:.2}  vs top {:+.2} ±{:.2} n {} {} {:?}", r.dps, r.se, r.vs_base, r.vs_base_se, r.vs_top, r.vs_top_se, r.fights, r.talents, r.gear.iter().map(|g| data::db().item(g.id).map_or("-".into(), |i| format!("{}+{}", i.n, g.ench))).collect::<Vec<_>>()) }
             let v = job.view.lock().unwrap(); println!("{} total {} s {:.1} fights {} built {}", v.phase, v.total, s.t0.elapsed().as_secs_f64(), job.fights.load(std::sync::atomic::Ordering::Relaxed), job.built.load(std::sync::atomic::Ordering::Relaxed));
         }
@@ -99,7 +108,7 @@ fn main() {
             let mut base = load(a.get(3)); base.apl = std::fs::read_to_string(&a[2]).unwrap(); let job = search::Job::default();
             let s = search::Search { base: &base, job: &job, seed: 1, keep: 5, goal: 0.05, t0: Instant::now() };
             let sp = search::Space { free_numbers: true, ..Default::default() };
-            let (rows, b) = s.best(&sp, 4096).unwrap();
+            let (rows, b) = now(s.best(&sp, 4096)).unwrap();
             for r in search::views(&rows, &b, 5) { println!("{:.2} vs base {:+.2} ±{:.2}\n{}", r.dps, r.vs_base, r.vs_base_se, r.apl.lines().filter(|l| l.starts_with("let") && !l.contains("funded")).collect::<Vec<_>>().join("; ")) }
         }
         Some("rotations") => { // every preset with every talent preset

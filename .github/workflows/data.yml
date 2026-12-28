@@ -1,0 +1,79 @@
+name: Game data
+
+# Looks for new game data in wowsims/forever. If there is any, it is tried out, committed and published.
+on:
+  schedule:
+    - cron: '23 */3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write # starts the tests, which publish the page
+  issues: write # says so when new data does not work
+
+concurrency:
+  group: game-data
+
+env:
+  RUSTFLAGS: -C target-cpu=x86-64-v3
+  GH_TOKEN: ${{ github.token }}
+  PROBLEM: New game data from wowsims does not pass the tests
+
+# stops at the first command that fails, also inside a pipe
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - name: Update Rust
+        run: rustup update stable --no-self-update && rustup default stable
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: data-${{ hashFiles('Cargo.lock', 'src/**') }}
+      - name: Build
+        run: cargo build --release --locked
+      - name: Look for new data
+        id: look
+        run: |
+          FERALSIM_DIR="$RUNNER_TEMP/feralsim" ./target/release/feralsim take data | tee "$RUNNER_TEMP/changes.txt"
+          if git diff --quiet -- data; then echo "new=no" >> "$GITHUB_OUTPUT"; else echo "new=yes" >> "$GITHUB_OUTPUT"; fi
+      # A changed game changes the DPS of the reference characters too. Then the newest wowsims simulates them again, and
+      # this simulator has to agree with it on the new data.
+      - name: Tests on the new data
+        if: steps.look.outputs.new == 'yes'
+        run: |
+          cargo test --release --locked && exit 0
+          echo "::notice::The reference characters are simulated again by the newest wowsims"
+          cargo build --release --locked
+          FERALSIM_DIR="$RUNNER_TEMP/feralsim" ./target/release/feralsim reference data/reference.json
+          cargo test --release --locked
+      - name: Commit and publish
+        if: steps.look.outputs.new == 'yes'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          { echo "Update the game data from wowsims"; echo; cat "$RUNNER_TEMP/changes.txt"; } > "$RUNNER_TEMP/message.txt"
+          git add data
+          git commit --quiet --file "$RUNNER_TEMP/message.txt"
+          git pull --rebase --quiet
+          git push --quiet
+          # a push by a workflow starts no other workflow by itself
+          gh workflow run tests.yml --ref main
+          gh issue list --state open --search "in:title \"$PROBLEM\"" --json number --jq '.[].number' | while read -r n; do gh issue close "$n" --comment "The newest data passes."; done
+      - name: Report data that does not work
+        if: failure()
+        run: |
+          if [ -z "$(gh issue list --state open --search "in:title \"$PROBLEM\"" --json number --jq '.[].number')" ]; then
+            { echo "The page and the program keep using the last data that works. The next look is in three hours; often it is only that wowsims' newest release is behind its data, and this closes by itself."; echo
+              echo "[The run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"; echo
+              [ ! -f "$RUNNER_TEMP/changes.txt" ] || head -c 20000 "$RUNNER_TEMP/changes.txt"; } > "$RUNNER_TEMP/issue.md"
+            gh issue create --title "$PROBLEM" --body-file "$RUNNER_TEMP/issue.md"
+          fi

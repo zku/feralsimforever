@@ -5,6 +5,9 @@ edition = "2021"
 description = "High performance feral druid (cat) DPS simulator for WoW Forever"
 license = "MIT"
 
+[workspace]
+members = ["web"]
+
 [dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

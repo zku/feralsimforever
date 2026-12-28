@@ -1,0 +1,75 @@
+// Stands in for the program behind the page: the simulator runs in this browser, one copy per core. Pages like this one
+// may not share memory between cores (that takes headers GitHub does not send), so work travels as messages.
+{
+  const v = new URL(document.currentScript.src).search // the version, so that all files belong together
+  const cores = Math.max(1, Math.min(16, navigator.hardwareConcurrency || 4))
+  // requests worth splitting, the most urgent first; a newer one replaces an older one of its kind
+  const RANK = { sim: 0, rank: 1, duel: 2, points: 3, weights: 3, variants: 4 }, SEARCH = 5
+  let lead, crew = [], queue = [], next = 1, module
+
+  class Copy {
+    constructor() { this.open = new Map(); this.begin() }
+    begin() {
+      this.w = new Worker('worker.js' + v)
+      this.w.onmessage = ({ data: m }) => {
+        if (m.piece) return add({ rank: SEARCH, job: { do: 'piece', what: m.what }, end: n => lead.ask({ do: 'answer', of: m.piece, numbers: n }), fail: e => console.error(e) })
+        const o = this.open.get(m.id); this.open.delete(m.id)
+        if (m.error !== undefined) o.no(Error(m.error)); else o.yes(m.ok)
+        if (m.broken) { this.w.terminate(); for (const o of this.open.values()) o.no(Error(m.error)); this.open.clear(); if (this == lead) queue = queue.filter(q => q.rank != SEARCH); this.begin() }
+      }
+      this.ready = this.ask({ do: 'start', module })
+    }
+    ask(m) { return new Promise((yes, no) => { m.id = next++; this.open.set(m.id, { yes, no }); this.w.postMessage(m) }) }
+  }
+  const add = q => { queue.push(q); give() }
+  function give() {
+    for (const c of crew) {
+      if (c.busy || !queue.length) continue
+      let k = 0; for (let i = 1; i < queue.length; i++) if (queue[i].rank < queue[k].rank) k = i
+      const q = queue.splice(k, 1)[0]; c.busy = true
+      c.ready.then(() => c.ask(q.job)).then(q.end, q.fail).finally(() => { c.busy = false; give() })
+    }
+  }
+  const start = (async () => {
+    const r = await fetch('feralsim.wasm' + v); if (!r.ok) throw Error('The simulator could not be loaded.')
+    const code = await r.arrayBuffer()
+    try { module = await WebAssembly.compile(code) } catch { throw Error('This browser cannot run the simulator. Current versions of Chrome, Edge, Firefox and Safari can.') }
+    lead = new Copy(); await lead.ready
+    crew = Array.from({ length: cores }, () => new Copy())
+  })()
+  const running = {}
+  let info
+  function split(path, body) {
+    running[path]?.(Error('superseded'))
+    if (path == 'sim') running.variants?.(Error('superseded'))
+    const of = cores * 3, shares = [], from = performance.now()
+    return new Promise((yes, no) => {
+      let left = of, open = true
+      const stop = e => { open = false; queue = queue.filter(q => q.stop != stop); if (running[path] == stop) delete running[path]; no(e) }
+      running[path] = stop
+      for (let me = 0; me < of; me++) queue.push({
+        rank: RANK[path], stop, job: { do: 'share', path, body, me, of }, fail: e => open && stop(e),
+        end: s => { shares[me] = s; if (--left || !open) return; if (running[path] == stop) delete running[path]; lead.ask({ do: 'merge', path, body, shares }).then(t => { const r = JSON.parse(t); if (path == 'sim') { const s = (performance.now() - from) / 1e3; r.speed = 2 * r.fights / s; r.exact.seconds = s } yes(r) }, no) },
+      })
+      give()
+    })
+  }
+  window.feralWeb = {
+    version: v,
+    async api(path, b) {
+      await start
+      const body = b === undefined ? '' : JSON.stringify(b)
+      if (path in RANK) return split(path, body)
+      if (path == 'data') {
+        // `made` is what this page works with, or something else once a newer version of the page is online
+        info ??= await window.feralWeb.api('info')
+        const now = await fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '', () => '')
+        return { made: now && now.trim() != v ? -1 : info.made, job: {}, log: [] }
+      }
+      if (/^(logs|data)(\/|$)/.test(path)) throw Error('This needs the version that runs on your computer.')
+      if (path == 'bulk') queue = queue.filter(q => q.rank != SEARCH) // the search before it is over
+      const r = JSON.parse(await lead.ask({ do: 'call', path, body }))
+      return path == 'info' ? { ...r, cores } : r
+    },
+  }
+}

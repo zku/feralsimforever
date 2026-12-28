@@ -190,6 +190,73 @@ pub fn reset() -> Result<Value, String> {
 }
 
 // ------------------------------------------------------------------------------------------------- against wowsims
+/// The newest release of wowsims' command line program.
+struct Wowsims { at: PathBuf, exe: PathBuf, version: String }
+impl Wowsims {
+    fn newest() -> Result<Wowsims, String> {
+        let at = dir().join("wowsimcli");
+        std::fs::create_dir_all(&at).map_err(|e| e.to_string())?;
+        let os = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "darwin" } else { "linux" };
+        let a = curl(&[("url", &format!("{CLI}wowsimcli_{os}_{}.zip", if cfg!(target_arch = "aarch64") { "arm64" } else { "amd64" }))])?;
+        if a.code != 200 { return Err(format!("GitHub answered {} for the wowsims release", a.code)) }
+        let zip = at.join("wowsimcli.zip");
+        std::fs::write(&zip, &a.body).map_err(|e| e.to_string())?;
+        // tar reads zip files on Windows and macOS
+        let r = if cfg!(target_os = "linux") { Command::new("unzip").args(["-oq", "wowsimcli.zip"]).current_dir(&at).output() } else { Command::new("tar").args(["-xf", "wowsimcli.zip"]).current_dir(&at).output() }.map_err(|e| format!("cannot unpack the release: {e}"))?;
+        if !r.status.success() { return Err(format!("cannot unpack the release: {}", String::from_utf8_lossy(&r.stderr).trim())) }
+        let exe = at.join(if cfg!(windows) { "wowsimcli.exe" } else { "wowsimcli" });
+        let version = Command::new(&exe).arg("version").output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+        let _ = std::fs::remove_file(&zip);
+        Ok(Wowsims { at, exe, version })
+    }
+    /// DPS of a character with the Adaptive rotation, and its standard error.
+    fn ask(&self, s: &Setup, fights: u64) -> Result<(f64, f64), String> {
+        let (at, exe) = (&self.at, &self.exe);
+        let mut q: Value = serde_json::from_str(include_str!("../data/wowsims_request.json")).unwrap();
+        let p = &mut q["raid"]["parties"][0]["players"][0];
+        p["race"] = json!(format!("Race{}", s.race.replace(' ', "")));
+        p["talents_string"] = json!(s.talents);
+        p["equipment"]["items"] = s.gear.iter().map(|g| { let mut o = json!({}); if g.id > 0 { o["id"] = json!(g.id) } if g.ench > 0 { o["enchant"] = json!(g.ench) } if g.sfx > 0 { o["random_suffix"] = json!(g.sfx) } o }).collect();
+        q["encounter"]["duration"] = json!(s.encounter.duration); q["encounter"]["duration_variation"] = json!(s.encounter.variation);
+        q["sim_options"] = json!({"iterations": fights, "random_seed": 11});
+        let (i, o) = (at.join("in.json"), at.join("out.json"));
+        std::fs::write(&i, q.to_string()).map_err(|e| e.to_string())?;
+        let _ = std::fs::remove_file(&o);
+        let r = Command::new(exe).arg("sim").arg("--infile").arg(&i).arg("--outfile").arg(&o).output().map_err(|e| format!("cannot run wowsims: {e}"))?;
+        let t: Value = std::fs::read_to_string(&o).ok().and_then(|t| serde_json::from_str(&t).ok()).ok_or_else(|| format!("wowsims gave no result: {}", String::from_utf8_lossy(&r.stderr).trim().chars().take(300).collect::<String>()))?;
+        let d = &t["raidMetrics"]["dps"];
+        let Some(there) = d["avg"].as_f64() else { return Err(format!("wowsims gave no result: {}", t["error"])) };
+        Ok((there, d["stdev"].as_f64().unwrap_or(30.0) / (fights as f64).sqrt()))
+    }
+}
+/// For the repository: writes newer game data into `to`, and says what changed. None: what this program was built with is
+/// still current.
+pub fn take(to: &str) -> Result<Option<String>, String> {
+    let old = data().json.clone();
+    let Some(c) = update()? else { return Ok(None) };
+    let d = data();
+    if d.json == old { return Ok(None) }
+    for (n, t) in [("db", &d.json[0]), ("tips", &d.json[1]), ("talents", &d.json[2]), ("meta", &serde_json::to_string_pretty(&serde_json::to_value(&d.meta).unwrap()).unwrap())] { std::fs::write(format!("{to}/{n}.json"), t).map_err(|e| e.to_string())? }
+    let mut o = String::new();
+    for (h, v) in [("Abilities, talents and buffs", &c.spells), ("Changed, but not read by the simulator", &c.unread), ("Items", &c.items)] { if !v.is_empty() { o += &format!("{h}\n{}\n", v.iter().map(|x| format!("- {x}\n")).collect::<String>()) } }
+    if c.more > 0 { o += &format!("and {} more items\n", c.more) }
+    Ok(Some(if o.is_empty() { "Texts or icons only\n".into() } else { o }))
+}
+/// For the repository: lets the newest wowsims simulate the characters of the reference file again.
+pub fn reference(file: &str) -> Result<String, String> {
+    let wow = Wowsims::newest()?;
+    let mut v: Value = serde_json::from_str(&std::fs::read_to_string(file).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    let mut worst = 0f64;
+    for c in v.as_array_mut().ok_or("not a list")? {
+        let mut s: Setup = serde_json::from_value(c["setup"].clone()).map_err(|e| e.to_string())?;
+        s.apl = presets::ADAPTIVE.into(); s.prowl = true;
+        let (dps, se) = wow.ask(&s, 12_000)?;
+        worst = worst.max((dps / c["dps"].as_f64().unwrap_or(dps) - 1.0).abs());
+        c["dps"] = json!(dps); c["se"] = json!(se);
+    }
+    std::fs::write(file, v.to_string()).map_err(|e| e.to_string())?;
+    Ok(format!("{}: {} characters, up to {:.2}% from before", wow.version, v.as_array().map_or(0, |v| v.len()), 100.0 * worst))
+}
 /// Simulates the user's character and a dozen others in the newest wowsims release and here.
 pub fn compare_with_wowsims(b: &str) -> Result<Value, String> {
     let mine: Option<Setup> = serde_json::from_str::<Value>(b).ok().and_then(|v| serde_json::from_value(v["setup"].clone()).ok());
@@ -197,18 +264,7 @@ pub fn compare_with_wowsims(b: &str) -> Result<Value, String> {
     job("Getting the newest wowsims release", move || verify(mine).map(|v| set(|s| s.check = Some(v))))
 }
 pub fn verify(mine: Option<Setup>) -> Result<Value, String> {
-    let at = dir().join("wowsimcli");
-    std::fs::create_dir_all(&at).map_err(|e| e.to_string())?;
-    let os = if cfg!(windows) { "windows" } else if cfg!(target_os = "macos") { "darwin" } else { "linux" };
-    let a = curl(&[("url", &format!("{CLI}wowsimcli_{os}_{}.zip", if cfg!(target_arch = "aarch64") { "arm64" } else { "amd64" }))])?;
-    if a.code != 200 { return Err(format!("GitHub answered {} for the wowsims release", a.code)) }
-    let zip = at.join("wowsimcli.zip");
-    std::fs::write(&zip, &a.body).map_err(|e| e.to_string())?;
-    // tar reads zip files on Windows and macOS
-    let r = if cfg!(target_os = "linux") { Command::new("unzip").args(["-oq", "wowsimcli.zip"]).current_dir(&at).output() } else { Command::new("tar").args(["-xf", "wowsimcli.zip"]).current_dir(&at).output() }.map_err(|e| format!("cannot unpack the release: {e}"))?;
-    if !r.status.success() { return Err(format!("cannot unpack the release: {}", String::from_utf8_lossy(&r.stderr).trim())) }
-    let exe = at.join(if cfg!(windows) { "wowsimcli.exe" } else { "wowsimcli" });
-    let version = Command::new(&exe).arg("version").output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
+    let wow = Wowsims::newest()?;
 
     #[derive(Deserialize)] struct Case { setup: Setup }
     let cases: Vec<Case> = serde_json::from_str(include_str!("../data/reference.json")).unwrap();
@@ -228,22 +284,8 @@ pub fn verify(mine: Option<Setup>) -> Result<Value, String> {
         let f = Fighter::new(&s)?;
         let mut here = 0.0;
         Ready::new(&f).batches(11, 0, 1000, |_, x| here += x as f64 / 1000.0);
-        let mut q: Value = serde_json::from_str(include_str!("../data/wowsims_request.json")).unwrap();
-        let p = &mut q["raid"]["parties"][0]["players"][0];
-        p["race"] = json!(format!("Race{}", s.race.replace(' ', "")));
-        p["talents_string"] = json!(s.talents);
-        p["equipment"]["items"] = s.gear.iter().map(|g| { let mut o = json!({}); if g.id > 0 { o["id"] = json!(g.id) } if g.ench > 0 { o["enchant"] = json!(g.ench) } if g.sfx > 0 { o["random_suffix"] = json!(g.sfx) } o }).collect();
-        q["encounter"]["duration"] = json!(s.encounter.duration); q["encounter"]["duration_variation"] = json!(s.encounter.variation);
-        q["sim_options"] = json!({"iterations": 6000, "random_seed": 11});
-        let (i, o) = (at.join("in.json"), at.join("out.json"));
-        std::fs::write(&i, q.to_string()).map_err(|e| e.to_string())?;
-        let _ = std::fs::remove_file(&o);
-        let r = Command::new(&exe).arg("sim").arg("--infile").arg(&i).arg("--outfile").arg(&o).output().map_err(|e| format!("cannot run wowsims: {e}"))?;
-        let t: Value = std::fs::read_to_string(&o).ok().and_then(|t| serde_json::from_str(&t).ok()).ok_or_else(|| format!("wowsims gave no result: {}", String::from_utf8_lossy(&r.stderr).trim().chars().take(300).collect::<String>()))?;
-        let d = &t["raidMetrics"]["dps"];
-        let Some(there) = d["avg"].as_f64() else { return Err(format!("wowsims gave no result: {}", t["error"])) };
-        rows.push(json!({"name": name, "here": here, "there": there, "se": d["stdev"].as_f64().unwrap_or(30.0) / 6000f64.sqrt()}));
+        let (there, se) = wow.ask(&s, 6000)?;
+        rows.push(json!({"name": name, "here": here, "there": there, "se": se}));
     }
-    let _ = std::fs::remove_file(&zip);
-    Ok(json!({"version": version, "when": now(), "rows": rows}))
+    Ok(json!({"version": wow.version, "when": now(), "rows": rows}))
 }

@@ -2,6 +2,10 @@
 
 A feral druid (cat) DPS simulator for WoW Forever. Rust engine, runs on your machine, opens in your browser.
 
+**Try it without installing anything: <https://zku.github.io/feralsimforever/>.** That page runs the same engine inside your browser. It gives the same results, at about a quarter of the speed, and leaves out the comparison with real logs.
+
+The program itself:
+
     cargo run --release          # builds, starts http://localhost:7373 and opens it
 
 Needs Rust 1.90 or newer ([rustup.rs](https://rustup.rs)). The build targets the CPU it runs on, so build it on the machine you use it on.
@@ -145,8 +149,25 @@ Enchants that another one beats in every stat are dropped first; about one to tw
 
 ## Tests
 
-`cargo test --release` runs them. On GitHub they run for every change, on Linux and Windows, and the built program is started there once and has to simulate the default cat correctly (`.github/workflows/tests.yml`).
+`cargo test --release` runs them. On GitHub they run for every change (`.github/workflows/tests.yml`):
+
+- on Linux and Windows, where the built program is also started once and has to simulate the default cat;
+- for browsers, where `web/check.mjs` compares the results with those of the program. If all is well, the page is published.
+
+`.github/workflows/data.yml` looks for new game data in wowsims every three hours. What passes the tests is committed and published; if something does not, it opens an issue and the last good data stays. When the DPS of the reference characters changes with the game, the newest wowsims simulates them again and both have to agree.
+
+## The version for browsers
+
+`web/` compiles the files of `src/` that need no computer around them (`api.rs` and everything below it) to WebAssembly.
+
+    rustup target add wasm32-unknown-unknown
+    cargo build --release -p feralsim-web --target wasm32-unknown-unknown
+    node web/build.mjs target/wasm32-unknown-unknown/release/feralsim_web.wasm dist
+
+`dist` can be served by any web server. GitHub's cannot send the headers that shared memory needs, so every core gets a copy of the module and work travels as messages (`src/work.rs`, `web/site/`). A request is split into shares that one copy puts together. A search is led by one copy, which hands out pieces and goes on when the answers arrive.
 
 ## Licence
 
 MIT, see `LICENSE`. The parts from others are listed above.
+
+Not affiliated with or endorsed by Blizzard Entertainment.

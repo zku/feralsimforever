@@ -1,3 +1,7 @@
 # Built for the machine it runs on: the hot loops use whatever SIMD the CPU has.
 [build]
 rustflags = ["-C", "target-cpu=native"]
+
+# The version for browsers (web/).
+[target.wasm32-unknown-unknown]
+rustflags = ["-C", "target-feature=+simd128"]

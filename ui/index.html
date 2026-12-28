@@ -133,7 +133,9 @@ dialog{background:var(--pane);color:var(--text);border:1px solid #4d6368;border-
 'use strict'
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)]
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
-const api=async(p,b)=>{const r=await fetch('/api/'+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j}
+// the version for browsers brings its own answers (web/site/web.js), otherwise the program on this computer gives them
+const WEB=window.feralWeb
+const api=WEB?.api||(async(p,b)=>{const r=await fetch('/api/'+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j})
 const clone=x=>JSON.parse(JSON.stringify(x)), sign=(x,n=1)=>(x>=0?'+':'−')+Math.abs(x).toFixed(n), big=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+' million':Math.round(n).toLocaleString('en-US')
 const LAB=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Ring 1','Ring 2','Trinket 1','Trinket 2','Main hand','Off hand','Idol']
 const KIND=['head','neck','shoulder','back','chest','wrist','hands','waist','legs','feet','finger','finger','trinket','trinket','weapon','weapon','ranged']
@@ -263,6 +265,7 @@ $('#dlg').onclick=e=>{if(e.target.closest('[data-x]')||e.target==$('#dlg'))$('#d
 
 // ------------------------------------------------------------ tabs
 const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fightTab,'Find the best':bulkTab,'Real logs':logTab,'Head to head':raceTab}
+if(WEB)delete TABS['Real logs'] // needs a key that must not leave the computer
 function draw(){leaveRace();$('main').classList.toggle('wide',U.tab=='Head to head');$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()}
 $('#nav').onclick=e=>{if(e.target.tagName=='BUTTON'){U.tab=e.target.textContent;U.add=false;draw();scrollTo(0,0)}}
 /// The random suffix an item was given, and the ones worth looking at for a cat: none of the others has as much of everything.
@@ -623,7 +626,7 @@ $('#tab').addEventListener('click',e=>{
 // ------------------------------------------------------------ watching a search
 let SW=null
 const SPOKES=[...LAB,'Talents','Rotation']
-const scene=()=>import('/scene.js')
+const scene=()=>import('./scene.js'+(WEB?.version||''))
 function stopSwarm(clear){if(!SW)return;cancelAnimationFrame(SW.raf);clearTimeout(SW.poll);SW.view?.dispose();SW=null;if(clear)$('#swarm')?.replaceChildren()}
 /// Shows what the running search tries. The server records it only while this asks for it.
 async function watchSearch(box){
@@ -867,10 +870,15 @@ let G=null,gTimer=null
 const day=t=>new Date(t*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})
 /// Asks how the data stands; more often while something is going on.
 async function dataState(){
-  clearTimeout(gTimer);try{const o=G;G=await api('data');const b=$('#gd');b.textContent=G.made!=U.made?'Game data changed, reload':G.job.busy?'Updating game data':'Game data';b.className=G.made!=U.made?'go small':'bare small';if($('#gdlg')&&JSON.stringify(o)!=JSON.stringify(G))dataBox()}catch{}
-  gTimer=setTimeout(dataState,G?.job.busy?700:60000)
+  clearTimeout(gTimer);try{const o=G;G=await api('data');const b=$('#gd');b.textContent=G.made!=U.made?WEB?'New version, reload':'Game data changed, reload':G.job.busy?'Updating game data':'Game data';b.className=G.made!=U.made?'go small':'bare small';if($('#gdlg')&&JSON.stringify(o)!=JSON.stringify(G))dataBox()}catch{}
+  gTimer=setTimeout(dataState,WEB?600000:G?.job.busy?700:60000)
 }
 function dataBox(){
+  if(WEB){
+    $('#dlg').innerHTML=`<h2>Game data</h2><p>Items, enchants, sets, consumables and the numbers of the cat's abilities, talents and raid buffs come from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a>, which follows the hotfixes of the game. This page looks for changes there every three hours and updates itself once they pass its tests.</p><p>In use: data from ${day(G.made)}.</p>
+    <h3>The version for your computer</h3><p>This page simulates in your browser, on ${INFO.cores} core${INFO.cores>1?'s':''}. The <a href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener">program</a> gives the same results about four times faster. It can also compare you with real logs and check itself against wowsims.</p><p class="small dim">Your character is kept in this browser only. Not affiliated with Blizzard Entertainment.</p><button data-x>Close</button>`
+    if(!$('#dlg').open)$('#dlg').showModal();return
+  }
   const j=G.job,c=j.check,off=c?c.rows.map(r=>r.here/r.there-1):[],worst=c?Math.max(...off.map(Math.abs)):0,ok=c&&c.rows.every((r,i)=>Math.abs(off[i])<.003+3*r.se/r.there),was=$('#gdlg')?.closest('dialog').scrollTop||0
   const L=(h,a)=>a?.length?`<h3>${h}</h3><ul class="small chg">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''
   $('#dlg').innerHTML=`<div id="gdlg"><h2>Game data</h2>
@@ -916,11 +924,11 @@ $('#io').onclick=()=>{
 }
 
 ;(async()=>{
-  U.made=(await api('data')).made;[DB,T,INFO,TIP]=await Promise.all([api('db'),api('talents'),api('info'),api('tips')]);DB.items.forEach(i=>I[i.id]=i)
+  [DB,T,INFO,TIP]=await Promise.all([api('db'),api('talents'),api('info'),api('tips')]);U.made=INFO.made;DB.items.forEach(i=>I[i.id]=i)
   // every cat weapon takes one of the two stones, for the same damage: one tile stands for whichever fits
   DB.consumables=DB.consumables.filter(c=>c.id!=12404);const w=DB.consumables.find(c=>c.id==12643);w.n='Dense Weightstone or Sharpening Stone';w.d='8 weapon damage, whichever fits your weapon'
   $('#logo').innerHTML=pic('ability_druid_catform')
-  $('#cores').textContent=`${INFO.cores} threads`
+  $('#cores').textContent=WEB?`${INFO.cores} core${INFO.cores>1?'s':''}, in your browser`:`${INFO.cores} threads`
   S=fresh();try{const o=JSON.parse(localStorage.getItem('feralsim')||'null');if(o?.setup){S={...S,...o,setup:{...S.setup,...o.setup},bulk:{...S.bulk,...o.bulk}};S.setup.apl=renew(S.setup.apl);S.setup.consumes=tidyCons(S.setup.consumes);if(S.bulk.mode=='mine'&&![...S.bulk.slots,...S.bulk.ench].some(v=>v.length))S.bulk.mode='db';for(const k in S.rivals||{})S.rivals[k].consumes=tidyCons(S.rivals[k].consumes);S.setup.gear.forEach(g=>{if(g.id&&!I[g.id])g.id=g.ench=g.sfx=0});S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>I[i]));for(const k in S.sets)S.sets[k]=renew(S.sets[k]);for(const k in S.rivals||{})S.rivals[k].apl=renew(S.rivals[k].apl);await api('check',S.setup)}}catch{S=fresh()}
   S.setup.consumes=[...new Set(S.setup.consumes.map(c=>c==12404?12643:c))]
   draw();simulate();dataState()

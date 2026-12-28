@@ -3,6 +3,7 @@ use crate::search::*;
 use crate::stats::*;
 use crate::{apl, presets};
 use std::time::Instant;
+use crate::work::now;
 
 fn mean(s: &Setup, batches: u64) -> f64 { let f = Fighter::new(s).unwrap(); let (mut m, mut n) = (0.0, 0.0); Ready::new(&f).batches(5, 0, batches, |_, x| { m += x as f64; n += 1.0 }); m / n }
 
@@ -54,7 +55,7 @@ fn climb_finds_the_best_combination() {
     let mut sp = Pool { max_ilvl: 66, min_ilvl: 63, phase: 1, ..Default::default() }.space(&base);
     let b = Point::of(&base);
     for k in 0..NSLOT { sp.slots[k].truncate(2); if k > 7 && k != 12 { sp.slots[k].clear() } else { sp.slots[k].push(b.gear[k]) } }
-    let run = |climb: bool| { let job = Job::default(); let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now() }; let r = if climb { s.best(&sp, 1024) } else { s.all(&sp, 1024) }.unwrap(); (r.0[0].a.mean(), r.0[0].p.clone()) };
+    let run = |climb: bool| { let job = Job::default(); let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now() }; let r = if climb { now(s.best(&sp, 1024)) } else { now(s.all(&sp, 1024)) }.unwrap(); (r.0[0].a.mean(), r.0[0].p.clone()) };
     let (a, b) = (run(false), run(true));
     assert!(b.0 > a.0 - 0.3, "every combination {:.2}, climb {:.2}", a.0, b.0);
 }
@@ -69,7 +70,7 @@ fn climb_leaves_the_claw_build() {
     sp.slots[16] = [22397, 220606, 278969].iter().map(|&id| Gear { id, ench: 0, sfx: 0 }).collect();
     let job = Job::default();
     let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now() };
-    let r = s.best(&sp, 1024).unwrap().0;
+    let r = now(s.best(&sp, 1024)).unwrap().0;
     let mut shred = presets::default_setup(); shred.gear[16].id = 278969;
     assert!(r[0].a.mean() > mean(&shred, 1000) + 5.0, "stuck at {:.1}", r[0].a.mean());
 }
@@ -88,7 +89,7 @@ fn impossible_builds_are_refused() {
     let sp = Space { talents: vec![ok.into(), "-55555555555555555555-".into(), "0-00000000000000000001".into()], ..Default::default() };
     let job = Job::default();
     let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now() };
-    for r in [s.all(&sp, 16).unwrap().0, s.best(&Space { free_talents: true, ..sp.clone() }, 64).unwrap().0] { assert!(!r.is_empty() && r.iter().all(|r| talent_problem(&r.p.tal).is_none())) }
+    for r in [now(s.all(&sp, 16)).unwrap().0, now(s.best(&Space { free_talents: true, ..sp.clone() }, 64)).unwrap().0] { assert!(!r.is_empty() && r.iter().all(|r| talent_problem(&r.p.tal).is_none())) }
     let mut g = presets::default_setup();
     assert_eq!(gear_problem(&g), None);
     g.gear[13] = g.gear[12];
@@ -99,22 +100,24 @@ fn impossible_builds_are_refused() {
 fn stacking() {
     let sheet = |cons: &[u32], b: &dyn Fn(&mut Buffs)| { let mut s = presets::default_setup(); s.consumes = cons.to_vec(); b(&mut s.buffs); let f = Fighter::new(&s).unwrap().sheet; (f.str, f.agi, f.ap) };
     let none = |_: &mut Buffs| {};
-    assert_eq!(sheet(&[], &none), (369.0, 408.0, 1631.0));
-    assert_eq!(sheet(&[13452], &none), (369.0, 435.0, 1658.0)); // Mongoose
-    assert_eq!(sheet(&[13452, 10309], &none), (369.0, 435.0, 1658.0)); // a scroll of Agility adds nothing to it
-    assert_eq!(sheet(&[13452, 250351], &none), (369.0, 435.0, 1658.0)); // nor does a second crit elixir
+    // compared with each other, not with fixed numbers: an update of the game data may change those
+    let (bare, goose, juju) = (sheet(&[], &none), sheet(&[13452], &none), sheet(&[12451], &none));
+    assert!(goose.1 > bare.1 + 20.0 && goose.0 == bare.0 && juju.0 > bare.0 + 20.0 && juju.1 == bare.1);
+    assert_eq!(sheet(&[13452, 10309], &none), goose); // a scroll of Agility adds nothing to it
+    assert_eq!(sheet(&[13452, 250351], &none).1, goose.1); // nor does a second crit elixir
     assert_eq!(sheet(&[20452, 250072], &none), sheet(&[20452], &none)); // two meals are one Well Fed buff
     let spirit = |cons: &[u32]| { let mut s = presets::default_setup(); s.consumes = cons.to_vec(); Fighter::new(&s).unwrap().sheet.spi };
     assert_eq!(spirit(&[20452, 249876]), spirit(&[])); // and a drink is one of them
     assert!(spirit(&[249876]) > spirit(&[]));
-    assert!((sheet(&[13452, 8412], &none).1 - 435.0 - 27.5).abs() < 1.0); // Ground Scorpok Assay adds its full 25 Agility on top, times Kings
+    assert!((sheet(&[13452, 8412], &none).1 - goose.1 - (sheet(&[8412], &none).1 - bare.1)).abs() <= 1.0); // Ground Scorpok Assay adds its full 25 Agility on top, times Kings
     assert_eq!(sheet(&[8412, 8410], &none), sheet(&[8412], &none)); // but only one of the Blasted Lands potions counts
     let with = |cons: &[u32], mob: u32| { let mut s = presets::default_setup(); s.consumes = cons.to_vec(); s.encounter.mob_type = mob; mean(&s, 500) };
     assert!(with(&[250955], 1) > with(&[], 1) + 5.0 && (with(&[250955], 2) - with(&[], 2)).abs() < 0.05); // Beast Slaying: beasts only
     assert!((with(&[12217], 0) - with(&[12217, 250072, 249876], 0)).abs() > 5.0 && with(&[12217], 0) > with(&[], 0) + 1.0); // the chili goes beside food
-    assert_eq!(sheet(&[12451, 10310], &none), (405.0, 408.0, 1703.0)); // Juju Power over the Strength scroll
-    assert_eq!(sheet(&[], &|b| { b.lodestone = true; b.furious_howl = true; b.sharpening_wheel = true; b.enchanted_lute = true }), (369.0, 408.0, 1631.0));
-    assert_eq!(sheet(&[], &|b| { b.lodestone = true; b.might = false }), (369.0, 408.0, 1609.0));
+    assert_eq!(sheet(&[12451, 10310], &none), juju); // Juju Power over the Strength scroll
+    assert_eq!(sheet(&[], &|b| { b.lodestone = true; b.furious_howl = true; b.sharpening_wheel = true; b.enchanted_lute = true }), bare);
+    let stone = sheet(&[], &|b| { b.lodestone = true; b.might = false });
+    assert!(stone.2 < bare.2 && stone.2 > sheet(&[], &|b| b.might = false).2); // the weaker of the pair, but better than none
     let dps = |b: &dyn Fn(&mut Buffs)| { let mut s = presets::default_setup(); b(&mut s.buffs); mean(&s, 500) };
     let (ff, cor, both) = (dps(&|b| b.faerie_fire = true), dps(&|b| b.curse_of_recklessness = true), dps(&|b| { b.faerie_fire = true; b.curse_of_recklessness = true }));
     assert!((ff - cor).abs() < 1e-3 && (ff - both).abs() < 1e-3);
