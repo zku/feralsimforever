@@ -7,6 +7,7 @@ use crate::presets;
 use crate::work::{each, Instant};
 use serde::Deserialize;
 use serde_json::{json, Value};
+use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 use std::sync::{Arc, Mutex};
 
@@ -29,7 +30,25 @@ fn live(work: f64, fights: &[f32]) {
     let k = l.bins.len() as f64;
     for x in fights { let x = *x as f64; l.sum += x; l.squares += x * x; let at = (x - l.lo) / (l.hi - l.lo) * k; if at >= 0.0 && at < k { l.bins[at as usize] += 1 } }
 }
-fn pulse() -> Value { LIVE.lock().unwrap().as_ref().map_or(json!({}), |l| json!({"done": l.done, "of": l.of, "bins": l.bins, "n": l.n, "sum": l.sum, "squares": l.squares})) }
+/// What a comparison of many options has so far, for whoever asked to watch it under the number `id`: the mean DPS of every
+/// option in every group of fights, group by group, with the first option being the character as it is.
+struct Grid { id: u64, fights: u64, about: Value, cells: Vec<f64> }
+static GRIDS: Mutex<BTreeMap<&str, Grid>> = Mutex::new(BTreeMap::new());
+/// Runs `f(option, group)` for all of them, the first group of everyone first. Returns them option by option.
+fn compare(name: &'static str, show: Option<u64>, fights: u64, about: Value, options: usize, groups: usize, f: impl Fn(usize, u64) -> Option<f64> + Sync + Send) -> Vec<f64> {
+    if let Some(id) = show { GRIDS.lock().unwrap().insert(name, Grid { id, fights, about, cells: vec![f64::NAN; options * groups] }); }
+    let v = each((options * groups) as u64, |i| {
+        let x = f(i as usize % options, i / options as u64);
+        if let (Some(x), Some(id)) = (x, show) { if let Some(g) = GRIDS.lock().unwrap().get_mut(name).filter(|g| g.id == id) { g.cells[i as usize] = x } }
+        x.unwrap_or(0.0)
+    });
+    (0..options * groups).map(|k| v[k % groups * options + k / groups]).collect()
+}
+fn pulse(b: &str) -> Value {
+    if let Some(g) = GRIDS.lock().unwrap().get(b.trim_matches('"')) { return json!({"id": g.id, "fights": g.fights, "about": g.about, "cells": g.cells.iter().map(|x| (x * 1e4).round() / 1e4).collect::<Vec<_>>()}) }
+    if b.len() > 2 { return json!({}) }
+    LIVE.lock().unwrap().as_ref().map_or(json!({}), |l| json!({"done": l.done, "of": l.of, "bins": l.bins, "n": l.n, "sum": l.sum, "squares": l.squares}))
+}
 /// Fully rolled fights over all cores, with the breakdown and a histogram.
 pub fn exact_all(r: &Ready, seed: u64, n: u64, watched: Option<u64>) -> Dist {
     let t0 = Instant::now();
@@ -71,7 +90,7 @@ fn sim(b: &str) -> Result<Value, String> {
     #[derive(Deserialize)] struct Q { setup: Setup, #[serde(default)] fights: u64, /// the range to show while it runs
         #[serde(default)] show: Option<(f64, f64)> }
     let q: Q = serde_json::from_str(b).map_err(|e| e.to_string())?;
-    TURN.fetch_add(1, Relaxed);
+    if q.show.is_none() { TURN.fetch_add(1, Relaxed); }
     let me = SIMS.fetch_add(1, Relaxed) + 1;
     let f = fighter(&q.setup)?;
     let r = Ready::new(&f);
@@ -127,7 +146,7 @@ fn duel(b: &str) -> Result<Value, String> {
     Ok(json!({"fight": i, "of": N, "wins": wins, "a": tell(&fa, &ra, ma), "b": tell(&fb, &rb, mb), "luck": va.iter().filter(|x| **x <= va[i]).count() as f64 / N as f64}))
 }
 fn weights(b: &str) -> Result<Value, String> {
-    #[derive(Deserialize)] struct Q { setup: Setup }
+    #[derive(Deserialize)] struct Q { setup: Setup, #[serde(default)] show: Option<u64> }
     let q: Q = serde_json::from_str(b).map_err(|e| e.to_string())?;
     let s = &q.setup;
     let st = |f: &dyn Fn(&mut St)| { let mut x = St::default(); f(&mut x); x };
@@ -136,7 +155,8 @@ fn weights(b: &str) -> Result<Value, String> {
     fighter(&q.setup)?;
     let all: Vec<Fighter> = std::iter::once((St::default(), 0.0)).chain(list.iter().map(|l| (l.2, l.3))).map(|(x, d)| { let mut s = s.clone(); s.extra.add(&x); s.extra_dps += d; Fighter::new(&s) }).collect::<Result<_, _>>()?;
     let all: Vec<Ready> = all.iter().map(Ready::new).collect();
-    let v = each(all.len() as u64 * 32, |i| { let g = i % 32; let mut m = 0.0; all[(i / 32) as usize].batches(3, g * 64, (g + 1) * 64, |_, x| m += x as f64); m / 64.0 });
+    let about = json!(list.iter().map(|l| json!([l.0, l.1])).collect::<Vec<_>>());
+    let v = compare("weights", q.show, 1024, about, all.len(), 32, |o, g| { let mut m = 0.0; all[o].batches(3, g * 64, (g + 1) * 64, |_, x| m += x as f64); Some(m / 64.0) });
     let (base, v) = v.split_at(32);
     let rows: Vec<Value> = list.into_iter().zip(v.chunks(32)).map(|((n, by, _, _), v)| {
         let e: Vec<f64> = v.iter().zip(base).map(|(a, b)| (a - b) / by).collect();
@@ -187,7 +207,7 @@ static TURN: AtomicU64 = AtomicU64::new(0);
 /// The character with other buffs or consumables, each against the character as it is: DPS difference and its error.
 fn variants(b: &str) -> Result<Value, String> {
     #[derive(Deserialize)] struct V { #[serde(default)] consumes: Option<Vec<u32>>, #[serde(default)] buffs: Option<Buffs> }
-    #[derive(Deserialize)] struct Q { setup: Setup, variants: Vec<V> }
+    #[derive(Deserialize)] struct Q { setup: Setup, variants: Vec<V>, #[serde(default)] show: Option<u64> }
     let q: Q = serde_json::from_str(b).map_err(|e| e.to_string())?;
     fighter(&q.setup)?;
     if q.variants.len() > 500 { return Err("too many variants".into()) }
@@ -198,11 +218,11 @@ fn variants(b: &str) -> Result<Value, String> {
     let setup = |v: Option<&V>| { let mut s = q.setup.clone(); if let Some(v) = v { if let Some(c) = &v.consumes { s.consumes = c.clone() } if let Some(b) = &v.buffs { s.buffs = b.clone() } } s };
     let all: Vec<Fighter> = std::iter::once(None).chain(q.variants.iter().map(Some)).map(|v| Fighter::new(&setup(v))).collect::<Result<_, _>>()?;
     let all: Vec<Ready> = all.iter().map(Ready::new).collect();
-    let v = each(all.len() as u64 * G, |i| {
-        if TURN.load(Relaxed) != turn { return 0.0 }
-        let (g, mut m) = (i % G, 0.0);
-        all[(i / G) as usize].batches(4, g * N, (g + 1) * N, |_, x| m += x as f64);
-        m / N as f64
+    let v = compare("variants", q.show, 16 * N, Value::Null, all.len(), G as usize, |o, g| {
+        if TURN.load(Relaxed) != turn { return None }
+        let mut m = 0.0;
+        all[o].batches(4, g * N, (g + 1) * N, |_, x| m += x as f64);
+        Some(m / N as f64)
     });
     if TURN.load(Relaxed) != turn { return Err("superseded".into()) }
     let (base, v) = v.split_at(G as usize);
@@ -293,7 +313,7 @@ fn info() -> Value {
 pub fn call(path: &str, b: &str) -> Option<Result<Value, String>> {
     let mut p = path.split('/');
     Some(match p.next().unwrap_or("") {
-        "sim" => sim(b), "pulse" => Ok(pulse()), "log" => log(b), "weights" => weights(b), "rank" => rank(b), "points" => points(b), "variants" => variants(b), "duel" => duel(b), "check" => check(b), "count" => count(b), "info" => Ok(info()),
+        "sim" => sim(b), "pulse" => Ok(pulse(b)), "log" => log(b), "weights" => weights(b), "rank" => rank(b), "points" => points(b), "variants" => variants(b), "duel" => duel(b), "check" => check(b), "count" => count(b), "info" => Ok(info()),
         "bulk" => match p.next() { None => start(b), id => progress(id) },
         "swarm" => swarm(p.next(), p.next()),
         "stop" => job(p.next()).map(|j| { j.stop.store(true, Relaxed); json!({}) }),

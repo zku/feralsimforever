@@ -20,8 +20,8 @@ const jobs = {
 }
 onmessage = async ({ data: m }) => {
   let r
-  // with a share of a long simulation goes what its fights looked like
-  try { r = { id: m.id, ok: await jobs[m.do](m) }; if (m.live) r.live = JSON.parse(jobs.call({ path: 'pulse', body: '' })) } catch (e) {
+  // with a share of work that somebody watches goes what its fights looked like
+  try { r = { id: m.id, ok: await jobs[m.do](m) }; if (m.live) r.live = JSON.parse(jobs.call({ path: 'pulse', body: m.live })) } catch (e) {
     // a panic leaves its reason behind; after one this copy cannot be trusted any more
     const broken = e instanceof WebAssembly.RuntimeError
     r = { id: m.id, error: broken ? dec.decode(out()) || e.message : e.message, broken }

@@ -32,5 +32,10 @@ try {
   need(await page.evaluate('!J.v.error&&J.v.rows.length>1&&J.v.rows[0].dps>300'), 'a search ends with a ranking')
   await page.evaluate('simulate(2e5,rain(2e5))')
   need(await page.evaluate('last.fights==2e5&&Math.abs(last.dps/last.exact.dps-1)<.002'), 'a long simulation ends')
+  for (const [b, rows, what] of [['weights', '.climb.over [role=row]', 'stat weights'], ['worth', '.pot~table tr', 'buff values']]) {
+    await page.click(`[data-a=${b}]`)
+    await page.waitForFunction(q => document.querySelectorAll(q).length > 9, rows, { timeout: 60000 })
+    need(!await page.evaluate("$('#dlg').open"), `${what} end with a list`)
+  }
   need(!wrong.length, 'no errors on the page')
 } catch (e) { console.error('failed:', e.message, ...wrong); process.exitCode = 1 } finally { await browser.close(); server?.close() }

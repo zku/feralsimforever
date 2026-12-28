@@ -14,12 +14,12 @@
       this.w.onmessage = ({ data: m }) => {
         if (m.piece) return add({ rank: SEARCH, job: { do: 'piece', what: m.what }, end: n => lead.ask({ do: 'answer', of: m.piece, numbers: n }), fail: e => console.error(e) })
         const o = this.open.get(m.id); this.open.delete(m.id)
-        if (m.error !== undefined) o.no(Error(m.error)); else { if (m.live) add_up(m.live); o.yes(m.ok) }
+        if (m.error !== undefined) o.no(Error(m.error)); else { if (m.live) o.live?.(m.live); o.yes(m.ok) }
         if (m.broken) { this.w.terminate(); for (const o of this.open.values()) o.no(Error(m.error)); this.open.clear(); if (this == lead) queue = queue.filter(q => q.rank != SEARCH); this.begin() }
       }
       this.ready = this.ask({ do: 'start', module })
     }
-    ask(m) { return new Promise((yes, no) => { m.id = next++; this.open.set(m.id, { yes, no }); this.w.postMessage(m) }) }
+    ask(m, live) { return new Promise((yes, no) => { m.id = next++; this.open.set(m.id, { yes, no, live }); this.w.postMessage(m) }) }
   }
   const add = q => { queue.push(q); give() }
   function give() {
@@ -27,7 +27,7 @@
       if (c.busy || !queue.length) continue
       let k = 0; for (let i = 1; i < queue.length; i++) if (queue[i].rank < queue[k].rank) k = i
       const q = queue.splice(k, 1)[0]; c.busy = true
-      c.ready.then(() => c.ask(q.job)).then(q.end, q.fail).finally(() => { c.busy = false; give() })
+      c.ready.then(() => c.ask(q.job, q.live)).then(q.end, q.fail).finally(() => { c.busy = false; give() })
     }
   }
   const start = (async () => {
@@ -38,26 +38,27 @@
     crew = Array.from({ length: cores }, () => new Copy())
   })()
   const running = {}
-  // a long simulation as far as it is, put together from the shares that are done
-  let live = {}
-  function add_up(l) {
-    if (!live.bins) return
+  // work that somebody watches (`show`), as far as it is, put together from the shares that are done
+  const lives = {}
+  function add_up(live, l) {
+    if (l.cells) { live.fights = l.fights; live.about = l.about; l.cells.forEach((x, i) => { if (x !== null || !(i in live.cells)) live.cells[i] = x }); return }
     l.bins.forEach((n, i) => live.bins[i] += n)
     for (const k of ['done', 'n', 'sum', 'squares']) live[k] += l[k]
   }
   let info
   function split(path, body, b) {
     running[path]?.(Error('superseded'))
-    if (path == 'sim') running.variants?.(Error('superseded'))
+    if (path == 'sim' && !b.show) for (const p of ['variants', 'weights']) running[p]?.(Error('superseded')) // another character
     // a long simulation gives way to everything else, and comes in small shares, so that there is something to see
-    const long = path == 'sim' && !!b.show, of = long ? Math.max(cores * 3, Math.ceil(b.fights / 8000)) : cores * 3, shares = [], from = performance.now()
-    if (long) live = { of: b.fights * 1.33, done: 0, n: 0, sum: 0, squares: 0, bins: Array(80).fill(0) }
+    const long = path == 'sim' && !!b.show, of = Math.max(cores * 3, !b.show ? 0 : long ? Math.ceil(b.fights / 8000) : 100), shares = [], from = performance.now()
+    const live = !b.show ? null : !long ? { id: b.show, cells: [] } : { of: b.fights * 1.33, done: 0, n: 0, sum: 0, squares: 0, bins: Array(80).fill(0) }
+    if (live) lives[path] = live
     return new Promise((yes, no) => {
       let left = of, open = true
       const stop = e => { open = false; queue = queue.filter(q => q.stop != stop); if (running[path] == stop) delete running[path]; no(e) }
       running[path] = stop
       for (let me = 0; me < of; me++) queue.push({
-        rank: long ? RANK.variants + .5 : RANK[path], stop, job: { do: 'share', path, body, me, of, live: long }, fail: e => open && stop(e),
+        rank: long ? RANK.variants + .5 : RANK[path], stop, job: { do: 'share', path, body, me, of, live: live && (long ? '""' : path) }, live: l => open && add_up(live, l), fail: e => open && stop(e),
         end: s => { shares[me] = s; if (--left || !open) return; if (running[path] == stop) delete running[path]; lead.ask({ do: 'merge', path, body, shares }).then(t => { const r = JSON.parse(t); if (path == 'sim') { const s = (performance.now() - from) / 1e3; r.speed = 2 * r.fights / s; r.exact.seconds = s } yes(r) }, no) },
       })
       give()
@@ -69,7 +70,7 @@
       await start
       const body = b === undefined ? '' : JSON.stringify(b)
       if (path in RANK) return split(path, body, b)
-      if (path == 'pulse') return live
+      if (path == 'pulse') return lives[b ?? 'sim'] ?? {}
       if (path == 'data') {
         // `made` is what this page works with, or something else once a newer version of the page is online
         info ??= await window.feralWeb.api('info')

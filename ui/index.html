@@ -30,7 +30,7 @@ header{display:flex;align-items:center;gap:20px;padding:0 18px;background:#121b1
 header .logo{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:600;letter-spacing:-.01em} header nav{display:flex;gap:2px;flex-wrap:wrap}
 nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 12px 10px;color:var(--dim)} nav button:hover{color:var(--text);background:none}
 nav button[aria-selected=true]{color:var(--text);border-color:var(--druid)}
-header .end{margin-left:auto;display:flex;gap:10px;align-items:center;padding:7px 0}
+header .end{margin-left:auto;display:flex;gap:4px 12px;align-items:center;padding:7px 0;white-space:nowrap} @media(max-width:760px){body>header{position:static;gap:0 20px;padding:8px 14px 0}header .end{flex-wrap:wrap;margin-left:0}}
 main{display:grid;grid-template-columns:minmax(0,1fr) 372px;align-items:start}
 #tab{padding:18px 18px 60px;min-width:0} #side{padding:18px 18px 40px;border-left:1px solid var(--line);position:sticky;top:51px;max-height:calc(100vh - 51px);overflow:auto;background:#1a2426aa}
 @media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}#side{border-left:0;border-bottom:1px solid var(--line);position:static;max-height:none;order:-1}}
@@ -115,6 +115,12 @@ textarea{width:100%;resize:vertical}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--pane);border:1px solid var(--line);border-radius:5px;padding:2px 4px 2px 3px;margin:2px 4px 2px 0;font-size:13.5px} .chip,.pool .bare{vertical-align:middle} .chip.plain{padding:3px 9px} .chip .bare{padding:0 5px}
 .pool{display:grid;grid-template-columns:86px minmax(0,1fr);gap:3px 10px;border-top:1px solid var(--line);padding:5px 0;align-items:center}
 .rain canvas{width:100%;display:block} .rain p{margin:0} .rain b{color:var(--druid);font-size:16px;margin-right:6px}
+.climb{position:relative;margin:2px 0 8px} .climb canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.climb>div{position:absolute;left:0;right:0;top:0;height:30px;display:grid;grid-template-columns:minmax(0,1fr) 54px 58px;font-variant-numeric:tabular-nums;will-change:transform} .climb span{text-align:right;line-height:24px} .climb span:first-child{text-align:left;white-space:nowrap} .climb .dim{font-size:13px;opacity:0;transition:opacity .4s} .climb.over .dim{opacity:1}
+.climb i{position:absolute;left:0;top:25px;height:3px;border-radius:2px;width:0;background:linear-gradient(90deg,#e8761a22,#e8761a 60%,#ffb56b)} .climb.over i{background:var(--druid);transition:background .6s}
+.pot{position:relative;height:250px;overflow:hidden;touch-action:pan-y;margin:12px 0 4px} .pot>span{position:absolute;left:0;top:0;border-radius:50%;overflow:hidden;cursor:grab;touch-action:none;user-select:none;background:#0c1314;box-shadow:0 0 0 2px var(--c),0 3px 10px #0009;will-change:transform} .pot>span:active{cursor:grabbing}
+.pot img{width:100%;height:100%;display:block;transform:scale(1.12);pointer-events:none} .pot img.x{visibility:hidden} .pot b{position:absolute;inset:auto 0 6%;text-align:center;font-weight:600;line-height:1.1;color:#fff;text-shadow:0 0 4px #000,0 1px 2px #000,0 0 7px #000} .pot .no img{filter:grayscale(1) brightness(.55)}
+.potkey i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 6px 0 0} .potkey span{margin-right:14px}
 .prog{height:7px;background:var(--deep);border-radius:4px;overflow:hidden;margin:8px 0} .prog i{display:block;height:100%;background:linear-gradient(90deg,#c8610a,#ff9a3f);transition:width .2s}
 .rank td:first-child{width:30px;color:var(--dim)} .rank td.l,.rank th.l{text-align:left} .rank td{padding-top:7px;padding-bottom:7px} .rank .cur td{background:#2a3a3e} .rank tr:nth-child(2) td:nth-child(2){color:var(--druid);font-weight:600}
 summary{cursor:pointer;margin-bottom:8px;color:var(--dim)} details{margin-bottom:12px} code{color:#ffab5e}
@@ -127,7 +133,7 @@ dialog{background:var(--pane);color:var(--text);border:1px solid #4d6368;border-
 </style>
 </head>
 <body>
-<header><div class="logo"><span class="ic m" id="logo"></span>feralsim</div><nav role="tablist" id="nav"></nav><div class="end"><span class="dim small">Data and mechanics from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a></span><span id="cores" class="dim small"></span><button id="gd" class="bare small"></button><button id="reset">Reset</button><button id="io">Import or export</button></div></header>
+<header><div class="logo"><span class="ic m" id="logo"></span>feralsim</div><nav role="tablist" id="nav"></nav><div class="end"><a id="code" class="dim small" href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener" hidden>Code on GitHub</a><span class="dim small" title="Game data and mechanics">Based on <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a></span><span id="cores" class="dim small"></span><button id="gd" class="bare small"></button><button id="reset">Reset</button><button id="io">Import or export</button></div></header>
 <main><section id="tab"></section><aside id="side"></aside></main>
 <dialog id="dlg"></dialog><div id="tip" role="tooltip"></div>
 <script>
@@ -136,6 +142,7 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 // the version for browsers brings its own answers (web/site/web.js), otherwise the program on this computer gives them
 const WEB=window.feralWeb
+if(WEB)document.getElementById('code').hidden=false
 const api=WEB?.api||(async(p,b)=>{const r=await fetch('/api/'+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j})
 const clone=x=>JSON.parse(JSON.stringify(x)), sign=(x,n=1)=>(x>=0?'+':'−')+Math.abs(x).toFixed(n), big=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.0','')+' million':Math.round(n).toLocaleString('en-US')
 const LAB=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Ring 1','Ring 2','Trinket 1','Trinket 2','Main hand','Off hand','Idol']
@@ -272,13 +279,133 @@ function rain(total){
   const end=()=>new Promise(yes=>{left=performance.now();const done=()=>{stop=true;yes()};over=done;setTimeout(done,1200)})
   return{range,async end(){try{p=await api('pulse');if(p.bins){p.bins.forEach((n,i)=>want[i]=n);p.done=p.of;text()}}catch{}await end()}}
 }
+const calm=()=>matchMedia('(prefers-reduced-motion:reduce)').matches
+const extra=h=>{const x=document.createElement('div');x.innerHTML=h;$('#extra').replaceChildren(x);return x}
+/// Follows a comparison of many options while it runs. `got(o)` is what option `o` has gained over the character as it is
+/// in the groups of fights that are done, as a share of all groups: it grows to the final difference.
+function soFar(path,id,box){
+  const f={id,over:false,part:0,n:0,got:()=>0,mean:()=>0},bar=document.createElement('div');bar.className='sofar';bar.innerHTML='<div class="prog"><i style="width:0"></i></div><p class="small dim">Starting</p>';box.append(bar);setTimeout(()=>bar.scrollIntoView({block:'nearest',behavior:calm()?'auto':'smooth'}),30)
+  const ask=async()=>{
+    if(f.over||!box.isConnected)return
+    try{const p=await api('pulse',path)
+      if(p.id==id&&p.cells?.length&&!f.over){
+        const c=p.cells,G=path=='weights'?32:16,n=f.n=c.length/G,sum=new Float64Array(n),k=new Float64Array(n);let done=0
+        for(let g=0;g<G;g++)for(let o=0;o<n;o++){const x=c[g*n+o],b=c[g*n];if(x==null)continue;done++;if(b!=null){sum[o]+=x-b;k[o]++}}
+        f.about=p.about;f.part=done/c.length;f.got=o=>sum[o]/G;f.mean=o=>k[o]?sum[o]/k[o]:0
+        $('i',bar).style.width=`${100*f.part}%`;$('p',bar).textContent=`${big(done*p.fights)} of ${big(c.length*p.fights)} fights`
+      }}catch{}
+    setTimeout(ask,80)
+  }
+  f.full=()=>{f.over=true;$('i',bar).style.width='100%';const p=$('p',bar);p.textContent=p.textContent.replace(/.* of /,'All ')}
+  if(path)ask();else bar.remove()
+  return f
+}
+const token=()=>1+Math.floor(Math.random()*1e9)
+/// Stat weights while they are worked out: each stat moves ahead by what it adds in every group of fights that is done, and
+/// overtakes those it has left behind. Ends as the list of weights.
+function pullAhead(el,box){
+  const H=30,f=soFar('weights',token(),box),still=calm();let rows,cv,g,w,h,end,sparks=[],was=performance.now(),top=1e-9
+  el.style.height=12*H+'px'
+  const make=about=>{
+    el.setAttribute('role','table');el.innerHTML=about.map(([n])=>`<div role="row"><span role="cell">${esc(n)}</span><span role="cell">0</span><span role="cell" class="dim"></span><i></i></div>`).join('')+'<canvas></canvas>'
+    rows=[...el.children].slice(0,-1).map((d,i)=>({d,i,name:about[i][0],by:about[i][1],x:0,y:i*H,lit:0,num:d.children[1],bar:d.lastChild}));cv=$('canvas',el);w=el.clientWidth;h=12*H;const k=devicePixelRatio||1;cv.width=w*k;cv.height=h*k;g=cv.getContext('2d');g.scale(k,k)
+  }
+  const draw=now=>{
+    if(!el.isConnected)return;const dt=Math.min(.05,(now-was)/1000);was=now
+    if(!rows&&f.about)make(f.about);if(!rows)return requestAnimationFrame(draw)
+    // as long as the longest one will be, by what is known so far
+    const goal=r=>Math.max(0,end?end.get(r.name).dps:f.got(r.i+1)/r.by),most=Math.max(1e-9,...rows.map(r=>end?end.get(r.name).dps:f.mean(r.i+1)/r.by));top=top<1e-8?most:top+(most-top)*Math.min(1,6*dt)
+    let moving=false
+    for(const r of rows){
+      const to=goal(r),gap=to-r.x,step=still?gap:Math.max(-1,Math.min(1,gap/top/dt/1.1||0))*top*dt,go=still?gap:Math.sign(gap)*Math.min(Math.abs(gap)*Math.min(1,9*dt)+top*.0004,Math.abs(step),Math.abs(gap))
+      r.x+=go;if(Math.abs(to-r.x)>top*.002)moving=true;const v=go/top/dt;r.lit+=(Math.min(1,v*2.5)-r.lit)*Math.min(1,8*dt)
+      if(!still&&go>0&&sparks.length<220&&Math.random()<v*2.2)sparks.push({x:r.x/top*w,r,dy:0,vx:-20-70*Math.random(),vy:-34+58*Math.random(),t:0,l:.35+.45*Math.random()})
+    }
+    rows.sort((a,b)=>b.x-a.x||a.i-b.i).forEach((r,k)=>{r.y+=(k*H-r.y)*(still?1:Math.min(1,9*dt));if(Math.abs(k*H-r.y)>.3)moving=true;else r.y=k*H
+      r.d.style.transform=`translateY(${r.y.toFixed(1)}px)`;r.bar.style.width=Math.min(100,100*r.x/top).toFixed(2)+'%';r.num.textContent=r.x.toFixed(3)})
+    g.clearRect(0,0,w,h);g.globalCompositeOperation='lighter'
+    for(const r of rows)if(r.lit>.02){const x=Math.min(w-2,r.x/top*w),y=r.y+26.5,R=5+9*r.lit,q=g.createRadialGradient(x,y,0,x,y,R);q.addColorStop(0,`rgba(255,225,180,${.95*r.lit})`);q.addColorStop(.3,`rgba(255,150,50,${.6*r.lit})`);q.addColorStop(1,'rgba(255,120,20,0)');g.fillStyle=q;g.fillRect(x-R,y-R,2*R,2*R)}
+    for(let i=sparks.length;i--;){const s=sparks[i];s.t+=dt;if(s.t>s.l){sparks.splice(i,1);continue}s.x+=s.vx*dt;s.dy+=s.vy*dt;s.vy+=60*dt;g.fillStyle=`rgba(255,${170+50*(1-s.t/s.l)|0},100,${.8*(1-s.t/s.l)})`;g.fillRect(s.x,s.r.y+26.5+s.dy,1.6,1.6)}
+    g.globalCompositeOperation='source-over'
+    if(end&&!moving&&!sparks.length&&rows.every(r=>r.lit<.02)){finish();return}
+    requestAnimationFrame(draw)
+  };requestAnimationFrame(draw)
+  let finish=()=>{}
+  return{id:f.id,end:list=>new Promise(yes=>{
+    f.full();end=new Map(list.map(x=>[x.name,x]));if(!rows)make(list.map(x=>[x.name,x.step]))
+    finish=()=>{finish=()=>{};const m=Math.max(...list.map(x=>x.dps));rows.sort((a,b)=>end.get(b.name).dps-end.get(a.name).dps).forEach((r,k)=>{const x=end.get(r.name);r.d.style.transform=`translateY(${k*H}px)`;r.bar.style.width=Math.max(0,100*x.dps/m)+'%';r.num.textContent=x.dps.toFixed(3);r.d.children[2].textContent='±'+(1.96*x.se).toFixed(3);el.append(r.d)});cv.remove();el.classList.add('over');yes()}
+    setTimeout(()=>finish(),2500) // a hidden page draws nothing
+  })}
+}
+const nameOf=n=>{const id=n.slice(2);return n[0]=='c'?consAll().find(x=>x.id==id)?.n||'':BUFF[id]||DEB[id]||CAMP[id]}
+/// What every buff and consumable in use is worth, as bubbles that grow with every group of fights that is done: twice the
+/// area is twice the DPS. They push each other aside and can be thrown around.
+function bubbles(el,box){
+  const w=el.clientWidth,h=el.clientHeight,still=calm(),ready=!!W.allc,f=soFar(ready?'':'variants',wShow,box),s=S.setup,k=worthAsk(s).k
+  const list=k.map((n,i)=>({n,o:i+1})).filter(x=>x.n[1]=='.'&&(x.n[0]=='b'?s.buffs[x.n.slice(2)]:s.consumes.includes(+x.n.slice(2))))
+  list.forEach((b,i)=>{
+    const d=b.d=document.createElement('span'),t=i*2.4;d.style.setProperty('--c',b.n[0]=='c'?'#ff8a24':'#4a9fd4');d.innerHTML=pic(TIP.icons[b.n[0]=='c'?'cons':'buff'][b.n.slice(2)]).replace('loading="lazy"','')+'<b></b>';el.append(d);b.t=$('b',d)
+    Object.assign(b,{x:w/2+w*.42*Math.cos(t)*Math.sqrt((i+1)/list.length),y:h/2+h*.42*Math.sin(t)*Math.sqrt((i+1)/list.length),vx:0,vy:0,r:0,v:0})
+    d.onpointerdown=e=>{hand=b;d.setPointerCapture(e.pointerId);at(e);wake()};d.onpointermove=e=>{if(hand==b)at(e)};d.onpointerup=d.onpointercancel=()=>{hand=null;wake()}
+  })
+  let hand=null,hx=0,hy=0,over=ready,asleep=false,was=performance.now(),K=0,finish=null,calmed=0
+  const at=e=>{const r=el.getBoundingClientRect();hx=Math.max(8,Math.min(w-8,e.clientX-r.left));hy=Math.max(8,Math.min(h-8,e.clientY-r.top))}
+  const wake=()=>{calmed=0;if(asleep){asleep=false;was=performance.now();requestAnimationFrame(draw)}}
+  const SMALL=9
+  const step=(dt,jump)=>{
+    // sized so that all of them together fill most of the space once they are done
+    const last=b=>Math.max(0,over?W[b.n]?.v??0:-f.mean(b.o)),so=b=>over?W[b.n]?.v??0:-f.got(b.o),all=list.reduce((a,b)=>a+last(b),0),most=Math.max(1e-9,...list.map(last))
+    const k=all>0?Math.min(.6*w*h/Math.PI/all,(h*.4)**2/most):0;K=K&&!jump?K+(k-K)*Math.min(1,5*dt):k
+    let speed=0
+    for(const b of list){
+      b.v+=(so(b)-b.v)*(jump?1:Math.min(1,5*dt));const r=over||f.part?Math.max(SMALL*Math.min(1,over?1:f.part*6),Math.sqrt(Math.max(0,b.v)*K)):0;speed+=Math.abs(r-b.r);b.r=r
+      if(b==hand){b.vx=(hx-b.x)*14;b.vy=(hy-b.y)*14}else{b.vx+=(w/2-b.x)*2*dt;b.vy+=(h/2-b.y)*10*dt;const q=Math.exp(-2.6*dt);b.vx*=q;b.vy*=q}
+      b.x+=b.vx*dt;b.y+=b.vy*dt
+    }
+    for(let t=0;t<5;t++){
+      for(let i=0;i<list.length;i++)for(let j=i+1;j<list.length;j++){const a=list[i],b=list[j],R=a.r+b.r+3;let dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>=R)continue;if(d<.01){dx=.01*(j%2||-1);dy=.01;d=.0142}
+        const ma=a==hand?1e4:a.r*a.r+30,mb=b==hand?1e4:b.r*b.r+30,o=(R-d)*.8/d/(ma+mb),px=dx*o,py=dy*o;a.x-=px*mb;a.y-=py*mb;b.x+=px*ma;b.y+=py*ma;const e=.25/Math.max(dt,.008);if(a!=hand){a.vx-=px*mb*e;a.vy-=py*mb*e}if(b!=hand){b.vx+=px*ma*e;b.vy+=py*ma*e}}
+      for(const b of list){const p=b.r+3;if(b.x<p){b.x=p;b.vx=Math.abs(b.vx)*.4}if(b.x>w-p){b.x=w-p;b.vx=-Math.abs(b.vx)*.4}if(b.y<p){b.y=p;b.vy=Math.abs(b.vy)*.4}if(b.y>h-p){b.y=h-p;b.vy=-Math.abs(b.vy)*.4}}
+    }
+    for(const b of list)speed+=Math.hypot(b.vx,b.vy)*.02
+    return speed/Math.max(1,list.length)
+  }
+  const paint=()=>{for(const b of list){const D=2*b.r,z=Math.max(10,Math.min(26,b.r*.52));b.d.style.width=b.d.style.height=D.toFixed(1)+'px';b.d.style.transform=`translate(${(b.x-b.r).toFixed(1)}px,${(b.y-b.r).toFixed(1)}px)`;b.t.style.fontSize=z.toFixed(1)+'px';b.t.textContent=b.r<15?'':b.v.toFixed(b.v<9.95?1:0)}}
+  const draw=now=>{
+    if(!el.isConnected)return;const dt=Math.min(.033,(now-was)/1000);was=now
+    if(still){if(over&&!finish)return requestAnimationFrame(draw);if(over){for(let i=0;i<500;i++)step(.016,true);paint();asleep=true;finish();return}return requestAnimationFrame(draw)}
+    const v=step(Math.max(.001,dt));paint();calmed=v<.05&&!hand&&over?calmed+1:0
+    if(finish&&(v<.6||now-ended>1600)){finish();finish=null}
+    if(calmed>30){asleep=true;return}
+    requestAnimationFrame(draw)
+  };let ended=0
+  paint();requestAnimationFrame(draw)
+  return{end:()=>new Promise(yes=>{
+    over=true;f.full();for(const b of list){b.d.dataset.tip=worthTip(b.n,nameOf(b.n));if(!(W[b.n]?.v>.05))b.d.classList.add('no')}
+    ended=performance.now();finish=()=>{finish=null;yes()};setTimeout(yes,2500);wake()
+  })}
+}
 const acts={
-  async weights(b){b.disabled=true;try{const r=await api('weights',{setup:S.setup});const u=Math.max(...r.rows.map(x=>x.dps));$('#extra').innerHTML=`<h3>DPS for one more point</h3><table>${r.rows.sort((a,b)=>b.dps-a.dps).map(x=>`<tr><td>${x.name}</td><td>${x.dps.toFixed(3)}</td><td class="dim">±${(1.96*x.se).toFixed(3)}</td></tr>`).join('')}</table><p class="small dim">Weights hold near this gear only. To compare items, use the item list or Find the best: they simulate each one.</p>`}finally{b.disabled=false}},
-  async worth(b){b.disabled=true;try{await worth();if(!W.allc)return
-    const row=([n,w])=>{const c=n[0]=='c',id=n.slice(2),l=c?consAll().find(x=>x.id==id).n:BUFF[id]||DEB[id]||CAMP[id];const why=!c?'':w.on?(w.v<-.05?'You do more without it. ':'')+overlap(+id):inPlaceOf(+id)&&`instead of ${inPlaceOf(+id)}`;return`<tr><td>${icon(TIP.icons[c?'cons':'buff'][id],'s')} ${esc(l)}${why?`<br><small class="dim">${esc(why)}</small>`:''}</td><td class="${w.on&&w.v<-.05?'bad':''}">${w.on?w.v.toFixed(1).replace('-','−'):sign(w.v)}</td><td class="dim">±${w.e.toFixed(1)}</td></tr>`}
-    const all=Object.entries(W).filter(x=>x[0][1]=='.').sort((a,b)=>b[1].v-a[1].v),use=k=>all.filter(x=>x[1].on&&x[0][0]==k),free=all.filter(x=>!x[1].on&&x[1].v>.05&&!CAMP[x[0].slice(2)]).slice(0,12)
-    const part=(h,r,sum)=>r.length?`<h3>${h}${sum?`, ${sum.v.toFixed(0)} DPS together`:''}</h3><table>${r.map(row).join('')}</table>`:''
-    $('#extra').innerHTML=`<p class="small dim" style="margin:12px 0 0">The number is the DPS you lose if you leave out that one and keep everything else.</p>`+part('Your consumables',use('c'),W.allc)+part('Your buffs',use('b'),W.allb)+part('What you could add or swap',free)+`<p class="small dim" style="margin-top:8px">The numbers do not add up to the total, because some strengthen each other and some overlap. The ± is the uncertainty of the simulation.</p>`}finally{b.disabled=false}},
+  async weights(b){
+    b.disabled=true
+    try{
+      const box=extra('<h3>DPS for one more point</h3><div class="climb"></div>'),show=pullAhead($('.climb',box),box)
+      const r=await api('weights',{setup:S.setup,show:show.id}).catch(e=>{if(box.isConnected){box.innerHTML='';if(e.message!='superseded')throw e}});if(!r||!box.isConnected)return
+      await show.end(r.rows);$('.sofar',box)?.remove();box.insertAdjacentHTML('beforeend','<p class="small dim">Weights hold near this gear only. To compare items, use the item list or Find the best: they simulate each one.</p>')
+    }finally{b.disabled=false}
+  },
+  async worth(b){
+    b.disabled=true
+    try{
+      const box=extra('<div class="pot" role="img" aria-label="Your buffs and consumables as bubbles, the bigger the more DPS they add. The numbers follow below."></div><p class="small dim potkey"><span><i style="background:#ff8a24"></i>consumable</span><span><i style="background:#4a9fd4"></i>raid buff or debuff</span></p>')
+      const done=worth(),show=bubbles($('.pot',box),box);await done;if(!box.isConnected)return;if(!W.allc){box.innerHTML='';return}
+      await show.end();$('.sofar',box)?.remove();if(!W.allc||!box.isConnected)return
+      const row=([n,w])=>{const c=n[0]=='c',id=n.slice(2),l=nameOf(n);const why=!c?'':w.on?(w.v<-.05?'You do more without it. ':'')+overlap(+id):inPlaceOf(+id)&&`instead of ${inPlaceOf(+id)}`;return`<tr><td>${icon(TIP.icons[c?'cons':'buff'][id],'s')} ${esc(l)}${why?`<br><small class="dim">${esc(why)}</small>`:''}</td><td class="${w.on&&w.v<-.05?'bad':''}">${w.on?w.v.toFixed(1).replace('-','−'):sign(w.v)}</td><td class="dim">±${w.e.toFixed(1)}</td></tr>`}
+      const all=Object.entries(W).filter(x=>x[0][1]=='.').sort((a,b)=>b[1].v-a[1].v),use=k=>all.filter(x=>x[1].on&&x[0][0]==k),free=all.filter(x=>!x[1].on&&x[1].v>.05&&!CAMP[x[0].slice(2)]).slice(0,12)
+      const part=(h,r,sum)=>r.length?`<h3>${h}${sum?`, ${sum.v.toFixed(0)} DPS together`:''}</h3><table>${r.map(row).join('')}</table>`:''
+      box.insertAdjacentHTML('beforeend',`<p class="small dim" style="margin:12px 0 0">The number is the DPS you lose if you leave out that one and keep everything else.</p>`+part('Your consumables',use('c'),W.allc)+part('Your buffs',use('b'),W.allb)+part('What you could add or swap',free)+`<p class="small dim" style="margin-top:8px">The numbers do not add up to the total, because some strengthen each other and some overlap. The ± is the uncertainty of the simulation.</p>`)
+    }finally{b.disabled=false}
+  },
   async more(b){b.disabled=true;b.textContent='Simulating';await simulate(1e6,rain(1e6))},
   async log(){U.fight=(U.fight??-1)+1;logData=await api('log',{setup:S.setup,fight:U.fight});showLog()}
 }
@@ -535,15 +662,20 @@ const inPlaceOf=i=>{const x=DB.consumables.find(y=>y.id==i),g=x&&ONE.find(o=>o[1
 let W={},wKey='',wBusy=null
 /// What every buff and consumable is worth on this character: used ones against going without, the others against the
 /// setup as it is (in a one-at-a-time group: in place of the one in use).
+const worthAsk=s=>{
+  const k=[],v=[],add=(n,x)=>{k.push(n);v.push(x)}
+  for(const b of[...Object.keys(BUFF),...Object.keys(DEB),...Object.keys(CAMP)])add('b.'+b,{buffs:{...s.buffs,[b]:!s.buffs[b]}})
+  for(const x of consAll()){const g=ONE.find(o=>o[1](x)),on=s.consumes.includes(x.id),kin=on?[]:sameKind(x.id),rest=s.consumes.filter(i=>i!=x.id&&!kin.includes(i)&&(on||!g||!consAll().some(y=>y.id==i&&g[1](y))));add('c.'+x.id,{consumes:on?rest:[...rest,x.id]})}
+  add('allc',{consumes:[]});add('allb',{buffs:Object.fromEntries(Object.keys(s.buffs).map(b=>[b,false]))})
+  return{k,v}
+}
+let wShow=0
 async function worth(){
-  const key=JSON.stringify(S.setup);if(key==wKey)return wBusy;wKey=key;W={}
+  const key=JSON.stringify(S.setup);if(key==wKey)return wBusy;wKey=key;W={};wShow=token()
   return wBusy=(async()=>{
     for(let i=0;i<200&&simmed!=key;i++)await new Promise(r=>setTimeout(r,30));if(wKey!=key)return
-    const s=S.setup,k=[],v=[],add=(n,x)=>{k.push(n);v.push(x)}
-    for(const b of[...Object.keys(BUFF),...Object.keys(DEB),...Object.keys(CAMP)])add('b.'+b,{buffs:{...s.buffs,[b]:!s.buffs[b]}})
-    for(const x of consAll()){const g=ONE.find(o=>o[1](x)),on=s.consumes.includes(x.id),kin=on?[]:sameKind(x.id),rest=s.consumes.filter(i=>i!=x.id&&!kin.includes(i)&&(on||!g||!consAll().some(y=>y.id==i&&g[1](y))));add('c.'+x.id,{consumes:on?rest:[...rest,x.id]})}
-    add('allc',{consumes:[]});add('allb',{buffs:Object.fromEntries(Object.keys(s.buffs).map(b=>[b,false]))})
-    const r=await api('variants',{setup:s,variants:v});if(wKey!=key)return
+    const s=S.setup,{k,v}=worthAsk(s)
+    const r=await api('variants',{setup:s,variants:v,show:wShow});if(wKey!=key)return
     k.forEach((n,i)=>{const on=n[0]=='a'||(n[0]=='b'?s.buffs[n.slice(2)]:s.consumes.includes(+n.slice(2)));W[n]={v:on?-r.rows[i][0]:r.rows[i][0],e:1.96*r.rows[i][1],on}})
   })().catch(()=>{if(wKey==key)wKey=''})
 }
@@ -966,7 +1098,7 @@ $('#io').onclick=()=>{
   // every cat weapon takes one of the two stones, for the same damage: one tile stands for whichever fits
   DB.consumables=DB.consumables.filter(c=>c.id!=12404);const w=DB.consumables.find(c=>c.id==12643);w.n='Dense Weightstone or Sharpening Stone';w.d='8 weapon damage, whichever fits your weapon'
   $('#logo').innerHTML=pic('ability_druid_catform')
-  $('#cores').textContent=WEB?`${INFO.cores} core${INFO.cores>1?'s':''}, in your browser`:`${INFO.cores} threads`
+  if(WEB)$('#cores').title='The simulation runs in your browser, on this many cores';$('#cores').textContent=WEB?`${INFO.cores} core${INFO.cores>1?'s':''}`:`${INFO.cores} threads`
   S=fresh();try{const o=JSON.parse(localStorage.getItem('feralsim')||'null');if(o?.setup){S={...S,...o,setup:{...S.setup,...o.setup},bulk:{...S.bulk,...o.bulk}};S.setup.apl=renew(S.setup.apl);S.setup.consumes=tidyCons(S.setup.consumes);if(S.bulk.mode=='mine'&&![...S.bulk.slots,...S.bulk.ench].some(v=>v.length))S.bulk.mode='db';for(const k in S.rivals||{})S.rivals[k].consumes=tidyCons(S.rivals[k].consumes);S.setup.gear.forEach(g=>{if(g.id&&!I[g.id])g.id=g.ench=g.sfx=0});S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>I[i]));for(const k in S.sets)S.sets[k]=renew(S.sets[k]);for(const k in S.rivals||{})S.rivals[k].apl=renew(S.rivals[k].apl);await api('check',S.setup)}}catch{S=fresh()}
   S.setup.consumes=[...new Set(S.setup.consumes.map(c=>c==12404?12643:c))]
   draw();simulate();dataState()
