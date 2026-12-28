@@ -75,6 +75,14 @@ jobs:
         run: node web/check.mjs target/wasm32-unknown-unknown/release/feralsim_web.wasm target/release/feralsim
       - name: Put the page together
         run: node web/build.mjs target/wasm32-unknown-unknown/release/feralsim_web.wasm dist
+      - name: Open both pages in Chrome and use them
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" playwright-core@1
+          ln -s "$RUNNER_TEMP/browser/node_modules" node_modules
+          node .github/open.mjs dist
+          FERALSIM_DIR="$RUNNER_TEMP/feralsim" FERALSIM_WOWSIMS=http://127.0.0.1:9/ ./target/release/feralsim serve --port 7397 --no-open &
+          sleep 3
+          node .github/open.mjs http://localhost:7397/
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
