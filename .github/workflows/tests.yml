@@ -1,0 +1,49 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'LICENSE*']
+  pull_request:
+    paths-ignore: ['**.md', 'LICENSE*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# a newer push to the same branch replaces a run that is still going
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # instead of the "native" of .cargo/config.toml: what is cached on one machine has to run on the next
+  RUSTFLAGS: -C target-cpu=x86-64-v3
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Update Rust
+        run: rustup update stable --no-self-update && rustup default stable && rustc --version
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: ${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
+      - name: Tests
+        run: cargo test --release --locked
+      - name: Build
+        run: cargo build --release --locked
+      - name: Start the program and simulate one cat
+        run: node .github/smoke.mjs

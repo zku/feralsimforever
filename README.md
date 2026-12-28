@@ -143,6 +143,10 @@ Food and drinks give one buff (Well Fed), so only one of them counts; Dragonbrea
 
 Enchants that another one beats in every stat are dropped first; about one to twelve per slot remain. Items and enchants are then changed one at a time, and what came close is tried in every combination. On three characters this found the same enchants as simulating all 54,000 to 415,000 combinations. Phase 1 or all phases can be chosen, and enchants can be left alone.
 
+## Tests
+
+`cargo test --release` runs them. On GitHub they run for every change, on Linux and Windows, and the built program is started there once and has to simulate the default cat correctly (`.github/workflows/tests.yml`).
+
 ## Licence
 
 MIT, see `LICENSE`. The parts from others are listed above.
