@@ -1,2 +1,12 @@
 /target
 ui/src/node_modules
+
+# never publish keys or personal files
+warcraftlogs-key.json
+logs.json
+sample.json
+.env
+.env.*
+*.pem
+*.key
+*-key.json
