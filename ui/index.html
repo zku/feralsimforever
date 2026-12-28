@@ -114,6 +114,7 @@ textarea{width:100%;resize:vertical}
 .tile.on{background:var(--raise);color:var(--text);border-color:#c9742a} .tile.on .ic img{filter:none} .tile.on .ic{--f:var(--druid)}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--pane);border:1px solid var(--line);border-radius:5px;padding:2px 4px 2px 3px;margin:2px 4px 2px 0;font-size:13.5px} .chip,.pool .bare{vertical-align:middle} .chip.plain{padding:3px 9px} .chip .bare{padding:0 5px}
 .pool{display:grid;grid-template-columns:86px minmax(0,1fr);gap:3px 10px;border-top:1px solid var(--line);padding:5px 0;align-items:center}
+.rain canvas{width:100%;display:block} .rain p{margin:0} .rain b{color:var(--druid);font-size:16px;margin-right:6px}
 .prog{height:7px;background:var(--deep);border-radius:4px;overflow:hidden;margin:8px 0} .prog i{display:block;height:100%;background:linear-gradient(90deg,#c8610a,#ff9a3f);transition:width .2s}
 .rank td:first-child{width:30px;color:var(--dim)} .rank td.l,.rank th.l{text-align:left} .rank td{padding-top:7px;padding-bottom:7px} .rank .cur td{background:#2a3a3e} .rank tr:nth-child(2) td:nth-child(2){color:var(--druid);font-weight:600}
 summary{cursor:pointer;margin-bottom:8px;color:var(--dim)} details{margin-bottom:12px} code{color:#ffab5e}
@@ -136,7 +137,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // the version for browsers brings its own answers (web/site/web.js), otherwise the program on this computer gives them
 const WEB=window.feralWeb
 const api=WEB?.api||(async(p,b)=>{const r=await fetch('/api/'+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j})
-const clone=x=>JSON.parse(JSON.stringify(x)), sign=(x,n=1)=>(x>=0?'+':'−')+Math.abs(x).toFixed(n), big=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+' million':Math.round(n).toLocaleString('en-US')
+const clone=x=>JSON.parse(JSON.stringify(x)), sign=(x,n=1)=>(x>=0?'+':'−')+Math.abs(x).toFixed(n), big=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.0','')+' million':Math.round(n).toLocaleString('en-US')
 const LAB=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Ring 1','Ring 2','Trinket 1','Trinket 2','Main hand','Off hand','Idol']
 const KIND=['head','neck','shoulder','back','chest','wrist','hands','waist','legs','feet','finger','finger','trinket','trinket','weapon','weapon','ranged']
 const SN={str:'Strength',agi:'Agility',sta:'Stamina',int:'Intellect',spi:'Spirit',ap:'attack power',hit:'hit rating',crit:'crit rating',haste:'haste rating',exp:'expertise rating',arp:'armor penetration',phys:'weapon damage',mp5:'mana per 5 s',hitp:'% hit',critp:'% crit',hastep:'% attack speed',expp:'% expertise',wskill:'feral skill'}
@@ -210,9 +211,9 @@ let PREV=null
 let timer,seq=0,last=null,prev=null,simmed=''
 /// Anything about the character changed: save, redraw, simulate.
 function changed(redraw=true){save();if(redraw)draw();clearTimeout(timer);timer=setTimeout(simulate,60)}
-async function simulate(fights){
-  const me=++seq,q={setup:S.setup},key=JSON.stringify(S.setup);if(fights)q.fights=fights
-  try{const r=await api('sim',q);if(me!=seq)return;if(simmed&&simmed!=key)PREV=JSON.parse(simmed);simmed=key;prev=last;last=r;side()}catch(e){if(me==seq){$('#side').innerHTML=`<h2>Cannot simulate</h2><p class="err">${esc(e.message)}</p>`}}
+async function simulate(fights,show){
+  const me=++seq,q={setup:S.setup},key=JSON.stringify(S.setup);if(fights)q.fights=fights;if(show)q.show=show.range
+  try{const r=await api('sim',q);if(me!=seq)return;if(show){await show.end();if(me!=seq)return}if(simmed&&simmed!=key)PREV=JSON.parse(simmed);simmed=key;prev=last;last=r;side()}catch(e){if(me==seq){$('#side').innerHTML=`<h2>Cannot simulate</h2><p class="err">${esc(e.message)}</p>`}}
   if(U.tab=='Gear')deltas()
   if(U.tab=='Fight and buffs')showWorth()
 }
@@ -235,6 +236,42 @@ function side(){
 const pc=x=>(100*x).toFixed(1)+'%'
 function ctx(c){const w=c.clientWidth,h=+c.getAttribute('height'),k=devicePixelRatio||1;c.width=w*k;c.height=h*k;c.style.height=h+'px';const g=c.getContext('2d');g.scale(k,k);return[g,w,h]}
 function hist(x){const[g,w,h]=ctx($('#hist')),n=x.bins.length,m=Math.max(...x.bins);g.fillStyle='#5b7378';x.bins.forEach((b,i)=>g.fillRect(i*w/n,h-(h-2)*b/m,w/n-1,(h-2)*b/m));g.fillStyle='#ff8a24';g.fillRect((x.dps-x.lo)/(x.hi-x.lo)*w-1,0,2,h)}
+/// A long simulation while it runs: every fight that is done falls into its place on the curve of DPS. Returns the range
+/// to ask for and a function that waits until the last ones have landed.
+function rain(total){
+  const x=last.exact,pad=(x.hi-x.lo)*.06,range=[x.lo-pad,x.hi+pad],calm=matchMedia('(prefers-reduced-motion:reduce)').matches
+  const old=$('#hist'),box=document.createElement('div');box.className='rain';box.innerHTML='<canvas height="190" role="img" aria-label="Fights so far, by DPS"></canvas><div class="prog"><i style="width:0"></i></div><p class="small"><b></b> <span class="dim"></span></p>';old.replaceWith(box)
+  const[g,w,h]=ctx($('canvas',box)),N=80,FEW=500,bw=w/N,floor=h-15,want=new Float64Array(N),have=new Float64Array(N),glow=new Float64Array(N),drops=[]
+  let p={},one=0,falling=0,was=performance.now(),stop=false,over=null,left=0
+  const text=()=>{
+    if(!p.n)return;const m=p.sum/p.n,sd=Math.sqrt(Math.max(0,p.squares/p.n-m*m))
+    $('.prog i',box).style.width=`${Math.min(100,100*p.done/p.of).toFixed(1)}%`;$('b',box).textContent=`${m.toFixed(p.n>2e5?2:1)} ±${(1.96*sd/Math.sqrt(p.n)).toFixed(2)}`;$('p span',box).textContent=`${Math.round(p.n).toLocaleString('en-US')} of ${big(total)} fights`
+  }
+  const ask=async()=>{if(stop||!box.isConnected)return;try{p=await api('pulse');if(p.bins){p.bins.forEach((n,i)=>want[i]=n);text()}}catch{}if(!over)setTimeout(ask,100)};ask()
+  const draw=now=>{
+    if(!box.isConnected||stop)return
+    const dt=Math.min(.05,(now-was)/1000);was=now
+    // the first few hundred fights land one by one, drawn from those that are done; after that the piles follow the count
+    // and the drops only show where fights arrive
+    let gap=0,most=12;for(let i=0;i<N;i++){gap+=want[i]-have[i];most=Math.max(most,have[i])}
+    const slow=!calm&&!over&&one<FEW,Y=n=>floor-(floor-30)*n/most
+    if(!calm&&gap>0)for(let k=0,m=slow?Math.min(1+one/40,8):3;k<m&&drops.length<150&&!(slow&&one+falling>=FEW);k++){let r=Math.random()*gap,i=0;while(i<N-1&&(r-=want[i]-have[i])>0)i++;falling+=+slow;drops.push({i,slow,x:(i+.15+.7*Math.random())*bw,y:-4-30*Math.random(),v:60+80*Math.random()})}
+    for(let i=0;i<N;i++){if(!slow)have[i]+=(want[i]-have[i])*Math.min(1,(over?9:2.2)*dt);glow[i]*=Math.exp(-5*dt)}
+    g.clearRect(0,0,w,h)
+    for(let i=0;i<N;i++){const y=Y(have[i]);if(have[i]<.02)continue;g.fillStyle='#5b7378';g.fillRect(i*bw,y,Math.max(1,bw-.8),floor-y);if(glow[i]>.03){g.fillStyle=`rgba(255,150,60,${Math.min(.85,glow[i])})`;g.fillRect(i*bw,y,Math.max(1,bw-.8),Math.min(floor-y,5))}}
+    g.globalCompositeOperation='lighter'
+    for(let k=drops.length;k--;){const d=drops[k];d.v+=900*dt;d.y+=d.v*dt;const y=Y(have[d.i]);if(d.y>=y){if(d.slow){one++;falling--;if(have[d.i]<want[d.i])have[d.i]++}glow[d.i]=Math.min(1,glow[d.i]+.45);drops.splice(k,1);continue}
+      const l=Math.min(16,d.v*.028),f=g.createLinearGradient(0,d.y-l,0,d.y);f.addColorStop(0,'rgba(255,138,36,0)');f.addColorStop(1,'rgba(255,190,120,.95)');g.fillStyle=f;g.fillRect(d.x-.9,d.y-l,1.8,l)}
+    g.globalCompositeOperation='source-over'
+    if(p.n){const X=(p.sum/p.n-range[0])/(range[1]-range[0])*w;g.fillStyle='#ff8a24';g.fillRect(X-1,20,2,floor-20)}
+    g.fillStyle='#9fb1ae';g.font='11.5px sans-serif';g.textAlign='left';g.fillText(range[0].toFixed(0),0,h-3);g.textAlign='right';g.fillText(`${range[1].toFixed(0)} DPS`,w,h-3)
+    if(over&&(now-left>900||!drops.length&&gap<most*.02)){stop=true;over();return}
+    requestAnimationFrame(draw)
+  };requestAnimationFrame(draw)
+  // a hidden page draws nothing, so the end does not wait for the drawing alone
+  const end=()=>new Promise(yes=>{left=performance.now();const done=()=>{stop=true;yes()};over=done;setTimeout(done,1200)})
+  return{range,async end(){try{p=await api('pulse');if(p.bins){p.bins.forEach((n,i)=>want[i]=n);p.done=p.of;text()}}catch{}await end()}}
+}
 const acts={
   async weights(b){b.disabled=true;try{const r=await api('weights',{setup:S.setup});const u=Math.max(...r.rows.map(x=>x.dps));$('#extra').innerHTML=`<h3>DPS for one more point</h3><table>${r.rows.sort((a,b)=>b.dps-a.dps).map(x=>`<tr><td>${x.name}</td><td>${x.dps.toFixed(3)}</td><td class="dim">±${(1.96*x.se).toFixed(3)}</td></tr>`).join('')}</table><p class="small dim">Weights hold near this gear only. To compare items, use the item list or Find the best: they simulate each one.</p>`}finally{b.disabled=false}},
   async worth(b){b.disabled=true;try{await worth();if(!W.allc)return
@@ -242,7 +279,7 @@ const acts={
     const all=Object.entries(W).filter(x=>x[0][1]=='.').sort((a,b)=>b[1].v-a[1].v),use=k=>all.filter(x=>x[1].on&&x[0][0]==k),free=all.filter(x=>!x[1].on&&x[1].v>.05&&!CAMP[x[0].slice(2)]).slice(0,12)
     const part=(h,r,sum)=>r.length?`<h3>${h}${sum?`, ${sum.v.toFixed(0)} DPS together`:''}</h3><table>${r.map(row).join('')}</table>`:''
     $('#extra').innerHTML=`<p class="small dim" style="margin:12px 0 0">The number is the DPS you lose if you leave out that one and keep everything else.</p>`+part('Your consumables',use('c'),W.allc)+part('Your buffs',use('b'),W.allb)+part('What you could add or swap',free)+`<p class="small dim" style="margin-top:8px">The numbers do not add up to the total, because some strengthen each other and some overlap. The ± is the uncertainty of the simulation.</p>`}finally{b.disabled=false}},
-  async more(b){b.disabled=true;b.textContent='Simulating';await simulate(1e6)},
+  async more(b){b.disabled=true;b.textContent='Simulating';await simulate(1e6,rain(1e6))},
   async log(){U.fight=(U.fight??-1)+1;logData=await api('log',{setup:S.setup,fight:U.fight});showLog()}
 }
 $('#side').onclick=e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b).catch(x=>alertBox(x.message))}

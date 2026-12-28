@@ -12,14 +12,34 @@ use std::sync::{Arc, Mutex};
 
 
 pub struct Dist { pub mean: f64, pub sd: f64, pub lo: f64, pub hi: f64, pub bins: Vec<u32>, pub d: Detail, pub by: [f64; NA], pub seconds: f64 }
+/// What a long simulation has so far, for whoever watches it: fights by DPS between `lo` and `hi`, their number, sum and sum
+/// of squares, and how much of all the work is done.
+struct Live { lo: f64, hi: f64, of: f64, done: f64, bins: Vec<u32>, n: u64, sum: f64, squares: f64 }
+static LIVE: Mutex<Option<Live>> = Mutex::new(None);
+/// Counts the simulations of a character: a long one gives up as soon as another is asked for.
+static SIMS: AtomicU64 = AtomicU64::new(0);
+fn stale(watched: Option<u64>) -> bool { watched.is_some_and(|me| SIMS.load(Relaxed) != me) }
+/// The expected-damage engine is about three times as fast, so a fight of it is a third of the work.
+const LIGHT: f64 = 0.33;
+fn live(work: f64, fights: &[f32]) {
+    let mut l = LIVE.lock().unwrap();
+    let Some(l) = l.as_mut() else { return };
+    l.done += work;
+    l.n += fights.len() as u64;
+    let k = l.bins.len() as f64;
+    for x in fights { let x = *x as f64; l.sum += x; l.squares += x * x; let at = (x - l.lo) / (l.hi - l.lo) * k; if at >= 0.0 && at < k { l.bins[at as usize] += 1 } }
+}
+fn pulse() -> Value { LIVE.lock().unwrap().as_ref().map_or(json!({}), |l| json!({"done": l.done, "of": l.of, "bins": l.bins, "n": l.n, "sum": l.sum, "squares": l.squares})) }
 /// Fully rolled fights over all cores, with the breakdown and a histogram.
-pub fn exact_all(r: &Ready, seed: u64, n: u64) -> Dist {
+pub fn exact_all(r: &Ready, seed: u64, n: u64, watched: Option<u64>) -> Dist {
     let t0 = Instant::now();
     let part = 256u64;
     let (mut d, mut by, mut v) = (Detail::default(), [0.0; NA], Vec::with_capacity(n as usize));
     for (e, b, mut w) in each(n.div_ceil(part), |c| {
+        if stale(watched) { return Default::default() }
         let mut d = Detail::default(); let mut by = [0.0; NA]; let mut v = Vec::with_capacity(part as usize);
         r.exact(seed, c * part, ((c + 1) * part).min(n), &mut d, &mut by, |x| v.push(x));
+        if watched.is_some() { live(v.len() as f64, &v) }
         (d, by, v)
     }) { d.add(&e); for k in 0..NA { by[k] += b[k] } v.append(&mut w) }
     if v.is_empty() { v.push(0.0) } // another copy of the program has them all
@@ -32,10 +52,11 @@ pub fn exact_all(r: &Ready, seed: u64, n: u64) -> Dist {
     Dist { mean: m, sd, lo, hi, bins, d, by, seconds: t0.elapsed().as_secs_f64() }
 }
 /// Expected-damage mean over all cores: (mean, standard error, fights per second).
-pub fn mean_all(r: &Ready, seed: u64, batches: u64) -> (f64, f64, f64) {
+pub fn mean_all(r: &Ready, seed: u64, batches: u64) -> (f64, f64, f64) { mean_of(r, seed, batches, None) }
+fn mean_of(r: &Ready, seed: u64, batches: u64, watched: Option<u64>) -> (f64, f64, f64) {
     let t0 = Instant::now();
     let part = 32u64;
-    let (s, q) = each(batches.div_ceil(part), |c| { let (mut s, mut q) = (0f64, 0f64); r.batches(seed, c * part, ((c + 1) * part).min(batches), |_, x| { s += x as f64; q += (x as f64).powi(2) }); (s, q) }).into_iter().fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
+    let (s, q) = each(batches.div_ceil(part), |c| { if stale(watched) { return (0.0, 0.0) } let (mut s, mut q) = (0f64, 0f64); r.batches(seed, c * part, ((c + 1) * part).min(batches), |_, x| { s += x as f64; q += (x as f64).powi(2) }); if watched.is_some() { live(16.0 * LIGHT * (((c + 1) * part).min(batches) - c * part) as f64, &[]) } (s, q) }).into_iter().fold((0.0, 0.0), |a, b| (a.0 + b.0, a.1 + b.1));
     let n = batches as f64;
     let m = s / n;
     (m, ((q / n - m * m).max(0.0) / n).sqrt(), n * 16.0 / t0.elapsed().as_secs_f64())
@@ -47,14 +68,19 @@ fn fighter(s: &Setup) -> Result<Fighter, String> {
     Fighter::new(s)
 }
 fn sim(b: &str) -> Result<Value, String> {
-    #[derive(Deserialize)] struct Q { setup: Setup, #[serde(default)] fights: u64 }
+    #[derive(Deserialize)] struct Q { setup: Setup, #[serde(default)] fights: u64, /// the range to show while it runs
+        #[serde(default)] show: Option<(f64, f64)> }
     let q: Q = serde_json::from_str(b).map_err(|e| e.to_string())?;
     TURN.fetch_add(1, Relaxed);
+    let me = SIMS.fetch_add(1, Relaxed) + 1;
     let f = fighter(&q.setup)?;
     let r = Ready::new(&f);
     let n = if q.fights == 0 { 20_000 } else { q.fights.min(5_000_000) };
-    let (mean, se, speed) = mean_all(&r, 1, n / 16 + 1);
-    let x = exact_all(&r, 2, n);
+    let watched = q.show.map(|_| me);
+    if let Some((lo, hi)) = q.show { *LIVE.lock().unwrap() = Some(Live { lo, hi: hi.max(lo + 1.0), of: n as f64 * (1.0 + LIGHT), done: 0.0, bins: vec![0; 80], n: 0, sum: 0.0, squares: 0.0 }) }
+    let x = exact_all(&r, 2, n, watched);
+    let (mean, se, speed) = mean_of(&r, 1, n / 16 + 1, watched);
+    if stale(watched) { return Err("superseded".into()) }
     let nf = n as f64;
     let rows: Vec<Value> = (0..NA).filter(|&k| x.by[k] > 0.0 || x.d.casts[k] > 0).map(|k| json!({"name": ANAME[k], "dps": x.by[k] / nf, "casts": x.d.casts[k] as f64 / nf, "hits": x.d.hits[k] as f64 / nf, "crits": x.d.crits[k] as f64 / nf, "avoided": x.d.avoided[k] as f64 / nf, "glances": x.d.glances[k] as f64 / nf})).collect();
     let dur = f.dur;
@@ -267,7 +293,7 @@ fn info() -> Value {
 pub fn call(path: &str, b: &str) -> Option<Result<Value, String>> {
     let mut p = path.split('/');
     Some(match p.next().unwrap_or("") {
-        "sim" => sim(b), "log" => log(b), "weights" => weights(b), "rank" => rank(b), "points" => points(b), "variants" => variants(b), "duel" => duel(b), "check" => check(b), "count" => count(b), "info" => Ok(info()),
+        "sim" => sim(b), "pulse" => Ok(pulse()), "log" => log(b), "weights" => weights(b), "rank" => rank(b), "points" => points(b), "variants" => variants(b), "duel" => duel(b), "check" => check(b), "count" => count(b), "info" => Ok(info()),
         "bulk" => match p.next() { None => start(b), id => progress(id) },
         "swarm" => swarm(p.next(), p.next()),
         "stop" => job(p.next()).map(|j| { j.stop.store(true, Relaxed); json!({}) }),

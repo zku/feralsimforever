@@ -14,7 +14,7 @@
       this.w.onmessage = ({ data: m }) => {
         if (m.piece) return add({ rank: SEARCH, job: { do: 'piece', what: m.what }, end: n => lead.ask({ do: 'answer', of: m.piece, numbers: n }), fail: e => console.error(e) })
         const o = this.open.get(m.id); this.open.delete(m.id)
-        if (m.error !== undefined) o.no(Error(m.error)); else o.yes(m.ok)
+        if (m.error !== undefined) o.no(Error(m.error)); else { if (m.live) add_up(m.live); o.yes(m.ok) }
         if (m.broken) { this.w.terminate(); for (const o of this.open.values()) o.no(Error(m.error)); this.open.clear(); if (this == lead) queue = queue.filter(q => q.rank != SEARCH); this.begin() }
       }
       this.ready = this.ask({ do: 'start', module })
@@ -38,17 +38,26 @@
     crew = Array.from({ length: cores }, () => new Copy())
   })()
   const running = {}
+  // a long simulation as far as it is, put together from the shares that are done
+  let live = {}
+  function add_up(l) {
+    if (!live.bins) return
+    l.bins.forEach((n, i) => live.bins[i] += n)
+    for (const k of ['done', 'n', 'sum', 'squares']) live[k] += l[k]
+  }
   let info
-  function split(path, body) {
+  function split(path, body, b) {
     running[path]?.(Error('superseded'))
     if (path == 'sim') running.variants?.(Error('superseded'))
-    const of = cores * 3, shares = [], from = performance.now()
+    // a long simulation gives way to everything else, and comes in small shares, so that there is something to see
+    const long = path == 'sim' && !!b.show, of = long ? Math.max(cores * 3, Math.ceil(b.fights / 8000)) : cores * 3, shares = [], from = performance.now()
+    if (long) live = { of: b.fights * 1.33, done: 0, n: 0, sum: 0, squares: 0, bins: Array(80).fill(0) }
     return new Promise((yes, no) => {
       let left = of, open = true
       const stop = e => { open = false; queue = queue.filter(q => q.stop != stop); if (running[path] == stop) delete running[path]; no(e) }
       running[path] = stop
       for (let me = 0; me < of; me++) queue.push({
-        rank: RANK[path], stop, job: { do: 'share', path, body, me, of }, fail: e => open && stop(e),
+        rank: long ? RANK.variants + .5 : RANK[path], stop, job: { do: 'share', path, body, me, of, live: long }, fail: e => open && stop(e),
         end: s => { shares[me] = s; if (--left || !open) return; if (running[path] == stop) delete running[path]; lead.ask({ do: 'merge', path, body, shares }).then(t => { const r = JSON.parse(t); if (path == 'sim') { const s = (performance.now() - from) / 1e3; r.speed = 2 * r.fights / s; r.exact.seconds = s } yes(r) }, no) },
       })
       give()
@@ -59,7 +68,8 @@
     async api(path, b) {
       await start
       const body = b === undefined ? '' : JSON.stringify(b)
-      if (path in RANK) return split(path, body)
+      if (path in RANK) return split(path, body, b)
+      if (path == 'pulse') return live
       if (path == 'data') {
         // `made` is what this page works with, or something else once a newer version of the page is online
         info ??= await window.feralWeb.api('info')
