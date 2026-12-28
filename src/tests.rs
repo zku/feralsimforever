@@ -1,0 +1,160 @@
+use crate::engine::*;
+use crate::search::*;
+use crate::stats::*;
+use crate::{apl, presets};
+use std::time::Instant;
+
+fn mean(s: &Setup, batches: u64) -> f64 { let f = Fighter::new(s).unwrap(); let (mut m, mut n) = (0.0, 0.0); Ready::new(&f).batches(5, 0, batches, |_, x| { m += x as f64; n += 1.0 }); m / n }
+
+/// data/reference.json holds characters simulated by wowsims/forever: presets, random gear, talents, races and lengths.
+#[test]
+fn agrees_with_wowsims() {
+    #[derive(serde::Deserialize)] struct Case { setup: Setup, dps: f64, se: f64 }
+    let v: Vec<Case> = serde_json::from_str(include_str!("../data/reference.json")).unwrap();
+    let mut sum = 0.0;
+    for c in &v {
+        let mut s = c.setup.clone(); s.apl = presets::ADAPTIVE.into();
+        let d = mean(&s, 1000);
+        let off = d / c.dps - 1.0;
+        sum += off;
+        assert!(off.abs() < 0.0025 + 3.5 * c.se / c.dps, "{:.2} here, {:.2} in wowsims: {:?}", d, c.dps, c.setup.gear);
+    }
+    assert!((sum / v.len() as f64).abs() < 0.002);
+}
+/// The three engines are three implementations of one fight.
+#[test]
+fn engines_agree() {
+    for (_, t) in presets::TALENTS { for (n, _, r) in presets::ROTATIONS {
+        let mut s = presets::default_setup(); s.talents = t.into(); s.apl = r.into(); s.consumes = vec![13452, 250943, 7676, 12662];
+        let f = Fighter::new(&s).unwrap(); let r = Ready::new(&f);
+        let lanes = mean(&s, 2000);
+        let (mut a, mut b) = (0.0, 0.0);
+        r.fast(6, 0, 20_000, |_, x| a += x as f64 / 20_000.0);
+        r.exact(7, 0, 40_000, &mut Detail::default(), &mut [0.0; NA], |x| b += x as f64 / 40_000.0);
+        assert!((lanes / a - 1.0).abs() < 0.0015, "{n}: lanes {lanes:.2} scalar {a:.2}");
+        assert!((a / b - 1.0).abs() < 0.0025, "{n}: expected {a:.2} rolled {b:.2}");
+    } }
+}
+#[test]
+fn rotation_errors_name_the_line() {
+    let e = apl::Env::default();
+    assert!(apl::compile("shred\nbite if cpp > 3", &e).unwrap_err().starts_with("line 2"));
+    assert!(apl::compile("hug if cp > 3", &e).is_err());
+    assert!(apl::compile("shred if energy > cp", &e).is_err());
+}
+#[test]
+fn talent_builds() {
+    for (_, t) in presets::TALENTS { let b = Talents::parse(t).0; assert!(legal(&b)); assert_eq!(show(&b), *t); assert!(talent_moves(t, false).iter().all(|m| legal(&Talents::parse(m).0))) }
+    assert!(!legal(&Talents::parse("-00000000000000000001").0));
+}
+/// The climb must reach what a race of every combination finds.
+#[test]
+fn climb_finds_the_best_combination() {
+    let base = presets::default_setup();
+    let mut sp = Pool { max_ilvl: 66, min_ilvl: 63, phase: 1, ..Default::default() }.space(&base);
+    let b = Point::of(&base);
+    for k in 0..NSLOT { sp.slots[k].truncate(2); if k > 7 && k != 12 { sp.slots[k].clear() } else { sp.slots[k].push(b.gear[k]) } }
+    let run = |climb: bool| { let job = Job::default(); let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now() }; let r = if climb { s.best(&sp, 1024) } else { s.all(&sp, 1024) }.unwrap(); (r.0[0].a.mean(), r.0[0].p.clone()) };
+    let (a, b) = (run(false), run(true));
+    assert!(b.0 > a.0 - 0.3, "every combination {:.2}, climb {:.2}", a.0, b.0);
+}
+/// Between a Claw cat and a Shred cat lies a valley: a search that starts as one has to find the other.
+#[test]
+fn climb_leaves_the_claw_build() {
+    let mut base = presets::default_setup();
+    base.talents = presets::TALENTS[1].1.into();
+    base.apl = presets::ROTATIONS.iter().find(|r| r.0 == "Method: Claw").unwrap().2.into();
+    base.gear[16] = Gear { id: 22397, ench: 0, sfx: 0 };
+    let mut sp = Space { free_talents: true, apls: presets::ROTATIONS.iter().map(|r| r.2.to_string()).collect(), ..Default::default() };
+    sp.slots[16] = [22397, 220606, 278969].iter().map(|&id| Gear { id, ench: 0, sfx: 0 }).collect();
+    let job = Job::default();
+    let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now() };
+    let r = s.best(&sp, 1024).unwrap().0;
+    let mut shred = presets::default_setup(); shred.gear[16].id = 278969;
+    assert!(r[0].a.mean() > mean(&shred, 1000) + 5.0, "stuck at {:.1}", r[0].a.mean());
+}
+/// Impossible characters are named and refused, never simulated and never a crash.
+#[test]
+fn impossible_builds_are_refused() {
+    let ok = presets::TALENTS[0].1;
+    assert_eq!(talent_problem(ok), None);
+    assert_eq!(talent_problem(""), None);
+    for bad in ["999-9", "0-00000000000000000001", "050022-55000032023012125001-055555", "050021-532000321230121250010000001-055", "050021-532x", "1-1-1-1", "0-05000000000100"] { assert!(talent_problem(bad).is_some(), "{bad}") }
+    let mut s = presets::default_setup();
+    s.talents = "999-9".into();
+    assert!(Fighter::new(&s).is_err());
+    // a search handed an impossible build leaves it out
+    let base = presets::default_setup();
+    let sp = Space { talents: vec![ok.into(), "-55555555555555555555-".into(), "0-00000000000000000001".into()], ..Default::default() };
+    let job = Job::default();
+    let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now() };
+    for r in [s.all(&sp, 16).unwrap().0, s.best(&Space { free_talents: true, ..sp.clone() }, 64).unwrap().0] { assert!(!r.is_empty() && r.iter().all(|r| talent_problem(&r.p.tal).is_none())) }
+    let mut g = presets::default_setup();
+    assert_eq!(gear_problem(&g), None);
+    g.gear[13] = g.gear[12];
+    assert!(gear_problem(&g).is_some());
+}
+/// What stacks and what does not, as wowsims/forever has it. Strength, Agility, attack power in Cat Form.
+#[test]
+fn stacking() {
+    let sheet = |cons: &[u32], b: &dyn Fn(&mut Buffs)| { let mut s = presets::default_setup(); s.consumes = cons.to_vec(); b(&mut s.buffs); let f = Fighter::new(&s).unwrap().sheet; (f.str, f.agi, f.ap) };
+    let none = |_: &mut Buffs| {};
+    assert_eq!(sheet(&[], &none), (369.0, 408.0, 1631.0));
+    assert_eq!(sheet(&[13452], &none), (369.0, 435.0, 1658.0)); // Mongoose
+    assert_eq!(sheet(&[13452, 10309], &none), (369.0, 435.0, 1658.0)); // a scroll of Agility adds nothing to it
+    assert_eq!(sheet(&[13452, 250351], &none), (369.0, 435.0, 1658.0)); // nor does a second crit elixir
+    assert_eq!(sheet(&[20452, 250072], &none), sheet(&[20452], &none)); // two meals are one Well Fed buff
+    let spirit = |cons: &[u32]| { let mut s = presets::default_setup(); s.consumes = cons.to_vec(); Fighter::new(&s).unwrap().sheet.spi };
+    assert_eq!(spirit(&[20452, 249876]), spirit(&[])); // and a drink is one of them
+    assert!(spirit(&[249876]) > spirit(&[]));
+    assert!((sheet(&[13452, 8412], &none).1 - 435.0 - 27.5).abs() < 1.0); // Ground Scorpok Assay adds its full 25 Agility on top, times Kings
+    assert_eq!(sheet(&[8412, 8410], &none), sheet(&[8412], &none)); // but only one of the Blasted Lands potions counts
+    let with = |cons: &[u32], mob: u32| { let mut s = presets::default_setup(); s.consumes = cons.to_vec(); s.encounter.mob_type = mob; mean(&s, 500) };
+    assert!(with(&[250955], 1) > with(&[], 1) + 5.0 && (with(&[250955], 2) - with(&[], 2)).abs() < 0.05); // Beast Slaying: beasts only
+    assert!((with(&[12217], 0) - with(&[12217, 250072, 249876], 0)).abs() > 5.0 && with(&[12217], 0) > with(&[], 0) + 1.0); // the chili goes beside food
+    assert_eq!(sheet(&[12451, 10310], &none), (405.0, 408.0, 1703.0)); // Juju Power over the Strength scroll
+    assert_eq!(sheet(&[], &|b| { b.lodestone = true; b.furious_howl = true; b.sharpening_wheel = true; b.enchanted_lute = true }), (369.0, 408.0, 1631.0));
+    assert_eq!(sheet(&[], &|b| { b.lodestone = true; b.might = false }), (369.0, 408.0, 1609.0));
+    let dps = |b: &dyn Fn(&mut Buffs)| { let mut s = presets::default_setup(); b(&mut s.buffs); mean(&s, 500) };
+    let (ff, cor, both) = (dps(&|b| b.faerie_fire = true), dps(&|b| b.curse_of_recklessness = true), dps(&|b| { b.faerie_fire = true; b.curse_of_recklessness = true }));
+    assert!((ff - cor).abs() < 1e-3 && (ff - both).abs() < 1e-3);
+}
+
+/// Rankings as Warcraft Logs sends them: ids as numbers or text, empty slots, a shirt, talents under either name.
+#[test]
+fn rankings_are_read() {
+    let tree: Vec<_> = crate::search::trees().iter().zip("050021-53200032123012125001-055".split('-')).flat_map(|(t, s)| t.t.iter().zip(s.bytes()).filter(|(_, r)| *r > b'0').map(|(x, r)| serde_json::json!({"id": x.def - 4801, "rank": r - b'0', "nodeID": 1})).collect::<Vec<_>>()).collect();
+    let gear = serde_json::json!([{"id": 226792, "itemLevel": "60", "permanentEnchant": "1508"}, {"id": 0}, {"id": "226790", "itemLevel": 65}, {"id": 4330, "itemLevel": 1}, {"id": 19325, "itemLevel": 66}, {"id": 272408, "itemLevel": 66}, {"id": 19323, "itemLevel": 66}, {"id": 999999, "itemLevel": 60}]);
+    let e = |x: serde_json::Value| { let mut b = serde_json::json!({"name": "A", "amount": 801.5, "duration": 92000, "startTime": 1766000000000u64, "report": {"code": "abc", "fightID": 3}}); for (k, v) in x.as_object().unwrap() { b[k] = v.clone() } b };
+    let v = crate::logs::parse_page(&serde_json::json!({"rankings": [e(serde_json::json!({"gear": gear, "talentTree": tree})), e(serde_json::json!({"combatantInfo": {"gear": gear, "talents": tree}})), e(serde_json::json!({}))]}));
+    for p in &v[..2] {
+        assert_eq!((p.dps, p.len, p.talents.as_str(), p.odd), (801.5, 92.0, "050021-53200032123012125001-055", 1));
+        assert_eq!([0, 2, 10, 11, 14].map(|k| p.gear[k].id), [226792, 226790, 19325, 272408, 19323]);
+        assert_eq!((p.gear[0].ench, p.who.as_str()), (1508, ""));
+    }
+    assert!(v[2].gear.is_empty() && v[2].talents.is_empty() && v[2].who == "A");
+}
+/// The short names mean what they stand for, and the old name for the time left still works.
+#[test]
+fn rotation_names() {
+    let dps = |a: &str| { let mut s = presets::default_setup(); s.apl = a.into(); let f = Fighter::new(&s).unwrap(); let mut v = vec![]; Ready::new(&f).batches(1, 0, 8, |_, x| v.push(x)); v };
+    assert_eq!(dps("ff if ff.missing\nrip if cp >= 5 and rip.missing and fight.left > 8\nrake if rake.missing\ninnervate if mana.missing >= 1500\nshift if energy < 50\nshred"),
+        dps("ff if ff.remains <= 0\nrip if cp >= 5 and rip.down >= 0 and left > 8\nrake if rake.down >= 0\ninnervate if mana.max - mana >= 1500\nshift if energy < 50\nshred"));
+}
+
+/// Head to head adds up the damage in a fight's log: nothing may be missing from it.
+#[test]
+fn the_log_holds_all_damage() {
+    for (n, tal) in presets::TALENTS { for apl in [presets::ADAPTIVE, presets::ROTATIONS[3].2] {
+        let mut s = presets::default_setup(); s.talents = tal.into(); s.apl = apl.into(); s.consumes = vec![13452, 250943, 7676, 12662]; s.encounter.variation = 0.0;
+        // a proc that hits and one that bleeds
+        s.gear[14] = Gear { id: 279953, ..s.gear[14] };
+        if crate::data::db().item(279953).is_none() { s.gear[14] = Gear { id: 12791, ench: 0, sfx: 0 } }
+        let f = Fighter::new(&s).unwrap(); let r = Ready::new(&f);
+        for i in 0..20 {
+            let (dps, l) = r.log(3, i);
+            let sum: f64 = l.iter().filter(|x| !x.msg.starts_with("Rip applied")).map(|x| { let m = x.msg.split("  [").next().unwrap(); m.rsplit(' ').next().and_then(|w| w.parse::<f64>().ok()).unwrap_or(0.0) }).sum();
+            assert!((sum / (dps as f64 * s.encounter.duration) - 1.0).abs() < 0.002, "{n}: {sum} in the log, {} dealt", dps as f64 * s.encounter.duration);
+        }
+    } }
+}

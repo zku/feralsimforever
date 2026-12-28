@@ -1,0 +1,3 @@
+# The data and rotations are built into the program: keep them the same on every system.
+* text=auto eol=lf
+ui/scene.js linguist-generated=true -diff

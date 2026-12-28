@@ -1,0 +1,3 @@
+# Built for the machine it runs on: the hot loops use whatever SIMD the CPU has.
+[build]
+rustflags = ["-C", "target-cpu=native"]

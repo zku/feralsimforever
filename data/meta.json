@@ -1,0 +1,20 @@
+{
+ "format": 2,
+ "made": 1798405005,
+ "tags": {
+  "assets/database/db.json": "\"672478d1b0d147726c271602192d62378bb8a2d34e5b9a1ec6a4ef7e63de2d2a\"",
+  "assets/database/tooltips.json": "\"1da0abd55bda57a366b9390195fa44d77901079b73ebe3d70e7fb01718fef64b\"",
+  "sim/common/forever/enchants.go": "\"73827272743c7190c98f801ebfec883c168b74ed58bcfed1f2df3c381313ac76\"",
+  "sim/common/forever/enchants_auto_gen.go": "\"65f2ed67caa9d35e41f7c36593d3c16be66634379593a4e39cb17ac1e5864fa3\"",
+  "sim/common/forever/item_sets_auto_gen.go": "\"efd624e63c80c057be99ca4030dcc95113e87c8e09cfbaabea8f7a1ba6469e5f\"",
+  "sim/common/forever/items_armor.go": "\"ea325bab863d6d459a47b3248d6e3303d25ca3f8294efe11084b6697b7e5aefd\"",
+  "sim/common/forever/items_sets.go": "\"ce6aaa1d4a77e9bcca01f1d2658d3b47fbeffdfb3f036bc6e32bb69bb2627927\"",
+  "sim/common/forever/items_trinkets.go": "\"a1f878462412e99837923c661021be1c349167c4bd211b59f5c24a895f629c19\"",
+  "sim/common/forever/items_weapons.go": "\"b1b3e8e4b5a276e472c55cd3a56f521bad56790e1926d3b00f3a8c6260fffe51\"",
+  "sim/common/forever/stat_bonus_procs_auto_gen.go": "\"35031a457a5629d157cd96f93a5cc260e119435316114c8a40190501380c8090\"",
+  "sim/common/shared/item_sets.go": "\"a581cb459c4d6a4806a6c38454d512e8ccab7226d591ef6e10ba23e87ccc8b6d\"",
+  "sim/core/spelldata/spells_auto_gen.go": "\"70ce5063c872f84b259645c9503f8e0acb34dee6d4336914871fb2bdceaf84b3\"",
+  "sim/druid/item_sets.go": "\"4a62877cd804a00e3b6ad6638eb4a8fd7138e799f1a8a26f9dd946fd08e0b219\"",
+  "ui/sim/talents/trees/druid.json": "\"792bcb41e61206199c38c02d44dfd2bc3e6f4d9a89513daa96f278d835920bb9\""
+ }
+}

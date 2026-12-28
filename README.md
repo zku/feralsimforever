@@ -1,0 +1,148 @@
+# feralsim
+
+A feral druid (cat) DPS simulator for WoW Forever. Rust engine, runs on your machine, opens in your browser.
+
+    cargo run --release          # builds, starts http://localhost:7373 and opens it
+
+Needs Rust 1.90 or newer ([rustup.rs](https://rustup.rs)). The build targets the CPU it runs on, so build it on the machine you use it on.
+`--port 8000` picks another port, `--no-open` keeps the browser closed.
+
+## What it does
+
+- **Gear**: pick a slot and every item shows its simulated DPS difference for your character.
+- **Talents, Rotation, Fight and buffs**: every change is simulated at once.
+- **Find the best**
+  - *Search every item in the game*: climbs to the best gear, enchants, talents and rotation, from a Shred and a Claw build, and can tune the rotation's numbers too.
+  - *Only compare items I pick*: every combination of the items, talent builds and rotations you list, each set of items with the enchants that suit it best.
+- **What each buff and consumable is worth** on your character: on its tile, and ranked under *Buff values*.
+- **Real logs**: feral rankings from Warcraft Logs, matched to your gear: how their DPS is spread, which talents they ran, and how much of the simulated DPS they reached.
+- **Head to head**: your cat and a rival fight the same boss with the same luck, in 3D. See below.
+- **Watch it think**, beside a running search: every character it tries as a dot, the best one in the middle.
+- **Stat weights, breakdown, fight log.**
+- Hover an item for its tooltip and what it does for you, or a talent for what one point more or less is worth.
+
+Icons are loaded by your browser from Wowhead's image server. Without internet the frames stay empty and everything else works. About 400 of the newest items have no icon in the data and show a typical one of their kind.
+
+Import takes a wowsims JSON export. The item box takes any text with item ids or names.
+
+## Speed
+
+One core of a 2.1 GHz Xeon, wowsims' default cat, 180 s fight:
+
+| | fights per second | spread of one fight |
+|---|---|---|
+| feralsim, comparisons (AVX-512) | 182,000 | 15.5 DPS |
+| feralsim, comparisons (AVX2) | 121,000 | 15.5 DPS |
+| feralsim, every hit rolled | 50,000 | 29.2 DPS |
+| wowsims/forever, native Go | 1,015 | 29 DPS |
+| WarlockSIM, Node, its own warlock builds | 1,350 | not comparable |
+
+That is 180 times the fights, and each fight says 3.5 times as much, because hits that do not change the course of the fight count with their expected damage. For the same error bar it is about 640 times faster than wowsims.
+
+On the two cores of that machine, 59,049 gear combinations are ranked in 2.7 s, and the search over the whole phase 1 item list with talents and rotations takes about 20 s, 45 s when it also tunes the rotation's numbers.
+
+Why it is fast:
+
+- Sixteen fights run in lockstep, one per SIMD lane (`src/lanes.rs`). No branches per fight; rare events go through a slow path.
+- A rotation is compiled to a table of ranges. One pass finds the action to press and, when there is none, the moment one opens, so idle time is skipped.
+- Bleeds are paid out when something about them changes, not tick by tick.
+- All candidates play the same fights with the same luck. Two sets are compared by their paired difference, whose error is about 0.02 DPS after 16,000 fights.
+- Hopeless candidates are dropped after 16 fights, the rest get four times as many each round.
+
+## Accuracy
+
+wowsims/forever is the reference; differences below are the DPS of this simulator against it.
+
+- Default cat: 853.5 against 852.7.
+- 40 characters with random gear, randomly learned talents, race and fight length: 0.08% apart on average, 0.25% at most, with up to 0.2% of that being noise in the reference.
+- 219 items with special effects, one at a time: 214 agree within 0.3%. The other five are four trinkets that summon a pet, which are not modelled and say so in the item list, and Barbaric Belt, whose rage use the reference presses and this one does not.
+- Talents: all 52 one at a time, and every rank in between of the 20 that change a cat's damage. All agree; the other 32 change nothing in either simulator.
+- Buffs and consumables: what each one adds or costs, within about 1 DPS, and all 174 pairs tried for what stacks. Juju Flurry could not be compared, because wowsims' rotation never uses it.
+- Weapon enchant procs, all set bonuses, boss types, boss armor and fighting from the front were checked the same way.
+
+`cargo test --release` repeats part of this against `data/reference.json`.
+
+wowsims itself is a model of the game. Where it is wrong, this is wrong too.
+
+Items with random suffixes: the character sheets of 60 characters wearing them are identical in both, DPS within 0.15%.
+
+Characters that cannot exist (a talent build that cannot be learned, an item in the wrong slot, a unique item twice) are refused with the reason, by the importer, the simulator and the searches.
+
+## Rotations
+
+At 180 s with the default gear and the Shred build: Tuned Shred 859.8, Conquest Capped 857.1, Method's Shred list 855.6, wowsims Adaptive 853.6, wowtbc.gg 852.4, Wowhead 846.8, a bare Shred and bleeds list 840.7. The Claw build is about 50 DPS behind with either list that supports it.
+The lists are my reading of each guide, written in this simulator's language. They live in `data/rotations`.
+
+The Rotation tab shows the list in plain words beside its text, with your talents and costs filled in and the lines that can never apply left out. Rotations saved with the shorter names of earlier versions (`left`, `last_rake`, `funded`, ...) are translated when they are loaded.
+
+## Real logs
+
+The tab asks once for a Warcraft Logs API client ID and secret, which are free: create a client at <https://www.warcraftlogs.com/api/clients/> and opt in to the new API limits at <https://forever.warcraftlogs.com/profile>. Key and parses stay on your computer, in `%APPDATA%\feralsim` on Windows and `~/.config/feralsim` elsewhere. Requests go through the `curl` that Windows, macOS and Linux bring along.
+
+- Every parse is simulated with its own gear, enchants, talents and fight length, and with your race, buffs, consumables, fight settings and rotation (or Adaptive, whichever does more), because rankings do not say what each raid had. Suffixes of random items ("of the Tiger") are not in the rankings, so those items are simulated without them.
+- Expect real DPS below the simulated: moving, target swaps, late buffs and lag are not simulated. Above 100% means the fight itself adds damage.
+- Rankings hold the best kill of each player, so they are better than an average evening.
+- The format was taken from the API's schema and from open source tools that read Forever logs, and tested against a stand-in, not against the live site. `sample.json` in that folder keeps the start of the first answer, without names, in case something does not fit.
+
+## Head to head
+
+Pick a rival: your cat before the last change, with another rotation or other talents, the best of the last search, a parse from Warcraft Logs, or any cat you saved. *Race* buttons in the search results and the logs do the same. Both fight the same 4,000 fights with the same dice in the same order, which gives the share you win, and one of them is shown: a typical one, your luckiest, the closest, or one the weaker cat wins.
+
+The fight stands in space as two trails of light, orange for you and blue for the rival. Height is damage against the average pace of both, so a hit is a step up, waiting is a slope down, and the gap between the trails is the lead. A trail glows more the more energy there is, and turns white when energy is full and going to waste. The red thread below it is Rip, the rose one Rake; where a thread is missing, the boss was not bleeding. Rings are Shifting Power, bursts are crits.
+
+The camera flies along and steps back at the end, when the whole fight can be turned and looked at. The labels are the five-second stretches that mattered most, the same as in *Where it was decided*; click one to go there. The strip at the bottom is the lead; click it to jump.
+
+*Detail* sets how much is drawn; a computer that cannot keep up is switched to low by itself. The 3D code is only fetched when one of these views is opened. The search records what it tries only while somebody watches: over eight searches there was no measurable difference (2.38 microseconds per fight without, 2.37 with).
+
+To change the 3D part: `cd ui/src && npm install && npm run build`, then build the program again.
+
+## Staying up to date
+
+wowsims/forever checks the game for hotfixes every hour and publishes its data on GitHub. This program looks there at every start and every three hours, fetches what changed and swaps it in: items, enchants, sets, consumables, tooltips, and the numbers of the cat's abilities, talents and raid buffs. *Game data* at the top right shows when that happened and what changed, and has the switch for it.
+
+- New data is tried before it is used. If a file cannot be read, a spell is gone, or the default cat suddenly does half or double, the old data stays and the panel says why.
+- *Compare with wowsims* downloads the newest release of their command-line program and simulates your character and eleven others in both. On 27 December 2026 the largest difference was 0.12%.
+- What an update cannot do is change how something works: a new talent, a new kind of effect, a reworked ability. The panel lists changes this program does not read, and the comparison shows whether they matter. Then the code has to follow. About 30 items have effects written by hand (`data/by_hand.json`); changes to those are listed the same way.
+
+`feralsim convert <wowsims checkout>` makes the built-in data anew.
+
+## Not modelled
+
+More than one target, pets from trinkets, explosives, weapon swapping, threat, and anything the boss does to you.
+
+## Files
+
+    src/lanes.rs    sixteen fights at a time, used by every comparison
+    src/engine.rs   one fight at a time: every hit rolled, the breakdown and the log
+    src/apl.rs      the rotation language
+    src/logs.rs     Warcraft Logs: fetching, reading and simulating parses
+    src/stats.rs    character sheet, talents, effects
+    src/search.rs   bulk ranking and the search
+    src/server.rs   local web server, ui/index.html is the page
+    data/           items, enchants, sets, consumables, talents, rotations
+    src/convert.rs  makes the data from the files of wowsims (src/golit.rs reads the ones that are Go source)
+    ui/src/         the 3D views: trails.js (the race), swarm.js (the search); ui/scene.js is built from them
+    src/update.rs   fetches new data, checks it, and compares with the newest wowsims release
+    tools/oracle.go the program that made the reference results
+
+Command line: `feralsim bench [fights] [setup.json]`, `feralsim rotations [setup.json]`, `feralsim tune rotation.apl [setup.json]`, `feralsim update`, `feralsim verify [setup.json]`.
+
+## Credits
+
+How Warcraft Logs numbers Forever's talents was learned from [Comparity](https://github.com/Nibbelz/Comparity). Game data and mechanics come from [wowsims/forever](https://github.com/wowsims/forever), MIT licensed, see `LICENSE-wowsims`. No code was taken from it or from [WarlockSIM](https://github.com/XNWLK/WarlockSIM). The 3D views use [three.js](https://threejs.org), MIT licensed, see `LICENSE-three`.
+
+## Starting over
+
+`Reset` at the top puts the whole character back to the defaults, or only its buffs, consumables and fight, and can be undone until the page is reloaded. The page keeps your last character between versions. Find the best does not change consumables or buffs.
+
+## Consumables
+
+Food and drinks give one buff (Well Fed), so only one of them counts; Dragonbreath Chili goes beside it. For each stat the strongest elixir, scroll or Juju counts. Bombs, sapper charges and weapon oils are not simulated.
+
+## Enchants in Find the best
+
+Enchants that another one beats in every stat are dropped first; about one to twelve per slot remain. Items and enchants are then changed one at a time, and what came close is tried in every combination. On three characters this found the same enchants as simulating all 54,000 to 415,000 combinations. Phase 1 or all phases can be chosen, and enchants can be left alone.
+
+## Licence
+
+MIT, see `LICENSE`. The parts from others are listed above.

@@ -1,0 +1,930 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>feralsim</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 2l2 12M8 2l1 12M13 2l0 12' stroke='%23ff7c0a' stroke-width='2' fill='none'/></svg>">
+<style>
+/* A druid's night: moonlit slate and forest dark. Class orange marks the DPS and the button that gets it; gold is kept for
+   what the game itself writes in gold. */
+:root{--bg:#172022;--pane:#202c2f;--raise:#293739;--deep:#10181a;--line:#33444a;--text:#e9ede6;--dim:#9fb1ae;--druid:#ff8a24;--gold:#ffd26a;--energy:#e6cf57;--bleed:#d8574b;--good:#84cf7c;
+ --q0:#9a9a9a;--q1:#e9ede6;--q2:#43d13f;--q3:#4c97f5;--q4:#b978f2;--q5:#ff9a3d}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(1100px 520px at 18% -160px,#2a3f43 0,#1b2729 55%,var(--bg) 100%) no-repeat var(--bg);color:var(--text);font:15px/1.45 "Avenir Next",Avenir,"Segoe UI Variable Text","Segoe UI","Noto Sans",Ubuntu,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--raise);border:1px solid var(--line);border-radius:5px;padding:5px 12px;cursor:pointer}
+button:hover{border-color:#5d767b;background:#304144}
+button.go{background:linear-gradient(#ff9a3f,#f27a12);border-color:#c8610a;color:#231505;font-weight:600}
+button.go:hover{background:linear-gradient(#ffac5c,#ff8a24)}
+button.bare{background:none;border:0;padding:2px 6px;color:var(--dim)} button.bare:hover{color:var(--text)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2px solid var(--druid);outline-offset:1px}
+input,select,textarea{background:var(--deep);border:1px solid var(--line);border-radius:5px;padding:5px 8px;min-width:0}
+input[type=checkbox],input[type=radio]{accent-color:var(--druid);margin:0 7px 0 0;vertical-align:-1px}
+input[type=number]{width:84px}
+h2{font-size:18px;font-weight:600;margin:0 0 8px} h3{font-size:15px;font-weight:600;margin:20px 0 7px}
+p{margin:0 0 10px;max-width:74ch} .dim{color:var(--dim)} .small{font-size:13px} .err{color:#ff9c8f} .good{color:var(--good)} .bad{color:#ef7a6e}
+a{color:inherit;text-decoration-color:var(--dim);text-underline-offset:2px}
+header{display:flex;align-items:center;gap:20px;padding:0 18px;background:#121b1df2;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header .logo{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:600;letter-spacing:-.01em} header nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 12px 10px;color:var(--dim)} nav button:hover{color:var(--text);background:none}
+nav button[aria-selected=true]{color:var(--text);border-color:var(--druid)}
+header .end{margin-left:auto;display:flex;gap:10px;align-items:center;padding:7px 0}
+main{display:grid;grid-template-columns:minmax(0,1fr) 372px;align-items:start}
+#tab{padding:18px 18px 60px;min-width:0} #side{padding:18px 18px 40px;border-left:1px solid var(--line);position:sticky;top:51px;max-height:calc(100vh - 51px);overflow:auto;background:#1a2426aa}
+@media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}#side{border-left:0;border-bottom:1px solid var(--line);position:static;max-height:none;order:-1}}
+*{scrollbar-color:#46595e transparent;scrollbar-width:thin}
+.q0{color:var(--q0)}.q1{color:var(--q1)}.q2{color:var(--q2)}.q3{color:var(--q3)}.q4{color:var(--q4)}.q5{color:var(--q5)}
+/* icons: a framed square that still reads as a slot when the picture cannot load */
+.ic{display:inline-block;width:36px;height:36px;flex:none;border:1px solid #000;border-radius:4px;background:#0c1314;box-shadow:inset 0 0 0 1px #46595e;overflow:hidden;vertical-align:middle;position:relative}
+.ic img{width:100%;height:100%;display:block;transform:scale(1.09)} .ic img.x{visibility:hidden}
+.ic::after{content:"";position:absolute;inset:0;border-radius:3px;border:2px solid var(--f,#46595e)}
+.ic.s{width:20px;height:20px;border-radius:3px} .ic.s::after{border-width:1px} .ic.m{width:28px;height:28px}
+.f2{--f:var(--q2)}.f3{--f:var(--q3)}.f4{--f:var(--q4)}.f5{--f:var(--q5)}
+/* gear */
+.gear{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.15fr);gap:0 14px;align-items:start}
+.gear .foot{grid-column:1/3;grid-row:2;margin-top:12px} .gear .pick{grid-column:3;grid-row:1/4}
+@media(max-width:1280px){.gear{grid-template-columns:minmax(210px,2fr) minmax(0,3fr)}.gear .col{grid-column:1}.gear .foot{grid-column:1;grid-row:3}.gear .pick{grid-column:2;grid-row:1/5}}
+@media(max-width:700px){.gear{grid-template-columns:minmax(0,1fr)}.gear .pick,.gear .foot{grid-column:1;grid-row:auto}}
+.slot,.tile{border:1px solid var(--line);border-radius:5px;cursor:pointer} .tile:hover{border-color:#5d767b;background:#304144}
+.wh{flex:none;color:var(--dim);opacity:.6;padding:2px 4px;margin-left:2px;line-height:0;border-radius:4px} .wh svg{width:13px;height:13px;vertical-align:-1.5px} .wh:hover,.wh:focus-visible{color:var(--text);opacity:1;background:#ffffff1f}
+.slot{display:grid;grid-template-columns:40px minmax(0,1fr);gap:9px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:6px;padding:4px 6px;align-items:center;margin-bottom:2px}
+.slot .ic{width:40px;height:40px} .slot:hover{background:var(--pane);border-color:transparent} .slot[aria-pressed=true]{background:var(--raise);border-color:var(--druid)}
+.slot b{display:flex;align-items:center;font-weight:400;white-space:nowrap;line-height:1.3} .slot b>span{overflow:hidden;text-overflow:ellipsis} .slot small{display:block;color:var(--dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
+.pick{border:1px solid var(--line);border-radius:8px;background:var(--pane);position:sticky;top:66px;display:flex;flex-direction:column;max-height:calc(100vh - 86px);overflow:hidden}
+.pick .top{padding:11px 12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.list{overflow:auto;min-height:120px}
+.it{display:grid;grid-template-columns:36px minmax(0,1fr) 74px 28px;gap:10px;padding:6px 8px 6px 12px;border-bottom:1px solid #2a383b;cursor:pointer;align-items:center}
+.it:hover,.it:focus-visible{background:var(--raise)} .it.on{background:#2f3d35} .it .d{text-align:right;font-size:16px} .it small{display:block;color:var(--dim);font-size:12.5px;line-height:1.35}
+.it .d i{display:block;height:3px;border-radius:2px;margin:3px 0 0 auto;background:currentColor;opacity:.65}
+/* tooltip, in the game's own manner */
+#tip{position:fixed;z-index:20;pointer-events:none;max-width:330px;min-width:200px;background:#0a0f1cf2;border:1px solid #6d7a8d;border-radius:5px;padding:9px 11px;font-size:13.5px;line-height:1.42;box-shadow:0 6px 22px #000a;display:none;color:#fff}
+#tip .nm{font-size:15.5px;line-height:1.3} #tip .two{display:flex;justify-content:space-between;gap:18px} #tip .g{color:#1eff00} #tip .y{color:var(--gold)} #tip .n{color:#8b939c} #tip hr{border:0;border-top:1px solid #3a4557;margin:7px 0} #tip .set{padding-left:9px}
+/* results */
+.dps{font-size:54px;line-height:1;font-weight:600;letter-spacing:-.03em;color:var(--druid)} .dps small{font-size:16px;color:var(--dim);font-weight:400;letter-spacing:0;margin-left:6px}
+table{border-collapse:collapse;width:100%} th{font-weight:400;color:var(--dim);text-align:right;font-size:13px;padding:3px 0 3px 10px} td{text-align:right;padding:4px 0 4px 10px;border-top:1px solid #2a383b;vertical-align:top} th:first-child,td:first-child{text-align:left;padding-left:0}
+.src td{vertical-align:middle} .src td:first-child{display:flex;gap:8px;align-items:center} .src .w{flex:1;min-width:0}
+.bar{height:3px;background:var(--druid);margin-top:2px;border-radius:2px} .bar.b{background:var(--bleed)}
+canvas{display:block;width:100%}
+/* talents */
+.trees{display:flex;flex-wrap:wrap;gap:14px} .tw{border:1px solid #000;box-shadow:0 0 0 1px var(--line);border-radius:7px;overflow:hidden;background:var(--deep);flex:none}
+.tw header{position:static;padding:7px 11px;gap:8px;background:#0e1517;font-weight:600;flex-wrap:nowrap;z-index:0} .tw header>span:last-child{margin-left:auto;color:var(--gold)}
+.tree{position:relative;width:296px;height:502px;background-size:cover;background-position:center}
+.tree svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.t{position:absolute;width:44px;height:44px;padding:0;border-radius:6px;background:#0c1314;border:2px solid #566267;overflow:visible;line-height:1;box-shadow:0 2px 5px #000a}
+.t img{width:100%;height:100%;display:block;border-radius:4px;filter:grayscale(1) brightness(.62)} .t img.x{visibility:hidden}
+.t span{position:absolute;right:-7px;bottom:-7px;min-width:21px;padding:2px 3px;text-align:center;font-size:12px;border-radius:4px;background:#0b1011;border:1px solid #4a565b;color:#9aa5a5}
+.t.can{border-color:#2fb52b} .t.can img,.t.has img{filter:none} .t.can span{color:#3fe33a;border-color:#2b7f28}
+.t.has{border-color:#2fb52b} .t.has span{color:#3fe33a} .t.full{border-color:#e6b93c} .t.full span{color:var(--gold);border-color:#8a7027}
+.t:hover{background:#0c1314;filter:brightness(1.18)}
+/* rotation editor: coloured text under a see-through textarea */
+.ed{position:relative;background:var(--deep);border:1px solid var(--line);border-radius:7px} .ed pre,.ed textarea,textarea{font:13.5px/1.55 ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;tab-size:4}
+.ed pre,.ed textarea{margin:0;padding:11px 13px;white-space:pre-wrap;overflow-wrap:break-word;width:100%;border:0;letter-spacing:0}
+.ed pre{color:#c9d3cf} .ed textarea{position:absolute;inset:0;height:100%;background:none;color:transparent;caret-color:var(--text);resize:none;overflow:hidden}
+.ed .c{color:#7f918e;font-style:normal} .ed .a{color:#ffab5e} .ed .k{color:#8fb7e8} .ed .m{color:var(--energy)}
+textarea{width:100%;resize:vertical}
+.rot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px 26px;align-items:start} @media(max-width:1380px){.rot{grid-template-columns:minmax(0,1fr)}}
+#plain{margin:0;padding:0 0 0 30px} #plain>li{padding:6px 8px;border-top:1px solid #2a383b;line-height:1.45} #plain>li:hover,#plain>li:focus-visible{background:var(--pane)} #plain>li::marker{color:var(--dim)} #plain b{color:#ffab5e;font-weight:600} #plain ul{margin:2px 0 0;padding-left:18px}
+.ed .ln.at{background:#3a4c50;box-shadow:0 0 0 2px #3a4c50}
+.chg{margin:4px 0 10px;padding-left:20px;max-height:260px;overflow:auto;line-height:1.5} main.wide{grid-template-columns:minmax(0,1fr)} main.wide #side{display:none}
+.race{position:relative;height:min(72vh,calc(100vh - 170px));min-height:430px;background:#05090c;border-radius:8px;overflow:hidden;margin-bottom:6px;color:#eef3f1} .race:fullscreen{height:100vh;border-radius:0} .race>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none} .race.flat{height:260px;min-height:0}
+.nums{position:absolute;inset:0;pointer-events:none;overflow:hidden} .tr{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;text-shadow:0 0 6px #05090c,0 1px 3px #05090c;font-variant-numeric:tabular-nums} .tr.head{font-size:14px;font-weight:600} .tr.pop{font-size:16px;font-weight:600} .tr.tick{font-size:12px;color:#7f979e} .tr.mark{font-size:14px;font-weight:600;padding:3px 9px;border-radius:5px;background:#0b1317b3;cursor:pointer} .tr.mark:hover{background:#22363e}
+.key2{max-width:none} .key2 i{display:inline-block;vertical-align:middle;margin:0 5px 0 8px;width:20px;height:3px;border-radius:2px;background:linear-gradient(90deg,#7a3408,#ff9a45,#fff)} .key2 .k2{background:#ff2a30} .key2 .k3{background:#ff6d90} .key2 .k4{width:11px;height:11px;border-radius:50%;background:none;border:2px solid #ffdf9a}
+.hud{position:absolute;top:12px;width:min(270px,34%);padding:9px 11px;background:#0b1317e0;border-radius:7px;font-size:13.5px} .h0{left:12px;border-top:3px solid #e8761a} .h1{right:12px;border-top:3px solid #4a9fd4}
+.who{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px} .who b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .who .d{white-space:nowrap;font-variant-numeric:tabular-nums}
+.nrg{position:relative;height:15px;background:#0008;border-radius:3px;overflow:hidden} .nrg i{position:absolute;inset:0 auto 0 0;background:#d9c03f} .nrg em{position:absolute;inset:0;text-align:center;font-style:normal;font-size:11.5px;line-height:15px;color:#fff;text-shadow:0 1px 2px #000}
+.cps{display:flex;gap:4px;margin:6px 0} .cps i{flex:1;height:7px;border-radius:4px;background:#0009} .cps i.on{background:#ff5a3c;box-shadow:0 0 6px #ff5a3c99} .bleeds{display:flex;gap:6px} .bleeds span{position:relative;flex:1;height:17px;border-radius:3px;background:#0008;overflow:hidden;padding:0 6px;line-height:17px;font-size:12px;color:#93a3a3;isolation:isolate} .bleeds span.on{color:#fff} .bleeds i{position:absolute;inset:0 auto 0 0;background:#9d2f2a;z-index:-1}
+.casts{display:flex;gap:3px;height:28px;margin-top:7px;overflow:hidden} .casts .ic{width:28px;height:28px} .casts .crit{--f:#ffd54d;box-shadow:0 0 7px #ffc94d} .casts .miss{opacity:.4;filter:grayscale(1)}
+.gap{position:absolute;top:14px;left:50%;transform:translateX(-50%);margin:0;font-size:18px;font-weight:600;text-shadow:0 0 8px #05090c;white-space:nowrap;font-variant-numeric:tabular-nums} .y{color:#ffb56b} .g{color:#9fd6ff}
+.endcard{position:absolute;left:50%;top:16px;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 0 8px #05090c} .endcard b{display:block;font-size:28px;line-height:1.25} .endcard[hidden]{display:none}
+.ctl{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;background:linear-gradient(#0b131700,#0b1317d9 35%)} .ctl #lead{flex:1 1 260px;width:auto;min-width:180px;cursor:pointer;touch-action:none} #play{width:46px;height:40px;padding:0} #clock{min-width:88px;text-align:center;font-variant-numeric:tabular-nums}
+.mom{list-style:none;margin:0;padding:0} .mom button{width:100%;text-align:left;margin-bottom:6px} .racebar .lead{margin-left:auto;font-size:15px}
+.think{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;margin-top:14px} .think .view{position:relative;height:430px;background:radial-gradient(#16242a,#0b1215);border-radius:8px;overflow:hidden} .think canvas{height:100%;touch-action:none;cursor:grab} .tags{position:absolute;inset:0;pointer-events:none;overflow:hidden} .tag{position:absolute;left:0;top:0;font-size:12px;color:#93a6a5;white-space:nowrap} .tag.top{font-size:17px;font-weight:600;color:#ffd58a;text-shadow:0 0 6px #000} .found{height:430px;overflow:auto} .found h3{margin-top:0} .found ol{list-style:none;margin:0;padding:0} .found li{border-top:1px solid #2a383b;padding:5px 0;line-height:1.35} .found b{color:var(--druid)}
+@media(max-width:900px){.think{grid-template-columns:minmax(0,1fr)}.found{height:auto;max-height:180px}.hud{width:44%;font-size:12px;top:44px}.gap{top:10px;font-size:15px}.casts{display:none}.endcard{top:auto;bottom:130px;width:92%}.racebar .lead{margin-left:0}}
+.steps{max-width:78ch;padding-left:22px;line-height:1.6} .lead{font-size:16.5px;line-height:1.5} .filt{padding-bottom:10px;border-bottom:1px solid var(--line)}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 26px} @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}} figure{margin:6px 0 0} figcaption{font-size:14px;margin-bottom:6px}
+.key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px} .key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px} .key .dash{width:18px;height:0;border-radius:0;border-top:2px dashed #e8eeec;vertical-align:4px}
+@media(max-width:760px){.lb{display:block;overflow-x:auto}.lb .rg div{width:120px}} .lb td{vertical-align:middle} .lb td:first-child{max-width:420px} .lb .rg{width:26%;text-align:left} .rg div{position:relative;height:16px} .rg i,.rg b,.rg u{position:absolute;display:block} .rg i{top:7px;height:2px;background:#6d8086} .rg b{top:3px;height:10px;border-radius:2px;background:#e8761a} .rg u{top:0;height:16px;width:2px;background:#e8eeec}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px} .row[hidden]{display:none}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:6px 26px;margin-bottom:12px} .cols label{display:block;padding:1px 0}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(208px,1fr));gap:6px;margin-bottom:12px}
+.tile{display:flex;gap:9px;align-items:center;text-align:left;padding:5px 8px 5px 5px;background:#1b2628;color:var(--dim);line-height:1.25} .tile .ic img{filter:grayscale(1) brightness(.6)}
+.tile small{display:block;font-size:12.5px;color:var(--dim)} .tile .v{margin-left:auto;font-style:normal;font-size:14.5px;white-space:nowrap} .tile.on .v{color:var(--druid);font-weight:600} .tile>span:nth-child(2){min-width:0}
+.tile.on{background:var(--raise);color:var(--text);border-color:#c9742a} .tile.on .ic img{filter:none} .tile.on .ic{--f:var(--druid)}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--pane);border:1px solid var(--line);border-radius:5px;padding:2px 4px 2px 3px;margin:2px 4px 2px 0;font-size:13.5px} .chip,.pool .bare{vertical-align:middle} .chip.plain{padding:3px 9px} .chip .bare{padding:0 5px}
+.pool{display:grid;grid-template-columns:86px minmax(0,1fr);gap:3px 10px;border-top:1px solid var(--line);padding:5px 0;align-items:center}
+.prog{height:7px;background:var(--deep);border-radius:4px;overflow:hidden;margin:8px 0} .prog i{display:block;height:100%;background:linear-gradient(90deg,#c8610a,#ff9a3f);transition:width .2s}
+.rank td:first-child{width:30px;color:var(--dim)} .rank td.l,.rank th.l{text-align:left} .rank td{padding-top:7px;padding-bottom:7px} .rank .cur td{background:#2a3a3e} .rank tr:nth-child(2) td:nth-child(2){color:var(--druid);font-weight:600}
+summary{cursor:pointer;margin-bottom:8px;color:var(--dim)} details{margin-bottom:12px} code{color:#ffab5e}
+dialog{background:var(--pane);color:var(--text);border:1px solid #4d6368;border-radius:9px;width:min(700px,94vw);box-shadow:0 18px 60px #000b} dialog::backdrop{background:#080d0ecc}
+@media(prefers-reduced-motion:reduce){.prog i{transition:none}}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;max-width:860px;margin-bottom:16px}
+.mode{display:flex;gap:12px;align-items:flex-start;padding:15px 17px;border:2px solid var(--line);border-radius:8px;cursor:pointer;color:var(--dim)}
+.mode:hover{border-color:var(--dim)}.mode:has(:checked){border-color:var(--druid);background:var(--raise);color:var(--text)}.mode:has(:focus-visible){outline:2px solid var(--druid);outline-offset:2px}
+.mode b{display:block;font-size:18px;line-height:1.3}.mode small{display:block;margin-top:4px;font-size:14px;line-height:1.45}.mode input{margin-top:5px;flex:none}
+</style>
+</head>
+<body>
+<header><div class="logo"><span class="ic m" id="logo"></span>feralsim</div><nav role="tablist" id="nav"></nav><div class="end"><span class="dim small">Data and mechanics from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a></span><span id="cores" class="dim small"></span><button id="gd" class="bare small"></button><button id="reset">Reset</button><button id="io">Import or export</button></div></header>
+<main><section id="tab"></section><aside id="side"></aside></main>
+<dialog id="dlg"></dialog><div id="tip" role="tooltip"></div>
+<script>
+'use strict'
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)]
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const api=async(p,b)=>{const r=await fetch('/api/'+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j}
+const clone=x=>JSON.parse(JSON.stringify(x)), sign=(x,n=1)=>(x>=0?'+':'−')+Math.abs(x).toFixed(n), big=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1)+' million':Math.round(n).toLocaleString('en-US')
+const LAB=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Ring 1','Ring 2','Trinket 1','Trinket 2','Main hand','Off hand','Idol']
+const KIND=['head','neck','shoulder','back','chest','wrist','hands','waist','legs','feet','finger','finger','trinket','trinket','weapon','weapon','ranged']
+const SN={str:'Strength',agi:'Agility',sta:'Stamina',int:'Intellect',spi:'Spirit',ap:'attack power',hit:'hit rating',crit:'crit rating',haste:'haste rating',exp:'expertise rating',arp:'armor penetration',phys:'weapon damage',mp5:'mana per 5 s',hitp:'% hit',critp:'% crit',hastep:'% attack speed',expp:'% expertise',wskill:'feral skill'}
+const stats=st=>Object.entries(st||{}).filter(([k,v])=>v&&SN[k]).map(([k,v])=>`${+(+v).toFixed(1)}${SN[k][0]=='%'?'':' '}${SN[k]}`).join(', ')
+let DB,I={},T,INFO,S,U={tab:'Gear',slot:14,job:null,add:false}
+const EN=(id,k)=>DB.enchants.find(e=>e.id==id&&e.s==KIND[k])
+const two=id=>I[id]?.hand=='2h'
+const ename=(id,k)=>{const e=EN(id,k);return e?e.n+(stats(e.st)?` (${stats(e.st)})`:''):'no enchant'}
+const RAID=[13452,247755,12451,12460,8412,250072,12217,12643,250943,7676,12662]
+const EXTRA=[{id:7676,n:'Thistle Tea',type:90,d:'fills energy'},{id:13444,n:'Major Mana Potion',type:1,d:'1350 to 2250 mana when low'},{id:12662,n:'Demonic Rune',type:91,d:'900 to 1500 mana when low'}]
+
+// ------------------------------------------------------------ icons and tooltips
+const CDN='https://wow.zamimg.com/images/wow/icons/large/'
+const pic=n=>n?`<img src="${CDN}${encodeURIComponent(n)}.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.className='x'">`:''
+const icon=(n,cls='',at='')=>`<span class="ic ${cls}" ${at}>${pic(n)}</span>`
+// the database has no picture for the newest items: a typical one of their kind stands in
+const STAND={trinket:'inv_jewelry_talisman_05',Mace:'inv_hammer_02',Staff:'inv_staff_28',finger:'inv_jewelry_ring_40',hands:'inv_gauntlets_25',chest:'inv_chest_leather_07',neck:'inv_jewelry_necklace_08',legs:'inv_pants_06',Dagger:'inv_weapon_shortblade_15',head:'inv_helmet_09',back:'inv_misc_cape_18',feet:'inv_boots_08',waist:'inv_belt_17',wrist:'inv_bracer_09',Held:'inv_misc_book_06',shoulder:'inv_shoulder_02',Polearm:'inv_spear_08',Fist:'inv_misc_monsterclaw_04',ranged:'inv_relics_idolofferocity'}
+const itemPic=i=>i.ic||STAND[i.wt||i.s]
+const itemIcon=(g,cls='',k)=>g&&I[g.id]?icon(itemPic(I[g.id]),`${cls} f${I[g.id].q}`,`data-i="${g.id}" data-e="${g.ench||0}" data-x="${g.sfx||0}" ${k===undefined?'':`data-k="${k}"`}`):icon('',cls)
+let TIP={items:{},sets:{},icons:{ability:{},buff:{},cons:{}}}
+/// A small link to the page of an item or spell on Wowhead.
+const wh=(kind,id,name)=>`<a class="wh" href="https://www.wowhead.com/forever/${kind}=${id}" target="_blank" rel="noopener noreferrer" aria-label="${esc(name)} on Wowhead" data-tip="Open on Wowhead"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3H4a1.5 1.5 0 0 0-1.5 1.5V12A1.5 1.5 0 0 0 4 13.5h7.5A1.5 1.5 0 0 0 13 12V9.5M9.5 2.5h4v4M13.2 2.8 7.5 8.5"/></svg></a>`
+/// A name with its link, which never stands on a line of its own.
+const named=(kind,id,name)=>{const w=esc(name).split(' '),l=w.pop();return`${w.join(' ')} <span style="white-space:nowrap">${l}${wh(kind,id,name)}</span>`}
+// a link inside a row or tile only opens its page
+document.addEventListener('click',e=>{if(e.target.closest?.('a.wh'))e.stopPropagation()},true)
+document.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches?.('div[role=button]')){e.preventDefault();e.target.click()}})
+const HANDS={mh:'Main hand','1h':'One-hand','2h':'Two-hand',oh:'Held in off-hand'}, MOB=['','beasts','demons','dragonkin','elementals','giants','humanoids','mechanicals','undead']
+const WHITE=['str','agi','sta','int','spi']
+function tipItem(id,ench,k,sx){
+  const i=I[id],suf=SF({id,sfx:sx}),x=TIP.items[id]||{},st=suf?Object.fromEntries([...new Set([...Object.keys(i.st||{}),...Object.keys(suf[2])])].map(k=>[k,(i.st?.[k]||0)+(suf[2][k]||0)])):i.st||{},e=ench&&k!==undefined?EN(ench,k):null,L=[]
+  L.push(`<div class="nm q${i.q}">${esc(i.n+(suf?' '+suf[1]:''))}</div><div class="y">Item level ${i.il}</div>`)
+  if(x.b==1)L.push('Binds when picked up');if(x.b==2)L.push('Binds when equipped');if(i.u)L.push('Unique')
+  L.push(`<div class="two"><span>${i.hand?HANDS[i.hand]:i.s=='ranged'?'Idol':i.s[0].toUpperCase()+i.s.slice(1)}</span><span>${i.wt&&i.hand!='oh'?i.wt:['','Cloth','Leather'][x.a]||''}</span></div>`)
+  if(i.wd&&i.dps)L.push(`<div class="two"><span>${i.wd[0]} to ${i.wd[1]} damage</span><span>Speed ${i.spd.toFixed(2)}</span></div>(${i.dps.toFixed(1)} damage per second)`)
+  if(st.armor)L.push(`${st.armor} armor`)
+  for(const s of WHITE)if(st[s])L.push(`+${st[s]} ${SN[s]}`)
+  if(e)L.push(`<span class="g">${esc(ename(ench,k))}</span>`)
+  if(x.r)L.push(`Requires level ${x.r}`)
+  const eq=Object.entries(st).filter(([s,v])=>v&&SN[s]&&!WHITE.includes(s)&&s!='armor').map(([s,v])=>`+${+(+v).toFixed(1)}${SN[s][0]=='%'?'':' '}${SN[s]}`),fx=x.e||[]
+  // percent stats and feral skill are already spelled out in the effect texts
+  for(const s of eq)if(!(fx.length&&/%|skill/.test(s)))L.push(`<div class="g">${s}</div>`)
+  for(const[m,s]of i.vs||[])L.push(`<div class="g">${stats(s)} against ${MOB[m]}</div>`)
+  for(const[t,d,c]of fx)L.push(`<div class="g">${['Use','Equip','Chance on hit'][t]||'Equip'}: ${esc(d)}${c?` (${c})`:''}</div>`)
+  const s=i.set&&TIP.sets[i.set]
+  if(s){const on=new Set(S.setup.gear.map(g=>g.id)),n=s.p.filter(p=>on.has(p[0])).length
+    L.push(`<div class="y" style="margin-top:7px">${esc(i.set)} (${n}/${s.p.length})</div>`+s.p.map(([q,m])=>`<div class="set ${on.has(q)?'':'n'}">${esc(m)}</div>`).join('')+s.b.map(([c,t])=>`<div class="${n>=c?'g':'n'}">(${c}) ${esc(t)}</div>`).join(''))}
+  if(i.src)L.push(`<div class="n" style="margin-top:6px">${esc(i.src)}${i.ph>1?`, phase ${i.ph}`:''}</div>`)
+  const d=D[id];if(U.tab=='Gear'&&d!==undefined&&id!=S.setup.gear[U.slot].id)L.push(`<hr><div class="${d>=0?'good':'bad'}">${sign(d)} DPS for you in this slot</div>`)
+  if(i.note)L.push(`<div class="err">${esc(i.note)}</div>`)
+  return L.map(l=>l[0]=='<'&&l.startsWith('<div')?l:`<div>${l}</div>`).join('')
+}
+const tip=$('#tip');let tipEl=null
+function showTip(el,x,y){
+  const d=el.dataset;let h=''
+  if(d.i&&I[d.i])h=tipItem(+d.i,+d.e||0,d.k===undefined?undefined:+d.k,+d.x||0);else if(d.t&&T)h=tipTalent(d.t);else if(d.tip)h=d.tip
+  if(!h)return hideTip()
+  if(tipEl!=el){tipEl=el;tip.innerHTML=h;tip.style.display='block'}
+  const w=tip.offsetWidth,H=tip.offsetHeight;tip.style.left=Math.max(6,x+18+w>innerWidth?x-w-14:x+18)+'px';tip.style.top=Math.max(6,Math.min(y+14,innerHeight-H-8))+'px'
+}
+const hideTip=()=>{if(tipEl){tipEl=null;tip.style.display='none'}}
+const tipOf=t=>t.closest?.('[data-i]:not([data-i="0"]),[data-t],[data-tip]')
+document.addEventListener('pointermove',e=>{if(e.pointerType=='touch')return;const el=tipOf(e.target);el?showTip(el,e.clientX,e.clientY):hideTip()})
+document.addEventListener('focusin',e=>{const el=e.target.matches?.(':focus-visible')&&tipOf(e.target);if(el){const r=el.getBoundingClientRect();showTip(el,r.right-10,r.top)}else hideTip()})
+document.addEventListener('scroll',hideTip,true)
+
+// ------------------------------------------------------------ state
+function save(){try{localStorage.setItem('feralsim',JSON.stringify(S))}catch{}}
+function fresh(){return{setup:{...clone(INFO.setup),consumes:RAID.slice()},bulk:{mode:'db',slots:LAB.map(()=>[]),ench:LAB.map(()=>[]),talents:[],rot:[],free:true,num:false,allrot:true,maxil:80,phase:1,lock:[],ban:[],fights:65536},sets:{}}}
+let PREV=null
+let timer,seq=0,last=null,prev=null,simmed=''
+/// Anything about the character changed: save, redraw, simulate.
+function changed(redraw=true){save();if(redraw)draw();clearTimeout(timer);timer=setTimeout(simulate,60)}
+async function simulate(fights){
+  const me=++seq,q={setup:S.setup},key=JSON.stringify(S.setup);if(fights)q.fights=fights
+  try{const r=await api('sim',q);if(me!=seq)return;if(simmed&&simmed!=key)PREV=JSON.parse(simmed);simmed=key;prev=last;last=r;side()}catch(e){if(me==seq){$('#side').innerHTML=`<h2>Cannot simulate</h2><p class="err">${esc(e.message)}</p>`}}
+  if(U.tab=='Gear')deltas()
+  if(U.tab=='Fight and buffs')showWorth()
+}
+
+// ------------------------------------------------------------ result panel
+let logData=null
+function side(){
+  const r=last;if(!r)return
+  const d=prev?r.dps-prev.dps:0, m=Math.max(...r.rows.map(x=>x.dps)), x=r.exact, i=r.info, s=r.sheet
+  $('#side').innerHTML=`<div class="dps">${r.dps.toFixed(1)}<small>DPS</small></div>
+  <p class="small dim" style="margin-top:6px">${Math.abs(d)>.05?`<span class="${d>0?'good':'bad'}">${sign(d)} from the last change</span><br>`:''}±${(r.se*1.96).toFixed(2)} from ${big(r.fights)} fights at ${big(r.speed)} a second. A single fight lands between ${(x.dps-1.96*x.sd).toFixed(0)} and ${(x.dps+1.96*x.sd).toFixed(0)}.</p>
+  <canvas id="hist" height="54" role="img" aria-label="Distribution of DPS over single fights"></canvas>
+  <table class="src" style="margin-top:10px"><tr><th>Source</th><th>DPS</th><th>Share</th><th>Uses</th><th>Crit</th></tr>${r.rows.slice().sort((a,b)=>b.dps-a.dps).map(q=>{const h=q.hits+q.crits+q.glances;return`<tr><td>${icon(TIP.icons.ability[q.name],'m')}<span class="w">${esc(q.name.replace(' Totem',''))}<div class="bar ${/Rip|bleed/.test(q.name)?'b':''}" style="width:${100*q.dps/m}%"></div></span></td><td>${q.dps.toFixed(1)}</td><td>${(100*q.dps/x.dps).toFixed(0)}%</td><td>${(q.casts||h).toFixed(1)}</td><td>${h?(100*q.crits/h).toFixed(0)+'%':''}</td></tr>`}).join('')}</table>
+  <div class="row" style="margin-top:12px"><button data-a="weights">Stat weights</button><button data-a="worth">Buff values</button><button data-a="log">Watch one fight</button><button data-a="more">1 million fights</button></div>
+  <div id="extra"></div>
+  <h3>Uptime and resources</h3><table>${[['Rip on the boss',pc(i.rip_up)],['Rake on the boss',pc(i.rake_up)],['Shifting Power',i.shifts.toFixed(1)],['Clearcasting procs',i.omen.toFixed(1)],['Innervates',i.innervates.toFixed(2)],['Mana at the end',i.mana_end.toFixed(0)],...r.buffs.map(b=>[b.name,pc(b.up)]),...r.procs.map(b=>[b.name+' procs',b.n.toFixed(1)])].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join('')}</table>
+  <h3>In Cat Form</h3><table>${[['Strength',s.str],['Agility',s.agi],['Intellect',s.int],['Spirit',s.spi],['Attack power',s.ap],['Crit',s.crit.toFixed(2)+'%'],['Hit',s.hit.toFixed(2)+'%'],['Expertise',s.exp.toFixed(2)+'%'],['Haste',s.haste.toFixed(1)+'%'],['Armor penetration',s.arp],['Paw damage',`${s.weapon_min} to ${s.weapon_max}`],['Mana',s.mana]].map(([a,b])=>`<tr><td>${a}</td><td>${typeof b=='number'?+b.toFixed(1):b}</td></tr>`).join('')}</table>`
+  hist(x)
+}
+const pc=x=>(100*x).toFixed(1)+'%'
+function ctx(c){const w=c.clientWidth,h=+c.getAttribute('height'),k=devicePixelRatio||1;c.width=w*k;c.height=h*k;c.style.height=h+'px';const g=c.getContext('2d');g.scale(k,k);return[g,w,h]}
+function hist(x){const[g,w,h]=ctx($('#hist')),n=x.bins.length,m=Math.max(...x.bins);g.fillStyle='#5b7378';x.bins.forEach((b,i)=>g.fillRect(i*w/n,h-(h-2)*b/m,w/n-1,(h-2)*b/m));g.fillStyle='#ff8a24';g.fillRect((x.dps-x.lo)/(x.hi-x.lo)*w-1,0,2,h)}
+const acts={
+  async weights(b){b.disabled=true;try{const r=await api('weights',{setup:S.setup});const u=Math.max(...r.rows.map(x=>x.dps));$('#extra').innerHTML=`<h3>DPS for one more point</h3><table>${r.rows.sort((a,b)=>b.dps-a.dps).map(x=>`<tr><td>${x.name}</td><td>${x.dps.toFixed(3)}</td><td class="dim">±${(1.96*x.se).toFixed(3)}</td></tr>`).join('')}</table><p class="small dim">Weights hold near this gear only. To compare items, use the item list or Find the best: they simulate each one.</p>`}finally{b.disabled=false}},
+  async worth(b){b.disabled=true;try{await worth();if(!W.allc)return
+    const row=([n,w])=>{const c=n[0]=='c',id=n.slice(2),l=c?consAll().find(x=>x.id==id).n:BUFF[id]||DEB[id]||CAMP[id];const why=!c?'':w.on?(w.v<-.05?'You do more without it. ':'')+overlap(+id):inPlaceOf(+id)&&`instead of ${inPlaceOf(+id)}`;return`<tr><td>${icon(TIP.icons[c?'cons':'buff'][id],'s')} ${esc(l)}${why?`<br><small class="dim">${esc(why)}</small>`:''}</td><td class="${w.on&&w.v<-.05?'bad':''}">${w.on?w.v.toFixed(1).replace('-','−'):sign(w.v)}</td><td class="dim">±${w.e.toFixed(1)}</td></tr>`}
+    const all=Object.entries(W).filter(x=>x[0][1]=='.').sort((a,b)=>b[1].v-a[1].v),use=k=>all.filter(x=>x[1].on&&x[0][0]==k),free=all.filter(x=>!x[1].on&&x[1].v>.05&&!CAMP[x[0].slice(2)]).slice(0,12)
+    const part=(h,r,sum)=>r.length?`<h3>${h}${sum?`, ${sum.v.toFixed(0)} DPS together`:''}</h3><table>${r.map(row).join('')}</table>`:''
+    $('#extra').innerHTML=`<p class="small dim" style="margin:12px 0 0">The number is the DPS you lose if you leave out that one and keep everything else.</p>`+part('Your consumables',use('c'),W.allc)+part('Your buffs',use('b'),W.allb)+part('What you could add or swap',free)+`<p class="small dim" style="margin-top:8px">The numbers do not add up to the total, because some strengthen each other and some overlap. The ± is the uncertainty of the simulation.</p>`}finally{b.disabled=false}},
+  async more(b){b.disabled=true;b.textContent='Simulating';await simulate(1e6)},
+  async log(){U.fight=(U.fight??-1)+1;logData=await api('log',{setup:S.setup,fight:U.fight});showLog()}
+}
+$('#side').onclick=e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b).catch(x=>alertBox(x.message))}
+/// One fight as a strip: a lane per ability, energy underneath.
+function showLog(){
+  const L=logData.lines,end=Math.max(...L.map(l=>l[0]))
+  const lanes=[['Rip','#d8574b',/^Rip (applied|avoided)/],['Rake','#e08a80',/^Rake \(hit\)/],['Shred','#ff8a24',/^Shred/],['Claw','#ffb872',/^Claw/],['Bite','#f4e3b2',/^Ferocious/],['Shift','#6fb7e0',/^Shifting/],['Omen','#8fd6a8',/Clearcasting/]].filter(l=>L.some(x=>l[2].test(x[1])))
+  $('#dlg').innerHTML=`<h2>Fight ${U.fight+1}: ${logData.dps.toFixed(0)} DPS</h2><canvas id="strip" height="${lanes.length*20+66}" role="img" aria-label="Casts over time with energy below"></canvas>
+  <div style="height:300px;overflow:auto;margin:10px 0;background:var(--deep);padding:8px 10px;font-size:13.5px">${L.map(l=>`<div><span class="dim" style="display:inline-block;width:58px">${l[0].toFixed(2)}</span>${esc(l[1])}</div>`).join('')}</div><div class="row"><button id="nf">Another fight</button><button data-x>Close</button></div>`
+  if(!$('#dlg').open)$('#dlg').showModal()
+  $('#nf').onclick=()=>acts.log()
+  const[g,w,h]=ctx($('#strip')),X=t=>46+t/end*(w-52);g.font='12px sans-serif';g.textBaseline='middle'
+  lanes.forEach(([n,c,re],i)=>{const y=i*20+10;g.fillStyle='#9db0ad';g.fillText(n,0,y);g.fillStyle='#2f3f43';g.fillRect(46,y,w-52,1);for(const l of L)if(re.test(l[1])){g.fillStyle=/avoided/.test(l[1])?'#7a8a88':c;g.fillRect(X(l[0])-1.5,y-(/crit/.test(l[1])?8:5),3,/crit/.test(l[1])?16:10)}})
+  const y0=h-8,H=46;g.fillStyle='#9db0ad';g.fillText('Energy',0,y0-H/2);g.strokeStyle='#e6cf57';g.beginPath();let first=true,e=100,t=0
+  const pt=(t,v)=>{const p=[X(t),y0-H*v/100];first?g.moveTo(...p):g.lineTo(...p);first=false};pt(0,100)
+  for(const l of L){const m=/energy (\d+)/.exec(l[1]);if(!m)continue;const r=Math.min(100,e+10*(l[0]-t));pt(l[0],r);e=+m[1];t=l[0];pt(t,e)}pt(end,Math.min(100,e+10*(end-t)));g.stroke()
+}
+function alertBox(m){$('#dlg').innerHTML=`<p>${esc(m)}</p><button data-x>Close</button>`;if(!$('#dlg').open)$('#dlg').showModal()}
+$('#dlg').onclick=e=>{if(e.target.closest('[data-x]')||e.target==$('#dlg'))$('#dlg').close()}
+
+// ------------------------------------------------------------ tabs
+const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fightTab,'Find the best':bulkTab,'Real logs':logTab,'Head to head':raceTab}
+function draw(){leaveRace();$('main').classList.toggle('wide',U.tab=='Head to head');$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()}
+$('#nav').onclick=e=>{if(e.target.tagName=='BUTTON'){U.tab=e.target.textContent;U.add=false;draw();scrollTo(0,0)}}
+/// The random suffix an item was given, and the ones worth looking at for a cat: none of the others has as much of everything.
+const SF=g=>g&&g.sfx?I[g.id]?.sfx?.find(x=>x[0]==g.sfx):null, sfn=g=>{const x=SF(g);return x?' '+x[1]:''}
+const SV=s=>['str','agi','hit','crit','haste','exp','arp','phys','hitp','critp'].map(k=>s[k]||0).concat((s.ap||0)+2*(s.str||0)+(s.agi||0)),sfc={}
+const sfx=i=>sfc[i.id]??=(()=>{const v=(i.sfx||[]).map(x=>[x,SV(x[2])]).filter(x=>x[1].some(n=>n>0));return v.filter(([x,a],n)=>!v.some(([y,b],m)=>m!=n&&b.every((q,j)=>q>=a[j])&&(m<n||b.some((q,j)=>q>a[j])))).map(x=>x[0])})()
+const nameI=(g,k)=>g&&I[g.id]?`${itemIcon(g,'s',k)}<span class="q${I[g.id].q}" data-i="${g.id}" data-e="${g.ench||0}" data-x="${g.sfx||0}" ${k===undefined?'':`data-k="${k}"`}>${esc(I[g.id].n+sfn(g))}</span>`:'<span class="dim">empty</span>'
+const name=g=>g&&g.id&&I[g.id]?`<span class="q${I[g.id].q}">${esc(I[g.id].n+sfn(g))}</span>`:'<span class="dim">empty</span>'
+
+// ------------------------------------------------------------ gear
+function fits(i,k){if(i.s!=KIND[k])return false;if(k==14)return i.hand!='oh';if(k==15)return i.hand=='oh'&&i.wt=='Held';return true}
+const goodEnch=k=>DB.enchants.filter(e=>e.s==KIND[k]&&(stats({...e.st,sta:0})||e.wd||e.fx?.length)&&!/Off-Hand/.test(e.n))
+let F={q:'',il:55,ph:1},D={},DX={}
+function gearTab(){
+  const g=S.setup.gear,k=U.slot,w=g[k]
+  const row=j=>`<div role="button" tabindex="0" class="slot" data-s="${j}" aria-pressed="${j==k}">${itemIcon(g[j],'',j)}<span>${I[g[j].id]?`<b class="q${I[g[j].id].q}"><span>${esc(I[g[j].id].n+sfn(g[j]))}</span>${wh('item',g[j].id,I[g[j].id].n)}</b>`:`<b class="dim">${LAB[j]}</b>`}<small>${esc(S.bulk.slots[j].length?`${S.bulk.slots[j].length} to compare`:EN(g[j].ench,j)?.n||(I[g[j].id]?LAB[j]:'empty'))}</small></span></div>`
+  $('#tab').innerHTML=`${U.add?`<p>Pick items to compare with the + on the right. They go to <b>Find the best</b>.</p>`:''}<div class="gear"><div class="col">${[0,1,2,3,4,5,14,15,16].map(row).join('')}</div><div class="col">${[6,7,8,9,10,11,12,13].map(row).join('')}</div>
+  <div class="foot row"><label>Race <select id="race">${INFO.races.map(r=>`<option ${r==S.setup.race?'selected':''}>${r}</option>`).join('')}</select></label><button id="strip0">Reset to the default set</button></div>
+  <div class="pick"><div class="top"><input id="q" type="search" placeholder="Search ${KIND[k]=='ranged'?'idol':LAB[k].toLowerCase()} items" value="${esc(F.q)}" style="flex:1;min-width:130px"><label class="small">Item level from <input id="il" type="number" style="width:62px" value="${F.il}"></label><select id="ph"><option value="1" ${F.ph==1?'selected':''}>Phase 1</option><option value="9" ${F.ph==9?'selected':''}>All phases</option></select>
+   ${goodEnch(k).length&&k!=15?`<select id="en" style="width:100%"><option value="0">No enchant</option>${goodEnch(k).filter(e=>k!=14||two(w.id)||!e.two).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${stats(e.st)?': '+stats(e.st):e.wd?`: ${e.wd} weapon damage`:''}</option>`).join('')}</select>`:''}${I[w.id]?.sfx?.length?`<select id="sx" style="width:100%" aria-label="Random suffix"><option value="0">No suffix</option>${I[w.id].sfx.map(x=>`<option value="${x[0]}" ${x[0]==w.sfx?'selected':''}>${esc(x[1])}: ${stats(x[2])}</option>`).join('')}</select>`:''}</div>
+   <div class="list" id="list"></div></div></div>`
+  if($('#sx'))$('#sx').onchange=e=>{w.sfx=+e.target.value;changed()}
+  $$('.slot').forEach(b=>b.onclick=()=>{U.slot=+b.dataset.s;F.q='';D={};gearTab();deltas()})
+  $('#q').oninput=e=>{F.q=e.target.value;list();deltas()}
+  $('#il').onchange=e=>{F.il=+e.target.value;list();deltas()}
+  $('#ph').onchange=e=>{F.ph=+e.target.value;list();deltas()}
+  $('#race').onchange=e=>{S.setup.race=e.target.value;changed()}
+  $('#strip0').onclick=()=>{S.setup.gear=clone(INFO.setup.gear);D={};changed()}
+  if($('#en'))$('#en').onchange=e=>{w.ench=+e.target.value;changed()}
+  list()
+}
+let shown=[]
+function list(){
+  const k=U.slot,w=S.setup.gear[k],q=F.q.toLowerCase()
+  shown=DB.items.filter(i=>fits(i,k)&&(q?i.n.toLowerCase().includes(q)||(i.src||'').toLowerCase().includes(q):i.il>=F.il||i.id==w.id)&&i.ph<=F.ph)
+  shown.sort((a,b)=>(D[b.id]??-1e9)-(D[a.id]??-1e9)||b.il-a.il);shown=shown.slice(0,400)
+  const top=Math.max(1,...shown.map(i=>D[i.id]??0))
+  $('#list').innerHTML=(w.id&&!q?`<div class="it" tabindex="0" data-i="0">${icon('')}<span class="dim">Leave empty</span><span></span><span></span></div>`:'')+(shown.map(i=>{const d=D[i.id];return`<div class="it ${i.id==w.id?'on':''}" tabindex="0" data-i="${i.id}" data-k="${k}" data-x="${i.id==w.id?w.sfx:DX[i.id]||0}">${icon(itemPic(i),'f'+i.q)}<span><span class="q${i.q}">${esc(i.n+sfn({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]}))}</span>${wh('item',i.id,i.n)}<small>${i.il}${i.dps?`, ${i.hand=='2h'?'two-hand':'one-hand'} ${i.dps.toFixed(1)} DPS`:''}${stats({...i.st,sta:0,armor:0})?', '+stats({...i.st,sta:0,armor:0}):''}${i.sfx?`, ${stats({...(SF({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]})?.[2]||{}),sta:0})||'random suffix'}`:''}${i.note?` <span class="err">${/not model/.test(i.note)?'not modelled':'see note'}</span>`:i.fx?', effect':''}</small></span><span class="d ${d>0.05?'good':d<-0.05?'bad':'dim'}">${d===undefined?'':i.id==w.id?'worn':`${sign(d)}<i style="width:${(100*Math.min(1,Math.abs(d)/top)).toFixed(0)}%"></i>`}</span><button class="bare" data-c="${i.id}" aria-label="Compare this item in Find the best" data-tip="Compare this item in Find the best">${S.bulk.slots[k].some(x=>x==i.id)?'✓':'+'}</button></div>`}).join('')||`<p style="padding:12px">No item matches. Lower the item level or show all phases.</p>`)
+}
+$('#tab').addEventListener('click',e=>{
+  if(U.tab!='Gear')return
+  const c=e.target.closest('[data-c]');if(c){const v=S.bulk.slots[U.slot],id=+c.dataset.c,i=v.indexOf(id);i<0?v.push(id):v.splice(i,1);c.textContent=i<0?'✓':'+';save();return}
+  const r=e.target.closest('.it');if(r)wear(U.slot,+r.dataset.i)
+})
+$('#tab').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.classList?.contains('it'))wear(U.slot,+e.target.dataset.i)})
+function wear(k,id){
+  const g=S.setup.gear,w=g[k];w.id=id;w.sfx=id?DX[id]??sfx(I[id])[0]?.[0]??0:0
+  if(k==14&&two(id))g[15]={id:0,ench:0,sfx:0}
+  if(k==14&&!two(id)&&EN(w.ench,14)?.two)w.ench=2564
+  if(k==15&&id&&two(g[14].id)){alertBox('Your main hand is a two-hander. Pick a one-hander first.');w.id=0;return}
+  if(k>=10&&k<=13){const o=k%2?k-1:k+1;if(id&&g[o].id==id)g[o]={id:0,ench:0,sfx:0}}
+  changed()
+}
+let dseq=0
+/// DPS difference of every listed item against the worn one.
+async function deltas(){
+  const me=++dseq,k=U.slot,w=S.setup.gear[k],v=shown.slice(0,400)
+  // an item with random suffixes stands for its best one
+  const opt=v.flatMap(i=>(sfx(i).length?sfx(i).map(x=>x[0]):[0]).map(x=>({id:i.id,sfx:x,ench:k==14&&!two(i.id)&&EN(w.ench,14)?.two?2564:w.ench})))
+  try{const r=await api('rank',{setup:S.setup,slot:k,options:opt});if(me!=dseq||U.tab!='Gear')return;D={};DX={};r.delta.forEach((d,i)=>{const o=opt[i];if(d!==null&&!(D[o.id]>=d)){D[o.id]=d;DX[o.id]=o.sfx}});const t=$('#list').scrollTop;list();$('#list').scrollTop=t}catch{}
+}
+
+// ------------------------------------------------------------ talents
+const parseT=s=>{const p=(s||'').split('-');return T.map((t,i)=>t.t.map((x,j)=>Math.min(x.m,+(p[i]?.[j]||0))))}
+const showT=b=>b.map(t=>t.join('').replace(/0+$/,'')).join('-').replace(/-+$/,'')
+const sum=a=>a.reduce((x,y)=>x+y,0)
+function legal(b){return sum(b.map(sum))<=51&&T.every((t,i)=>t.t.every((x,j)=>!b[i][j]||(b[i][j]<=x.m&&sum(t.t.map((y,n)=>y.r<x.r?b[i][n]:0))>=5*x.r&&(x.p===undefined||b[i][x.p]>=t.t[x.p].m))))}
+let PV={},pvKey=''
+/// DPS of one point more or less, for the tooltips.
+async function pointValues(){const k=JSON.stringify(S.setup);if(k==pvKey)return;pvKey=k;PV={};await new Promise(r=>setTimeout(r,120));if(pvKey!=k)return;try{const r=await api('points',{setup:S.setup});if(pvKey==k)for(const[t,d,v]of r.points)(PV[t]??={})[d]=v}catch{}if(U.tab=='Talents'&&tipEl){const e=tipEl;tipEl=null;const b=e.getBoundingClientRect();if(e.isConnected)showTip(e,b.right-10,b.top)}}
+function tipTalent(id){
+  const[i,j]=id.split('.').map(Number),x=T[i].t[j],b=parseT(S.setup.talents),n=b[i][j],use=INFO.useful[i].includes(j),v=PV[id]||{},L=[]
+  L.push(`<div class="nm">${esc(x.n)}</div><div>Rank ${n}/${x.m}</div>`)
+  const above=sum(T[i].t.map((y,q)=>y.r<x.r?b[i][q]:0));if(!n&&above<5*x.r)L.push(`<div class="bad">Requires ${5*x.r} points in ${esc(T[i].n)}</div>`)
+  if(!n&&x.p!==undefined&&b[i][x.p]<T[i].t[x.p].m)L.push(`<div class="bad">Requires ${T[i].t[x.p].m} points in ${esc(T[i].t[x.p].n)}</div>`)
+  L.push(`<div class="y">${esc(x.x[Math.max(0,n-1)]||'')}</div>`)
+  if(n&&n<x.m&&x.x[n])L.push(`<div style="margin-top:7px">Next rank:</div><div class="y">${esc(x.x[n])}</div>`)
+  L.push('<hr>');if(!use)L.push('<div class="n">Does not change a cat\'s damage</div>');else{if(v[-1]!==undefined)L.push(`<div>One point less: <span class="${v[-1]<-.05?'bad':'n'}">${sign(v[-1])} DPS</span></div>`);if(v[1]!==undefined)L.push(`<div>One point more: <span class="${v[1]>.05?'good':'n'}">${sign(v[1])} DPS</span></div>`)}
+  return L.join('')
+}
+const TI=['spell_nature_starfall','ability_racial_bearform','spell_nature_healingtouch'], TX=c=>18+c*72, TY=r=>16+r*70
+function talentTab(){
+  const b=parseT(S.setup.talents),left=51-sum(b.map(sum)),can=(i,j)=>{const n=clone(b);n[i][j]++;return n[i][j]<=T[i].t[j].m&&legal(n)}
+  const arrow=(i,t,j)=>{const x=t.t[j];if(x.p===undefined)return'';const p=t.t[x.p],ok=b[i][x.p]>=p.m,c=ok?'#e6b93c':'#5b676b',x1=TX(p.c)+22,y1=TY(p.r)+22,x2=TX(x.c)+22,y2=TY(x.r)+22
+    const d=p.r==x.r?`M${x1+(x2>x1?22:-22)} ${y1}H${x2+(x2>x1?-29:29)}`:p.c==x.c?`M${x1} ${y1+22}V${y2-29}`:`M${x1+(x2>x1?22:-22)} ${y1}H${x2}V${y2-29}`
+    return`<path d="${d}" fill="none" stroke="#000" stroke-width="8"/><path d="${d}" fill="none" stroke="${c}" stroke-width="4" marker-end="url(#h${ok?1:0})"/>`}
+  $('#tab').innerHTML=`<div class="row">${INFO.talents.map((t,i)=>`<button data-p="${i}">${t.name}</button>`).join('')}<input id="ts" value="${esc(S.setup.talents)}" style="width:285px" aria-label="Talent string"><button class="go" id="bt">Find the best talents</button><button id="ct">Compare</button><button id="tz">Reset</button><span style="color:var(--gold)">${left} point${left==1?'':'s'} left</span></div>
+  <div class="trees">${T.map((t,i)=>`<div class="tw"><header>${icon(TI[i],'m')}${t.n}<span>${sum(b[i])}</span></header><div class="tree" style="background-image:linear-gradient(#0d1416b0,#0d1416c8),url('${t.bg}')"><svg aria-hidden="true"><defs>${[0,1].map(o=>`<marker id="h${o}" viewBox="0 0 8 8" refX="3" refY="4" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${o?'#e6b93c':'#5b676b'}"/></marker>`).join('')}</defs>${t.t.map((x,j)=>arrow(i,t,j)).join('')}</svg>${t.t.map((x,j)=>`<button class="t ${b[i][j]==x.m?'full has':b[i][j]?'has':can(i,j)?'can':''}" style="left:${TX(x.c)}px;top:${TY(x.r)}px" data-t="${i}.${j}" aria-label="${esc(x.n)}, ${b[i][j]} of ${x.m}">${pic(x.i)}<span>${b[i][j]}</span></button>`).join('')}</div></div>`).join('')}</div>
+  <p class="dim small" style="margin-top:12px">Click adds a point, right-click or Shift-click takes one. Hover a talent to see what one point more or less is worth to you.</p>`
+  $$('[data-p]').forEach(e=>e.onclick=()=>{S.setup.talents=INFO.talents[e.dataset.p].talents;changed()})
+  $('#ts').onchange=async e=>{const v=e.target.value.trim();try{const c=await api('check',{...S.setup,talents:v});if(c.problem)throw Error(c.problem);S.setup.talents=showT(parseT(v));changed()}catch(x){alertBox(x.message[0].toUpperCase()+x.message.slice(1)+'.');e.target.value=S.setup.talents}}
+  $('#tz').onclick=()=>{S.setup.talents='';changed()}
+  const step=(e,d)=>{const id=e.currentTarget.dataset.t,[i,j]=id.split('.').map(Number),n=clone(b);n[i][j]+=d;if(n[i][j]<0||n[i][j]>T[i].t[j].m||!legal(n))return;S.setup.talents=showT(n);changed();tipEl=null;const el=$(`[data-t="${id}"]`);if(e.clientX)showTip(el,e.clientX,e.clientY);else el.focus()}
+  $$('.t').forEach(e=>{e.onclick=x=>step(x,x.shiftKey?-1:1);e.oncontextmenu=x=>{x.preventDefault();step(x,-1)}})
+  $('#ct').onclick=()=>{addTal(S.setup.talents);U.tab='Find the best';draw()}
+  $('#bt').onclick=()=>run({mode:'best',pool:{fixed:[...LAB.keys()]},space:{free_talents:true,talents:INFO.talents.map(t=>t.talents)}},'talents')
+  pointValues()
+}
+const addTal=t=>{if(!S.bulk.talents.includes(t))S.bulk.talents.push(t);save()}
+
+// ------------------------------------------------------------ rotation
+/// Names from earlier versions of the presets, so that saved rotations stay what they were.
+const OLD={shift_at:'shift_max_energy',bite4:'bite_energy_with_4',bite5:'bite_energy_with_5',bite4_cc:'bite_energy_with_4_clearcasting',bite5_cc:'bite_energy_with_5_clearcasting',bite_rip:'bite_min_rip_left',bite4_rip:'bite_min_rip_left_with_4',last_rip:'rip_min_fight_left',rip_min_left:'rip_min_fight_left',last_rake:'rake_min_fight_left',last_bite:'final_bite_fight_left',last_bite_cp:'final_bite_min_cp',bite_cp:'bite_min_cp',rip4_energy:'rip_with_4_below_energy',dump:'shred_energy_with_5',funded:'bite_ready',next_rip_funded:'builder_and_rip_fit'}
+const modern=t=>t.split('\n').map(l=>{const h=l.indexOf('#'),c=h<0?l:l.slice(0,h);return c.replace(/(?<![\w.])left(?![\w.])/g,'fight.left').replace(/\b(rip|rake)\.down >= 0/g,'$1.missing').replace(/ff\.remains <= 0/g,'ff.missing').replace(/mana\.max - mana /g,'mana.missing ').replace(/(?<![\w.])\w+(?![\w.])/g,w=>Object.hasOwn(OLD,w)?OLD[w]:w)+(h<0?'':l.slice(h))}).join('\n')
+/// The same for a whole rotation; one that is a preset up to its numbers also gets the preset's notes.
+const renew=t=>{t=modern(t);const k=INFO.rotations.find(r=>bare(r.text)==bare(t));if(!k)return t;const v=Object.fromEntries([...norm(t).matchAll(/^let (\w+)\s*=\s*([\d.]+)$/gm)].map(m=>[m[1],m[2]]));return k.text.replace(/^(let (\w+)\s*=\s*)([\d.]+)(?=\s*(#|$))/gm,(a,h,n,x)=>h+(v[n]??x))}
+/// What a rotation does, without its comments and spacing.
+const norm=s=>s.split('\n').map(l=>l.replace(/#.*/,'').replace(/(\S)\s+/g,'$1 ').trimEnd()).filter(Boolean).join('\n')
+const bare=t=>norm(t).replace(/^(let \w+\s*=\s*)[\d.]+/gm,'$1#')
+const rotKin=t=>{const k=INFO.rotations.find(r=>bare(r.text)==bare(t));return k&&norm(k.text)!=norm(t)?k:null}
+const rotName=t=>INFO.rotations.find(r=>norm(r.text)==norm(t))?.name||Object.entries(S.sets).find(([,x])=>norm(x)==norm(t))?.[0]||'Edited'
+function rotTab(){
+  const cur=rotName(S.setup.apl)
+  $('#tab').innerHTML=`<div class="row"><label>Rotation <select id="rs">${cur=='Edited'?`<option selected value="Edited">${rotKin(S.setup.apl)?rotKin(S.setup.apl).name+', numbers changed':'Edited'}</option>`:''}${INFO.rotations.map(r=>`<option value="${esc(r.name)}" ${r.name==cur?'selected':''}>${r.name}, ${r.source}</option>`).join('')}${Object.keys(S.sets).map(n=>`<option ${n==cur?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button id="cmp" class="go">Compare all rotations</button><button id="tune">Tune the numbers</button><button id="keep">Save as</button></div>
+  <div class="rot"><section><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. Energy costs, cooldowns and standing behind the boss are checked on their own.</p><ol id="plain"></ol></section>
+  <section><h2>The same as text, to edit</h2><p class="dim small">Every change is simulated as you type.</p><div class="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="apl" spellcheck="false" aria-label="Rotation"></textarea></div><p id="msg" class="small" style="min-height:1.5em"></p></section></div>
+  <h3>How to write one</h3><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Tune the numbers searches for better ones. Everything after <code>#</code> is a note.</p>
+  <table class="small" style="margin-bottom:14px">${[['energy, cp, mana','what you have now; cp is combo points'],['mana.missing','how much mana you are below full'],['fight.left, time','seconds until the boss dies, and since the pull'],['rip.missing, rake.missing, ff.missing','the bleed, or Faerie Fire, is not on the boss'],['rip.remains, rake.remains, ff.remains','seconds it still has on the boss'],['rip.down, rake.down','seconds since you noticed the bleed is gone'],['clearcasting, stealth','the next ability is free; you are in Prowl'],['shift.cd, innervate.cd, tea.cd, potion.cd, rune.cd, ff.cd','seconds until it is ready again, 0 when it is'],['buff.remains','seconds left on your longest trinket, proc or racial bonus']].map(([a,b])=>`<tr><td><code>${a}</code></td><td style="text-align:left">${b}</td></tr>`).join('')}</table>
+  <table class="small"><tr><td>Actions</td><td style="text-align:left">shred, claw, rake, rip, bite, shift, ff, ravage, innervate, tea, potion, rune, pool (wait: nothing below it is pressed)</td></tr><tr><td>Constants</td><td style="text-align:left">cost.shred, cost.claw, cost.rake, cost.rip, cost.bite, cost.shift, talent.blood_frenzy, talent.predatory_discipline, talent.shredding_attacks, talent.ferocity, talent.shifting_power, behind, bleed_immune, fight.length, mana.max</td></tr></table>`
+  const a=$('#apl');a.value=S.setup.apl;let t;const paint=()=>{$('#hl').innerHTML=colour(a.value)+'\n '};paint()
+  const say=async()=>{try{const c=await api('check',S.setup);if($('#plain')){C=c.consts;IDLE=c.idle;$('#plain').innerHTML=plainList(S.setup.apl)}}catch{}};say()
+  $('#plain').onpointerover=$('#plain').onfocusin=e=>{const n=e.target.closest('li')?.dataset.n;$$('#hl .ln').forEach(x=>x.classList.toggle('at',x.dataset.n===n))};$('#plain').onpointerleave=()=>$$('#hl .at').forEach(x=>x.classList.remove('at'))
+  a.oninput=()=>{paint();clearTimeout(t);t=setTimeout(async()=>{try{await api('check',{...S.setup,apl:a.value});$('#msg').textContent='';S.setup.apl=a.value;const s=$('#rs'),n=rotName(a.value);if(n=='Edited'&&s.options[0].value!='Edited')s.prepend(new Option('Edited'));s.value=n;changed(false);say()}catch(e){$('#msg').innerHTML=`<span class="err">${esc(e.message)}</span>`}},250)}
+  a.onkeydown=e=>{if(e.key=='Tab'&&!e.shiftKey){e.preventDefault();a.setRangeText('    ',a.selectionStart,a.selectionEnd,'end');paint()}}
+  $('#rs').onchange=e=>{const v=e.target.value,r=INFO.rotations.find(r=>r.name==v);S.setup.apl=r?r.text:S.sets[v];changed()}
+  $('#keep').onclick=()=>{$('#dlg').innerHTML=`<h2>Save rotation</h2><div class="row"><input id="rn" placeholder="Name" value="My rotation"><button class="go" id="rok">Save</button><button data-x>Cancel</button></div>`;$('#dlg').showModal();$('#rok').onclick=()=>{const n=$('#rn').value.trim();if(!n)return;S.sets[n]=S.setup.apl;save();$('#dlg').close();rotTab()}}
+  $('#cmp').onclick=()=>run({mode:'all',space:{apls:allRots()}},'rotations')
+  $('#tune').onclick=()=>run({mode:'best',pool:{fixed:[...LAB.keys()]},space:{free_numbers:true}},'rotations')
+}
+const colour=s=>{let head=-1;return s.split('\n').map((l,n)=>{if(l.trim()&&!/^\s/.test(l))head=n;const h=l.indexOf('#'),c=h<0?'':l.slice(h);let m=esc(h<0?l:l.slice(0,h));m=m.replace(/\b(\d+(?:\.\d+)?)\b/g,'<i class="m" style="font-style:normal">$1</i>').replace(/^(\s*)(let|shred|claw|rake|rip|bite|shift|ff|ravage|innervate|tea|potion|rune|pool)\b(?!\.)/,(_,a,b)=>`${a}<span class="${b=='let'?'k':'a'}">${b}</span>`).replace(/\b(if|and|or|not)\b/g,'<span class="k">$1</span>');return`<span class="ln" data-n="${head}">${m+(c?`<i class="c">${esc(c)}</i>`:'')}</span>`}).join('\n')}
+// ---- a rotation in plain words: the same grammar as the simulator's, with every constant filled in
+let C={},IDLE=[],LEAF={}
+const DO={shred:'Shred',claw:'Claw',rake:'Rake',rip:'Rip',bite:'Ferocious Bite',shift:'Shifting Power',ff:'Faerie Fire',ravage:'Ravage',innervate:'Innervate',tea:'Thistle Tea',potion:'Mana Potion',rune:'Demonic Rune',pool:'Wait and let energy build',wait:'Wait and let energy build'}
+const AKA={ferocious_bite:'bite',shifting_power:'shift',faerie_fire:'ff',thistle_tea:'tea',mana_potion:'potion'}
+const secs=v=>`${+v.toFixed(2)} s`, pts=v=>`${v} combo point${v==1?'':'s'}`
+/// feature: [at least, more than, at most, less than, exactly]
+const lost=n=>v=>v<=0?`${n} is not on the boss`:`${n} has been gone for ${secs(v)}`
+const cd=n=>[v=>`${n} is at least ${secs(v)} away`,v=>v<=0?`${n} is on cooldown`:`${n} is more than ${secs(v)} away`,v=>v<=0?`${n} is ready`:`${n} is ready within ${secs(v)}`,v=>`${n} is ready in less than ${secs(v)}`]
+const dot=n=>[v=>`${n} has at least ${secs(v)} left`,v=>v<=0?`${n} is on the boss`:`${n} has more than ${secs(v)} left`,v=>v<=0?`${n} is not on the boss`:`${n} has ${secs(v)} or less left`,v=>`${n} has less than ${secs(v)} left`]
+const amount=n=>[v=>`you have at least ${v} ${n}`,v=>`you have more than ${v} ${n}`,v=>`you have ${v} ${n} or less`,v=>`you have less than ${v} ${n}`,v=>`you have exactly ${v} ${n}`]
+const SAY={energy:amount('energy'),mana:amount('mana'),'mana.missing':[v=>`at least ${v} mana is missing`,v=>`more than ${v} mana is missing`,v=>`${v} mana or less is missing`,v=>`less than ${v} mana is missing`],
+  cp:[v=>v>=5?'you have 5 combo points':`you have at least ${pts(v)}`,v=>v>=4?'you have 5 combo points':`you have more than ${pts(v)}`,v=>`you have ${pts(v)} or less`,v=>`you have fewer than ${pts(v)}`,v=>`you have exactly ${pts(v)}`],
+  'fight.left':[v=>`the boss lives at least ${secs(v)} more`,v=>`the boss lives more than ${secs(v)} longer`,v=>`the boss dies within ${secs(v)}`,v=>`the boss dies in less than ${secs(v)}`],
+  time:[v=>`the fight has run for ${secs(v)}`,v=>`the fight has run for more than ${secs(v)}`,v=>`the fight is in its first ${secs(v)}`,v=>`the fight is in its first ${secs(v)}`],
+  'rip.remains':dot('Rip'),'rake.remains':dot('Rake'),'ff.remains':dot('Faerie Fire'),'buff.remains':dot('a trinket, proc or racial bonus'),'rip.down':[lost('Rip'),lost('Rip'),v=>'Rip is on the boss',v=>'Rip is on the boss'],'rake.down':[lost('Rake'),lost('Rake'),v=>'Rake is on the boss',v=>'Rake is on the boss'],
+  'shift.cd':cd('Shifting Power'),'innervate.cd':cd('Innervate'),'tea.cd':cd('Thistle Tea'),'potion.cd':cd('Mana Potion'),'rune.cd':cd('Demonic Rune'),'ff.cd':cd('Faerie Fire')}
+const YES={clearcasting:['Clearcasting is up','Clearcasting is not up'],stealth:['you are in Prowl','you are not in Prowl']}
+const SHORT={'rip.missing':'(rip.down>=0)','rake.missing':'(rake.down>=0)','ff.missing':'(ff.remains<=0)'}
+const FLIP={'>=':'<=','<=':'>=','>':'<','<':'>','=':'=','!=':'!='},NOT={'>=':'<','<=':'>','>':'<=','<':'>=','=':'!=','!=':'='}
+const toks=s=>{const o=[],re=/\s*(?:(\d+\.?\d*|\.\d+)s?|([A-Za-z_][\w.]*)|(>=|<=|==|!=|&&|\|\||[-+*/()<>=!]))/y;let m;s=s.trim();while(re.lastIndex<s.length){m=re.exec(s);if(!m)throw 0;if(m[1])o.push(+m[1]);else if(m[2])SHORT[m[2]]?o.push(...toks(SHORT[m[2]])):o.push(m[2]);else o.push({'==':'=','&&':'and','||':'or','!':'not'}[m[3]]||m[3])}return o}
+/// true, false, a text, or {and|or: [...]}
+function meaning(t,vars,neg=false,depth=0){
+  let i=0;if(depth>20)throw 0
+  const join=(k,a)=>{if(neg)k=k=='and'?'or':'and';const stop=k=='or';if(a.some(x=>x===stop))return stop;a=[...new Set(a.filter(x=>x!==!stop).flatMap(x=>x[k]||[x]))]
+    // of two limits on the same value only one matters: 42 and 62 energy are 62 energy
+    a=a.filter(x=>{const m=LEAF[x];return!m||!a.some(y=>{const q=LEAF[y];return y!=x&&q&&q[0]==m[0]&&q[1]==m[1]&&(q[2]-m[2])*m[1]*(k=='and'?1:-1)>0})});return a.length?a.length>1?{[k]:a}:a[0]:!stop}
+  const list=(k,f)=>()=>{const a=[f()];while(t[i]==k){i++;a.push(f())}return a.length>1?join(k,a):a[0]}
+  const isNum=b=>{try{const p=meaning(b,vars,false,depth+1.001);return p.num}catch{return false}}
+  const one=()=>{
+    if(t[i]=='not'){i++;neg=!neg;const r=one();neg=!neg;return r}
+    if(t[i]=='('){const at=i;try{i++;const r=or();if(t[i]==')'&&!/^([<>=!+*/-]|[<>!]=)$/.test(t[i+1])){i++;return r}}catch{}i=at}
+    if(vars[t[i]]&&!isNum(vars[t[i]])){const b=vars[t[i++]];if(neg){const x=meaning(b,vars,false,depth+1);if(x.or?.some(y=>typeof y!='string'))return{none:x.or}}return meaning(b,vars,neg,depth+1)}
+    let l=sum(),op=/^([<>=]|[<>!]=)$/.test(t[i])?t[i++]:null,r=op?sum():{a:0,b:0};
+    if(!op){if(YES[l.f])return YES[l.f][+neg];op='>'}
+    if(!l.f&&r.f)[l,r,op]=[r,l,FLIP[op]];if(r.f&&r.f!=l.f)throw 0
+    let v=r.b-l.b;const a=l.a-(r.f?r.a:0);if(neg)op=NOT[op]
+    if(!l.f||!a)return{'>':0>v,'<':0<v,'>=':0>=v,'<=':0<=v,'=':v==0,'!=':v!=0}[op]
+    v=+(v/a).toFixed(3);if(a<0)op=FLIP[op]
+    if(YES[l.f]){const on=op=='='&&v||(op=='>'||op=='!=')&&!v||op=='>=';return YES[l.f][on?0:1]}
+    if(op=='=')return(SAY[l.f][4]||(v=>`${l.f} is ${v}`))(v);if(op=='!=')return`${l.f} is not ${v}`
+    const s=SAY[l.f][['>=','>','<=','<'].indexOf(op)](v);LEAF[s]=[l.f,op[0]=='>'?1:-1,v];return s}
+  const and=list('and',one),or=list('or',and)
+  const chain=(ops,f)=>()=>{let l=f();while(ops.includes(t[i])){const o=t[i++],r=f();if(o=='+'||o=='-'){if(l.f&&r.f&&l.f!=r.f)throw 0;const s=o=='+'?1:-1;l={f:l.f||r.f,a:l.a+s*r.a,b:l.b+s*r.b}}else{if(r.f&&(l.f||o=='/'))throw 0;const k=r.f?l.b:r.b,x=r.f?r:l;l=o=='*'?{f:x.f,a:x.a*k,b:x.b*k}:{f:l.f,a:l.a/k,b:l.b/k}}}return l}
+  const atom=()=>{const x=t[i++];if(typeof x=='number')return{a:0,b:x};if(x=='-'){const l=atom();return{f:l.f,a:-l.a,b:-l.b}}if(x=='('){const l=sum();if(t[i++]!=')')throw 0;return l}
+    if(vars[x]){const p=meaning(vars[x],vars,false,depth+1.001);if(!p.num)throw 0;return p.num}if(x in C)return{a:0,b:C[x]};if(x=='left')return{f:'fight.left',a:1,b:0};if(SAY[x]||YES[x])return{f:x,a:1,b:0};throw 0}
+  const sum=chain(['+','-'],chain(['*','/'],atom))
+  // a named number is asked for with a fractional depth
+  if(depth%1){const n=sum();if(i!=t.length)return{};return{num:n}}
+  const r=or();if(i!=t.length)throw 0;return r
+}
+const flat=x=>typeof x=='string'
+const series=a=>a.length>1?a.slice(0,-1).join(', ')+' and '+a.at(-1):a[0]
+function words(x){
+  if(flat(x))return esc(x)
+  const list=a=>'<ul>'+a.map(y=>`<li>${words(y)}</li>`).join('')+'</ul>'
+  if(x.none)return'none of these is true yet:'+list(x.none)
+  if(x.and)return series([...x.and.filter(flat).map(esc),...x.and.filter(y=>!flat(y)).map(words)])
+  return x.or.every(flat)?'either '+x.or.map(esc).join(' or '):'one of these is true:'+list(x.or)
+}
+function plainList(src){
+  const vars={},L=[];let out=0;src.split('\n').forEach((l,n)=>{const c=l.replace(/#.*/,'');if(!c.trim())return;/^\s/.test(c)&&L.length?L.at(-1)[1]+=' '+c.trim():L.push([n,c.trim()])})
+  return L.map(([n,l])=>{
+    const d=/^let\s+(\S+?)\s*=(?!=)(.*)$/.exec(l);if(d){try{vars[d[1]]=toks(d[2])}catch{}return''}
+    const[a,...c]=l.split(' if '),act=DO[AKA[a.trim()]||a.trim()]||a;let m;try{m=c.length?meaning(toks(c.join(' if ')),vars):true}catch{return`<li data-n="${n}" tabindex="0"><b>${esc(act)}</b> when <code>${esc(c.join(' if '))}</code></li>`}
+    return m===false||IDLE.includes(AKA[a.trim()]||a.trim())?(out++,''):`<li data-n="${n}" tabindex="0"><b>${esc(act)}</b>${m===true?' whenever nothing above applies':' when '+words(m)}</li>`}).join('')+(out?`<p class="dim small" style="margin:8px 8px 0">${out==1?'One line':out+' lines'} of the text can never apply to this character and fight and ${out==1?'is':'are'} left out here.</p>`:'')
+}
+const allRots=()=>[...new Set([S.setup.apl,...INFO.rotations.map(r=>r.text),...Object.values(S.sets)])]
+
+// ------------------------------------------------------------ fight, buffs, consumables
+const BUFF={mark_of_the_wild:'Gift of the Wild',kings:'Blessing of Kings',might:'Blessing of Might',battle_shout:'Battle Shout',strength_totem:'Strength of Earth Totem',agility_totem:'Grace of Air Totem',windfury_totem:'Windfury Totem',leader_of_the_pack:'Leader of the Pack from another druid',furious_howl:'Furious Howl',arcane_intellect:'Arcane Brilliance',divine_spirit:'Prayer of Spirit',mana_spring:'Mana Spring Totem',blessing_of_wisdom:'Blessing of Wisdom'}
+/// These need a campfire, which raids do not allow: off unless switched on, and never suggested.
+/// The spells behind the buffs, in the rank that is simulated.
+const BSPELL={mark_of_the_wild:21850,kings:25898,might:25782,battle_shout:11551,strength_totem:10442,agility_totem:10627,windfury_totem:10614,leader_of_the_pack:17007,furious_howl:24597,arcane_intellect:23028,divine_spirit:27681,mana_spring:10497,blessing_of_wisdom:25894,sunder:11597,faerie_fire:9907,curse_of_recklessness:11717,gift_of_arthas:11371,judgement_of_wisdom:20355,sharpening_wheel:1307392,lodestone:1307254,enchanted_lute:1307234}
+const CAMP={sharpening_wheel:'Sharpening Wheel',lodestone:'Lodestone',enchanted_lute:'Enchanted Lute'}
+const BTIP={mark_of_the_wild:'+16 to all attributes',kings:'+10% to all attributes',might:'+112 attack power',battle_shout:'+115 attack power',strength_totem:'+42 Strength',agility_totem:'+77 Agility',windfury_totem:'20% chance on hit for an extra strike with 246 more attack power',leader_of_the_pack:'+3% crit',furious_howl:'+83 attack power, or Battle Shout',sharpening_wheel:'+34 Strength, or the Strength totem',lodestone:'+90 attack power, or Might',enchanted_lute:'+13 to all attributes, or Gift of the Wild',arcane_intellect:'+31 Intellect',divine_spirit:'+40 Spirit',mana_spring:'25 mana per 5 s',blessing_of_wisdom:'36 mana per 5 s',sunder:'2250 less armor, built up over the first seconds',faerie_fire:'505 less armor, and you save the casts',curse_of_recklessness:'505 less armor, the same as Faerie Fire: only one counts',gift_of_arthas:'+8 physical damage per hit',judgement_of_wisdom:'hits restore 59 mana half the time'}
+const DEB={sunder:'Sunder Armor, 5 stacks',faerie_fire:'Faerie Fire from someone else',curse_of_recklessness:'Curse of Recklessness',gift_of_arthas:'Gift of Arthas',judgement_of_wisdom:'Judgement of Wisdom'}
+const ONE=[['Food and drinks',x=>x.type==3&&!x.fx],['Flask',x=>x.type==2],['Weapon',x=>x.type==6],['Potion',x=>x.type==1]]
+const consWhat=x=>{const f=x.fx?.[0],a=f?.act?.[0],w=x.vs?.length?`${stats(x.vs[0][1])} for ${x.dur/60} min, only against ${x.vs.map(v=>MOB[v[0]]).join(' and ')}`:a?`${+(100*f.ch).toFixed(1)}% chance on hit for ${Math.round(a.min)} to ${Math.round(a.max)} fire damage`:stats({...x.st,sta:0})||x.d||(x.wd?`${x.wd} weapon damage`:'');return w&&w+(x.zone?', only in Hyjal and the Barrow Deeps':'')+(x.holiday?', holiday only':'')}
+const consAll=()=>[...DB.consumables,...EXTRA].filter(consWhat)
+/// Consumables that push this one out: two elixirs of the same kind cannot both be active.
+const sameKind=i=>{const g=DB.consumables.find(x=>x.id==i)?.g;return g?DB.consumables.filter(x=>x.g==g&&x.id!=i).map(x=>x.id):[]}
+/// A list in which nothing pushes anything else out: of two that exclude each other the one that adds more to the rest stays.
+function tidyCons(v){
+  const get=i=>DB.consumables.find(y=>y.id==i),pool=x=>x&&(x.type==4||x.type==11||x.el),w={str:2.4,agi:2.8,ap:1,critp:32,hitp:32,hastep:12,phys:9}
+  v=[...new Set(v)]
+  const clash=(i,j)=>{const x=get(i),y=get(j),g=x&&ONE.find(o=>o[1](x));return i!=j&&(sameKind(i).includes(j)||!!(g&&y&&g[1](y)))}
+  const adds=(i,rest)=>{const x=get(i),o=rest.map(get).filter(pool);return Object.entries(x.st).reduce((t,[k,n])=>t+(w[k]||.01)*Math.max(0,n-(pool(x)?Math.max(0,...o.map(y=>y.st[k]||0)):0)),9*(x.wd||0))}
+  for(let i=0;i<v.length;i++){const c=v.filter(j=>clash(v[i],j));if(!c.length)continue;const all=[v[i],...c],rest=v.filter(j=>!all.includes(j)),keep=all.sort((p,q)=>adds(q,rest)-adds(p,rest))[0];v=v.filter(j=>j==keep||!all.includes(j));i=-1}
+  return v
+}
+const STN={str:'Strength',agi:'Agility',int:'Intellect',spi:'Spirit',ap:'attack power',critp:'crit',hitp:'hit',hastep:'haste',phys:'weapon damage',mp5:'mana per 5 s'}
+/// Of elixirs, scrolls and Jujus the strongest counts for each stat: says what that takes away from this one.
+function overlap(i){
+  const pool=x=>x&&(x.type==4||x.type==11||x.el),x=DB.consumables.find(y=>y.id==i);if(!pool(x))return''
+  const o=S.setup.consumes.filter(y=>y!=i).map(y=>DB.consumables.find(z=>z.id==y)).filter(pool),b=S.setup.buffs;if(b.arcane_intellect)o.push({n:BUFF.arcane_intellect,st:{int:31}});if(b.divine_spirit)o.push({n:BUFF.divine_spirit,st:{spi:40}})
+  return Object.entries(x.st).filter(([k,v])=>v&&STN[k]).map(([k,v])=>{const t=o.filter(y=>y.st[k]).sort((p,q)=>q.st[k]-p.st[k])[0];return!t?'':t.st[k]>=v?`${STN[k]} already comes from ${t.n}`:`only ${+(v-t.st[k]).toFixed(1)} ${STN[k]} on top of ${t.n}`}).filter(Boolean).join(', ')
+}
+/// The one in use that this one would replace.
+const inPlaceOf=i=>{const x=DB.consumables.find(y=>y.id==i),g=x&&ONE.find(o=>o[1](x)),kin=sameKind(i),y=S.setup.consumes.filter(j=>j!=i).map(j=>DB.consumables.find(z=>z.id==j)).find(z=>z&&(kin.includes(z.id)||g&&g[1](z)));return y?y.n:''}
+let W={},wKey='',wBusy=null
+/// What every buff and consumable is worth on this character: used ones against going without, the others against the
+/// setup as it is (in a one-at-a-time group: in place of the one in use).
+async function worth(){
+  const key=JSON.stringify(S.setup);if(key==wKey)return wBusy;wKey=key;W={}
+  return wBusy=(async()=>{
+    for(let i=0;i<200&&simmed!=key;i++)await new Promise(r=>setTimeout(r,30));if(wKey!=key)return
+    const s=S.setup,k=[],v=[],add=(n,x)=>{k.push(n);v.push(x)}
+    for(const b of[...Object.keys(BUFF),...Object.keys(DEB),...Object.keys(CAMP)])add('b.'+b,{buffs:{...s.buffs,[b]:!s.buffs[b]}})
+    for(const x of consAll()){const g=ONE.find(o=>o[1](x)),on=s.consumes.includes(x.id),kin=on?[]:sameKind(x.id),rest=s.consumes.filter(i=>i!=x.id&&!kin.includes(i)&&(on||!g||!consAll().some(y=>y.id==i&&g[1](y))));add('c.'+x.id,{consumes:on?rest:[...rest,x.id]})}
+    add('allc',{consumes:[]});add('allb',{buffs:Object.fromEntries(Object.keys(s.buffs).map(b=>[b,false]))})
+    const r=await api('variants',{setup:s,variants:v});if(wKey!=key)return
+    k.forEach((n,i)=>{const on=n[0]=='a'||(n[0]=='b'?s.buffs[n.slice(2)]:s.consumes.includes(+n.slice(2)));W[n]={v:on?-r.rows[i][0]:r.rows[i][0],e:1.96*r.rows[i][1],on}})
+  })().catch(()=>{if(wKey==key)wKey=''})
+}
+const worthTip=(n,label)=>{const w=W[n];return w?`<div class="nm">${esc(label)}</div>${w.on?`Without it you lose ${w.v.toFixed(1)} DPS`:`Would ${w.v<-.05?'cost':'add'} ${Math.abs(w.v).toFixed(1)} DPS`} <span class="n">±${w.e.toFixed(1)}</span>`:''}
+/// Writes the values onto the tiles without redrawing them.
+function paintWorth(){
+  for(const t of $$('[data-w]')){const w=W[t.dataset.w],o=$('.v',t);if(!o)continue;o.textContent=w?Math.abs(w.v)<.05?'0':w.on?w.v.toFixed(1):sign(w.v):'';o.className='v '+(w&&!w.on&&w.v>.05?'good':w&&w.v<-.05?'bad':'');t.dataset.tip=w?worthTip(t.dataset.w,$('.l',t).textContent):''}
+  const x=$('#wsum');if(x)x.textContent=W.allc?`Your raid buffs and boss debuffs add ${W.allb.v.toFixed(0)} DPS together, your consumables ${W.allc.v.toFixed(0)}.`:'Working out the values.'
+}
+function fightTab(){
+  const s=S.setup,e=s.encounter,c=consAll(),on=id=>s.consumes.includes(id),one=ONE,what=consWhat,good=()=>true
+  const chk=(o,k,l)=>`<label><input type="checkbox" data-o="${o}" data-k2="${k}" ${s[o][k]?'checked':''}>${l}</label>`
+  const buff=(k,l)=>`<div role="button" tabindex="0" class="tile ${s.buffs[k]?'on':''}" data-b="${k}" data-w="b.${k}" aria-pressed="${!!s.buffs[k]}">${icon(TIP.icons.buff[k],'m')}<span><span class="l">${named('spell',BSPELL[k],l)}</span><small>${BTIP[k]||''}</small></span><i class="v"></i></div>`
+  const cons=(x,g)=>`<div role="button" tabindex="0" class="tile ${on(x.id)?'on':''}" data-cn="${x.id}" data-g="${g}" data-w="c.${x.id}" aria-pressed="${on(x.id)}">${icon(TIP.icons.cons[x.id],'m')}<span><span class="l">${named('item',x.id,x.n)}</span><small>${esc(what(x))}</small></span><i class="v"></i></div>`
+  $('#tab').innerHTML=`<h2>Fight</h2><div class="row"><label>Length <input type="number" data-n="duration" value="${e.duration}" min="5" max="900"> s</label><label>give or take <input type="number" data-n="variation" value="${e.variation}" min="0"> s</label><label>Boss armor <input type="number" data-n="armor" value="${e.armor}"></label><label>Boss type <select data-n="mob_type">${['Other','Beast','Demon','Dragonkin','Elemental','Giant','Humanoid','Mechanical','Undead'].map((n,i)=>`<option value="${i}" ${i==e.mob_type?'selected':''}>${n}</option>`).join('')}</select></label><label>Reaction time <input type="number" data-n="react_min_ms" value="${e.react_min_ms}" step="10"> to <input type="number" data-n="react_max_ms" value="${e.react_max_ms}" step="10"> ms</label></div>
+  <div class="cols">${chk('encounter','behind','You stand behind the boss')}${chk('encounter','bleed_active','Someone else keeps a bleed on the boss')}${chk('encounter','bleed_immune','The boss cannot bleed')}<label><input type="checkbox" data-s1="prowl" ${s.prowl?'checked':''}>Open from Prowl</label><label><input type="checkbox" data-s1="prepull_clearcasting" ${s.prepull_clearcasting?'checked':''}>Start with Clearcasting</label><label><input type="checkbox" data-s1="bite_book" ${s.bite_book?'checked':''}>Ferocious Bite rank from the book</label></div>
+  <h3>Raid buffs</h3><p class="small dim">The number on a tile is its DPS on this character: what you would lose without it, or, with a plus, what it would add. <span id="wsum"></span></p><div class="tiles">${Object.entries(BUFF).map(([k,l])=>buff(k,l)).join('')}</div><h3>On the boss</h3><div class="tiles">${Object.entries(DEB).map(([k,l])=>buff(k,l)).join('')}</div>
+  <details ${Object.keys(CAMP).some(k=>s.buffs[k])?'open':''}><summary>Campfire buffs, which do not work in raids</summary><div class="tiles">${Object.entries(CAMP).map(([k,l])=>buff(k,l)).join('')}</div></details>
+  <h3>Consumables</h3><div class="row"><button id="craid">Full raid set</button><button id="cnone">None</button></div>
+  ${one.map(([n,f])=>`<p class="dim small" style="margin:0 0 4px">${n}, one at a time</p><div class="tiles">${c.filter(f).filter(good).map(x=>cons(x,n)).join('')}</div>`).join('')}
+  <p class="dim small" style="margin:0 0 4px">Elixirs, scrolls and the rest. For each stat only the strongest elixir, scroll or Juju counts, and only one elixir with crit. Ground Scorpok Assay and R.O.I.D.S. stack with those, but not with each other.</p><div class="tiles">${c.filter(x=>!one.some(([,f])=>f(x))&&good(x)).map(x=>cons(x,'')).join('')}</div>`
+  const flip=(b,v)=>{b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}
+  $$('[data-o]').forEach(x=>x.onchange=()=>{s[x.dataset.o][x.dataset.k2]=x.checked;changed(false)})
+  $$('[data-b]').forEach(x=>x.onclick=()=>{const k=x.dataset.b;s.buffs[k]=!s.buffs[k];flip(x,s.buffs[k]);changed(false)})
+  $$('[data-n]').forEach(x=>x.onchange=()=>{e[x.dataset.n]=Math.max(0,+x.value);if(x.dataset.n=='duration')e.duration=Math.min(900,Math.max(5,+x.value));changed()})
+  $$('[data-s1]').forEach(x=>x.onchange=()=>{s[x.dataset.s1]=x.checked;changed(false)})
+  $$('[data-cn]').forEach(x=>x.onclick=()=>{const i=+x.dataset.cn,was=on(i),g=x.dataset.g;if(g){const ids=c.filter(one.find(o=>o[0]==g)[1]).map(y=>y.id);s.consumes=s.consumes.filter(y=>!ids.includes(y));$$(`[data-g="${g}"]`).forEach(y=>flip(y,false))}else{const kin=sameKind(i);s.consumes=s.consumes.filter(y=>y!=i&&(was||!kin.includes(y)));if(!was)kin.forEach(y=>{const t=$(`[data-cn="${y}"]`);if(t)flip(t,false)})}if(!was)s.consumes.push(i);flip(x,!was);changed(false)})
+  $('#craid').onclick=()=>{s.consumes=RAID.slice();changed()};$('#cnone').onclick=()=>{s.consumes=[];changed()}
+  paintWorth();showWorth()
+}
+const showWorth=()=>worth()?.then(()=>{if(U.tab=='Fight and buffs')paintWorth()})
+
+// ------------------------------------------------------------ find the best
+function bulkSpace(){
+  const B=S.bulk,g=S.setup.gear
+  const slots=LAB.map((_,k)=>{
+    const en=B.ench[k].length?[...new Set([g[k].ench,...B.ench[k]])]:[g[k].ench],ids=[...new Set([g[k].id,...B.slots[k]])]
+    if(ids.length<2&&en.length<2)return[]
+    const suf=id=>{const o=I[id]?sfx(I[id]).map(x=>x[0]):[];if(id==g[k].id&&!o.includes(g[k].sfx))o.push(g[k].sfx);return o.length?o:[0]}
+    const v=[];for(const id of ids){let any=false;for(const e of en){if(k==14&&!two(id)&&EN(e,14)?.two)continue;any=true;for(const x of suf(id))v.push({id,ench:id?e:0,sfx:x})}if(!any)for(const x of suf(id))v.push({id,ench:2564,sfx:x})}
+    return v})
+  return{slots,talents:B.talents.length?[...new Set([S.setup.talents,...B.talents])]:[],apls:(B.mode=='db'&&B.allrot)?allRots():B.rot.length?[...new Set([S.setup.apl,...allRots().filter(t=>B.rot.includes(rotName(t)))])]:[],free_talents:B.free,free_numbers:B.num}
+}
+function bulkReq(){
+  const B=S.bulk,sp=bulkSpace()
+  if(B.mode=='mine'){const enc=B.enc!==false,climb=B.freeMine||enc;return climb?{mode:'picked',pool:{fixed:[...LAB.keys()],enchants:enc,phase:B.phase},space:{...sp,free_numbers:false,free_talents:!!B.freeMine},fights:B.fights}:{mode:'all',space:{...sp,free_talents:false,free_numbers:false},fights:B.fights}}
+  return{mode:'best',pool:{max_ilvl:B.maxil,phase:B.phase,quality:B.quality||5,ban:B.ban,fixed:B.lock,enchants:B.enc!==false},space:{...sp,slots:LAB.map(()=>[])},fights:B.fights}
+}
+function bulkTab(){
+  const B=S.bulk,mine=B.mode=='mine',picked=LAB.map((_,k)=>k).filter(k=>B.slots[k].length||B.ench[k].length)
+  $('#tab').innerHTML=`<div class="modes" role="radiogroup" aria-label="What to search">${[['db','Search every item in the game','Finds the best gear, enchants, talents and rotation for you. Nothing to pick.'],['mine','Only compare items I pick','For choosing between items you have or could get.']].map(([v,t,d])=>`<label class="mode"><input type="radio" name="m" value="${v}" ${B.mode==v?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div>
+  <details id="what" ${J?'':'open'}><summary>What to try</summary>
+  ${mine?`<p>${picked.length?`Every combination of these items with what you wear${B.enc!==false?', each with the enchants that suit it best':''}.`:`You have not picked any items, so this only looks for better ${[B.enc!==false&&'enchants',B.freeMine&&'talents',B.rot.length&&'rotations'].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')||'enchants or talents, once you tick them below,'} for what you wear. To find the best items too, choose <b>Search every item in the game</b>.`}</p>
+    ${picked.map(k=>`<div class="pool"><span class="dim">${LAB[k]}</span><span>${B.slots[k].map(id=>`<span class="chip">${nameI({id})}<button class="bare" data-del="${k}.${id}" aria-label="Remove">×</button></span>`).join('')}${B.slots[k].length?`<span class="dim small">against</span> `:''}<span class="chip plain">${nameI(S.setup.gear[k],k)}</span>${B.ench[k].length?`<span class="chip plain">${B.ench[k].length} enchant${B.ench[k].length>1?'s':''} picked<button class="bare" data-noen="${k}" aria-label="Remove the picked enchants">×</button></span>`:''}</span></div>`).join('')}
+    <p class="small dim" style="margin:12px 0 4px">Add items for</p><div class="row slots">${LAB.map((l,k)=>`<button class="small" data-add="${k}">${l}</button>`).join('')}</div>
+    ${B.enc===false?`<p class="small dim" style="margin:10px 0 4px">Pick enchants for</p><div class="row slots">${LAB.map((l,k)=>goodEnch(k).length&&k!=15?`<button class="small" data-en="${k}">${l}</button>`:'').join('')}</div>`:''}
+    <div class="row" style="margin-top:12px"><button id="paste">Paste items</button>${picked.length?'<button id="clr">Clear the list</button>':''}</div>`
+  :`<p>Starts from your character and climbs: every item, enchant and talent that could help, then every combination of the ones that came close. Items and enchants that another one beats in every stat are skipped.</p>
+    <div class="row"><label>Item level up to <input type="number" id="mil" value="${B.maxil}"></label><label><select id="mph"><option value="1" ${B.phase==1?'selected':''}>Phase 1</option><option value="9" ${B.phase==9?'selected':''}>All phases</option></select></label><label>Quality up to <select id="mq">${['','','Uncommon','Rare','Epic','Legendary'].map((n,i)=>n?`<option value="${i}" ${(B.quality||5)==i?'selected':''}>${n}</option>`:'').join('')}</select></label></div>
+    <p class="small dim" style="margin-bottom:2px">Keep the item I wear in</p><div class="row">${LAB.map((l,k)=>`<label class="small"><input type="checkbox" data-lock="${k}" ${B.lock.includes(k)?'checked':''}>${l}</label>`).join('')}</div>
+    ${B.ban.length?`<p class="small">Never use: ${B.ban.map(id=>`<span class="chip">${nameI({id})}<button class="bare" data-unban="${id}" aria-label="Allow again">×</button></span>`).join('')}</p>`:''}`}
+  <h3>Enchants, talents and rotation</h3><div class="row"><label><input type="checkbox" id="fe" ${B.enc!==false?'checked':''}>Also find the best enchants</label>${mine&&B.enc!==false?`<select id="mph" aria-label="Enchants from"><option value="1" ${B.phase==1?'selected':''}>Phase 1</option><option value="9" ${B.phase==9?'selected':''}>All phases</option></select>`:''}<label><input type="checkbox" id="fr" ${(mine?B.freeMine:B.free)?'checked':''}>Also find the best talents</label>${mine?'':`<label><input type="checkbox" id="fn" ${B.num?'checked':''}>Also tune the numbers of the rotation</label>`}</div>
+  ${B.talents.length?`<p>Builds to try: ${B.talents.map((t,i)=>`<span class="chip">${esc(INFO.talents.find(x=>x.talents==t)?.name||t)}<button class="bare" data-dt="${i}" aria-label="Remove">×</button></span>`).join('')}</p>`:''}
+  ${mine?'':`<div class="row"><label><input type="checkbox" id="ar" ${B.allrot?'checked':''}>Also find the best rotation</label></div>`}<div class="row" ${!mine&&B.allrot?'hidden':''}><span class="dim">Rotations to try:</span>${[...INFO.rotations.map(r=>r.name),...Object.keys(S.sets)].map(n=>`<label class="small"><input type="checkbox" data-rot="${esc(n)}" ${B.rot.includes(n)||n==rotName(S.setup.apl)?'checked':''} ${n==rotName(S.setup.apl)?'disabled':''}>${esc(n)}</label>`).join('')}</div>
+  </details><div class="row"><button class="go" id="run">Find the best</button><span id="cnt" class="dim"></span></div><div id="res"></div>`
+  $$('[name=m]').forEach(x=>x.onchange=()=>{B.mode=x.value;save();bulkTab()})
+  const on=(q,ev,f)=>$$(q).forEach(x=>x[ev]=()=>{f(x);save();bulkTab();$('#what').open=true})
+  on('[data-del]','onclick',x=>{const[k,id]=x.dataset.del.split('.').map(Number);B.slots[k]=B.slots[k].filter(y=>y!=id)})
+  on('[data-noen]','onclick',x=>B.ench[+x.dataset.noen]=[]);on('[data-dt]','onclick',x=>B.talents.splice(+x.dataset.dt,1));on('[data-unban]','onclick',x=>B.ban=B.ban.filter(y=>y!=x.dataset.unban))
+  on('[data-rot]','onchange',x=>{const n=x.dataset.rot;B.rot=B.rot.filter(y=>y!=n);if(x.checked)B.rot.push(n)})
+  on('[data-lock]','onchange',x=>{const k=+x.dataset.lock;B.lock=B.lock.filter(y=>y!=k);if(x.checked)B.lock.push(k)})
+  on('#mil','onchange',x=>B.maxil=+x.value);on('#mph','onchange',x=>B.phase=+x.value);on('#mq','onchange',x=>B.quality=+x.value)
+  on('#fe','onchange',x=>B.enc=x.checked);on('#fr','onchange',x=>mine?B.freeMine=x.checked:B.free=x.checked);on('#fn','onchange',x=>B.num=x.checked);on('#ar','onchange',x=>B.allrot=x.checked);on('#clr','onclick',()=>{B.slots=LAB.map(()=>[]);B.ench=LAB.map(()=>[]);B.talents=[]})
+  $$('[data-add]').forEach(x=>x.onclick=()=>{U.slot=+x.dataset.add;U.tab='Gear';U.add=true;F.q='';D={};draw();deltas()})
+  $$('[data-en]').forEach(x=>x.onclick=()=>enchBox(+x.dataset.en))
+  if($('#paste'))$('#paste').onclick=pasteBox
+  $('#run').onclick=()=>run(bulkReq(),'bulk')
+  count();results()
+}
+async function count(){try{const r=await api('count',{setup:S.setup,...bulkReq()});if(!$('#cnt'))return;const n=r.combinations;$('#run').disabled=S.bulk.mode=='mine'&&!S.bulk.freeMine&&n<2;const enc=S.bulk.enc!==false
+  $('#cnt').textContent=S.bulk.mode=='db'?`${r.slots.reduce((a,b)=>a+b,0).toLocaleString('en-US')} item and enchant choices, ${n.toExponential(0).replace('e+',' × 10^')} combinations`:n<2?'Pick some items first, or search every item in the game.':`${n>1e7?n.toExponential(0).replace('e+',' × 10^'):n.toLocaleString('en-US')} combinations${enc?' of items and enchants':''}${S.bulk.freeMine?', plus talents':!enc&&n>2e7?'. That will take a while: tick "Also find the best enchants" to search them step by step instead':''}`}catch(e){if($('#cnt'))$('#cnt').textContent=e.message}}
+function enchBox(k){const B=S.bulk;$('#dlg').innerHTML=`<h2>Enchants to try: ${LAB[k].toLowerCase()}</h2><div class="cols">${goodEnch(k).map(e=>`<label><input type="checkbox" value="${e.id}" ${B.ench[k].includes(e.id)?'checked':''}>${esc(e.n)}<small class="dim"> ${stats(e.st)}</small></label>`).join('')}</div><button class="go" id="eok">Done</button>`;$('#dlg').showModal();$('#eok').onclick=()=>{B.ench[k]=$$('#dlg input:checked').map(x=>+x.value);save();$('#dlg').close();bulkTab()}}
+function pasteBox(){$('#dlg').innerHTML=`<h2>Paste items</h2><p>Any text with item ids or item names, one per line: a bag export, a wowsims export, wowhead links.</p><textarea rows="10" id="pt" aria-label="Items"></textarea><div class="row" style="margin-top:10px"><button class="go" id="pok">Add items</button><button data-x>Cancel</button></div>`;$('#dlg').showModal()
+  $('#pok').onclick=()=>{const t=$('#pt').value,ids=new Set((t.match(/\d{3,6}/g)||[]).map(Number).filter(i=>I[i]));const by=new Map(DB.items.map(i=>[i.n.toLowerCase(),i.id]));t.split(/\n|,/).forEach(l=>{const i=by.get(l.trim().replace(/^\[|\]$/g,'').toLowerCase());if(i)ids.add(i)})
+    let n=0;for(const id of ids){const k=LAB.findIndex((_,k)=>fits(I[id],k));if(k<0)continue;for(const j of k==10||k==12?[k,k+1]:[k])if(!S.bulk.slots[j].includes(id)){S.bulk.slots[j].push(id);n++}}save();$('#dlg').close();bulkTab();$('#what').open=true;if(!n)alertBox('No item of the database was in that text.')}}
+
+let J=null,poll
+async function run(q,kind){
+  U.tab='Find the best';J={kind,base:clone(S.setup),v:null};draw()
+  try{const r=await api('bulk',{setup:S.setup,...q});J.id=r.id;clearTimeout(poll);tick()}catch(e){J=null;$('#res').innerHTML=`<p class="err">${esc(e.message)}</p>`}
+}
+async function tick(){if(!J)return;const id=J.id;try{const v=await api('bulk/'+id);if(!J||J.id!=id)return;J.v=v;if(U.tab=='Find the best')results();if(!v.done)poll=setTimeout(tick,180)}catch{poll=setTimeout(tick,800)}}
+const why={talents:'Talents',rotations:'Rotations',bulk:'Combinations'}
+function results(){
+  const el=$('#res');if(!el||!J)return;const v=J.v;if(!v){el.innerHTML='<p>Starting.</p>';return}
+  if(v.error){el.innerHTML=`<p class="err">${esc(v.error)}</p>`;return}
+  const B=J.base
+  // rings and trinkets have no order: line them up with what they are compared to
+  const line=(n,o)=>{const g=n.gear.slice(),m=(a,b)=>(a.id==b.id)*2+(a.ench==b.ench);for(const k of[10,12])if(m(g[k+1],o[k])+m(g[k],o[k+1])>m(g[k],o[k])+m(g[k+1],o[k+1]))[g[k],g[k+1]]=[g[k+1],g[k]];return g}
+  const bk=(n,to=B)=>line(n,to.gear).map((g,k)=>{const o=to.gear[k];if(g.id==o.id&&g.ench==o.ench&&g.sfx==o.sfx)return'';return`<span class="chip ${g.id==o.id?'plain':''}">${g.id==o.id?`<span class="dim small">${LAB[k]}</span>`:''} ${g.id==o.id?esc(g.sfx!=o.sfx?SF(g)?.[1]||'no suffix':ename(g.ench,k)):(g.id?nameI(g,k):`<span class="dim">${LAB[k]} empty</span>`)+(g.ench!=o.ench&&EN(g.ench,k)?` <small class="dim">${esc(ename(g.ench,k))}</small>`:'')}${g.id!=o.id&&g.id?`<button class="bare" data-ban="${g.id}" data-tip="Never use this item in a search" aria-label="Never use this item in a search">×</button>`:''}</span>`}).join('')
+  const top=v.rows[0]&&{...v.rows[0],gear:line(v.rows[0],B.gear)}
+  // the 3D view lives in a box of its own, which redrawing the list leaves alone
+  let box=$('#swarm');if(!box){el.insertAdjacentHTML('beforebegin','<div id="swarm"></div>');box=$('#swarm')}const think=S.think!==false;if(think)watchSearch(box)
+  el.innerHTML=`<h2 style="margin-top:14px">${why[J.kind]}</h2><p>${v.done?`Done: ${big(v.built)} characters and ${big(v.fights)} fights in ${v.seconds.toFixed(1)} s.`:`${esc(v.phase[0].toUpperCase()+v.phase.slice(1))}: ${big(v.total)} candidates${v.alive?`, ${big(v.alive)} still in`:''}. ${big(v.fights)} fights so far.`} ${v.done?'':'<button id="stop">Stop</button>'} <button id="think" aria-pressed="${think}">${think?'Hide the view':'Watch it think'}</button></p>${v.done?'':`<div class="prog"><i style="width:${(100*v.progress).toFixed(0)}%"></i></div>`}
+  ${v.rows.length?`<table class="rank"><tr><th></th><th>DPS</th><th>Against yours</th><th>Behind the best</th><th class="l">What changes</th><th></th></tr>${v.rows.slice(0,50).map((r,i)=>{const same=!bk(r)&&r.talents==B.talents&&r.apl==B.apl,rn=rotName(r.apl);return`<tr class="${same?'cur':''}"><td>${i+1}</td><td>${r.dps.toFixed(1)}</td><td class="${r.vs_base>.05?'good':r.vs_base<-.05?'bad':''}">${same?'':sign(r.vs_base)+` <small class="dim">±${(1.96*r.vs_base_se).toFixed(1)}</small>`}</td><td>${i?(-r.vs_top).toFixed(1)+` <small class="dim">±${(1.96*r.vs_top_se).toFixed(1)}</small>`:''}</td><td class="l">${same?'what you have now':i&&J.kind=='bulk'?`<span class="dim small">like 1, but</span> ${bk(r,top)}`:bk(r)}${r.talents!=(i&&J.kind=='bulk'?top:B).talents&&!same?`<span class="chip plain" title="${esc(r.talents)}">${esc(INFO.talents.find(x=>x.talents==r.talents)?.name||talDiff((i&&J.kind=='bulk'?top:B).talents,r.talents))}</span>`:''}${r.apl!=(i&&J.kind=='bulk'?top:B).apl&&!same?`<span class="chip plain">${rn=='Edited'?(rotKin(r.apl)?esc(rotKin(r.apl).name)+': '+esc(numDiff(rotKin(r.apl).text,r.apl)):esc(numDiff((i&&J.kind=='bulk'?top:B).apl,r.apl))):esc(rn)}</span>`:''}</td><td style="white-space:nowrap">${same?'':`<button data-use="${i}">Use</button> <button data-race="${i}" data-tip="Race this one against your cat">Race</button>`}</td></tr>`}).join('')}</table>`:''}`
+  if($('#stop'))$('#stop').onclick=()=>api('stop/'+J.id,{})
+  $('#think').onclick=()=>{S.think=!think;save();if(!S.think)stopSwarm(true);results()}
+}
+function talDiff(a,b){const p=parseT(a),q=parseT(b),o=[];T.forEach((t,i)=>t.t.forEach((x,j)=>{const d=q[i][j]-p[i][j];if(d)o.push([d,`${x.n} ${d>0?'+':'−'}${Math.abs(d)}`])}));return o.sort((x,y)=>y[0]-x[0]).map(x=>x[1]).join(', ')}
+function numDiff(a,b){const p=s=>Object.fromEntries([...s.matchAll(/^let (\w+)\s*=\s*([\d.]+)\s*(?:#.*)?$/gm)].map(m=>[m[1],m[2]])),x=p(a),y=p(b),d=Object.keys(y).filter(k=>x[k]!=y[k]);return d.length?d.map(k=>`${k} ${y[k]}`).join(', '):'edited rotation'}
+$('#tab').addEventListener('click',e=>{
+  const u=e.target.closest('[data-use]');if(u){const r=J.v.rows[+u.dataset.use];S.setup.gear=clone(r.gear);D={};S.setup.talents=r.talents;S.setup.apl=r.apl;changed(false);u.textContent='In use';side()}
+  const g=e.target.closest('[data-race]');if(g){const r=J.v.rows[+g.dataset.race];return raceWith(`Search result ${+g.dataset.race+1}`,{...clone(S.setup),gear:clone(r.gear),talents:r.talents,apl:r.apl})}
+  const b=e.target.closest('[data-ban]');if(b){const i=+b.dataset.ban;if(!S.bulk.ban.includes(i))S.bulk.ban.push(i);save();if(S.bulk.mode=='mine')S.bulk.slots=S.bulk.slots.map(s=>s.filter(x=>x!=i));bulkTab()}
+})
+
+// ------------------------------------------------------------ watching a search
+let SW=null
+const SPOKES=[...LAB,'Talents','Rotation']
+const scene=()=>import('/scene.js')
+function stopSwarm(clear){if(!SW)return;cancelAnimationFrame(SW.raf);clearTimeout(SW.poll);SW.view?.dispose();SW=null;if(clear)$('#swarm')?.replaceChildren()}
+/// Shows what the running search tries. The server records it only while this asks for it.
+async function watchSearch(box){
+  if(SW&&SW.box==box&&SW.id==J.id)return;if(!J.id)return;stopSwarm();const w=SW={box,id:J.id,seen:0,list:[]}
+  box.innerHTML='<div class="think"><div class="view"><canvas></canvas><div class="tags"></div></div><div class="found"><h3>New leaders</h3><ol></ol></div></div><p class="dim small">Each dot is a character that was tried, higher is more DPS. The best one so far stands in the middle; a dot’s direction shows which slot differs from it. Drag to turn, scroll to zoom.</p>'
+  try{const{Swarm}=await scene();if(SW!=w)return;w.view=new Swarm($('canvas',box),$('.tags',box),SPOKES)}catch(e){box.innerHTML='<p class="err">This view needs WebGL, which this browser does not offer here.</p>';if(SW==w)SW=null;return}
+  let was=performance.now();const loop=n=>{if(SW!=w)return;if(!box.isConnected){stopSwarm();return}w.raf=requestAnimationFrame(loop);w.view.frame(Math.min(.1,(n-was)/1000));was=n};w.raf=requestAnimationFrame(loop)
+  const base=J.base,ask=async()=>{
+    if(SW!=w)return;try{const v=await api(`swarm/${w.id}/${w.seen}`);if(SW!=w)return
+      for(const p of v.path){const b=w.list.at(-1)?.row||{gear:base.gear,talents:base.talents,apl:base.apl,vs_base:0};w.seen++;w.list.push(p);const what=changes(b,p.row);w.view.lead(p.keys,p.row.vs_base,`${p.row.dps.toFixed(1)} DPS`)
+        if(what.length&&w.list.length>1)$('ol',box).insertAdjacentHTML('afterbegin',`<li><b>${sign(p.row.vs_base-b.vs_base)}</b> <span class="dim small">after ${p.t.toFixed(1)} s</span><br><span class="small">${what.slice(0,4).join(', ')}${what.length>4?` and ${what.length-4} more`:''}</span></li>`)}
+      w.view.add(v.dots);if(v.done&&!v.dots.length&&!v.path.length)return}catch{}
+    w.poll=setTimeout(ask,120)};ask()
+}
+/// What differs between two characters, in words.
+function changes(a,b){
+  const o=[],ids=g=>g.map(x=>x.id),A=ids(a.gear);b.gear.forEach((g,k)=>{const h=a.gear[k];if(g.id==h.id&&g.ench==h.ench&&g.sfx==h.sfx)return;if(k>=10&&k<=13&&A.includes(g.id))return;o.push(g.id==h.id?`${LAB[k]}: ${esc(g.sfx!=h.sfx?SF(g)?.[1]||'no suffix':ename(g.ench,k))}`:g.id?nameI(g,k):`${LAB[k]} empty`)})
+  if(a.talents!=b.talents)o.push(`talents ${esc(talDiff(a.talents,b.talents).split(', ').slice(0,3).join(', '))}`);if(a.apl!=b.apl)o.push(rotName(b.apl)=='Edited'?`rotation ${esc(numDiff(a.apl,b.apl))}`:`rotation ${esc(rotName(b.apl))}`);return o
+}
+
+// ------------------------------------------------------------ head to head
+let RC=null
+const G2={rival:null,pick:'',skip:0,speed:2,detail:1,...(()=>{try{return JSON.parse(localStorage.getItem('feralsim-race')||'{}')}catch{return{}}})()}
+const keepRace=()=>{try{localStorage.setItem('feralsim-race',JSON.stringify({rival:G2.rival,pick:G2.pick,speed:G2.speed,detail:G2.detail}))}catch{}}
+let CUSTOM=null
+function raceWith(name,setup){CUSTOM={name,setup};G2.rival='custom';G2.skip=0;U.tab='Head to head';draw();scrollTo(0,0)}
+/// Everyone your cat can race, as [group, key, name, setup].
+function rivals(){
+  const s=S.setup,o=[],own=norm(s.apl);if(CUSTOM)o.push(['Chosen','custom',CUSTOM.name,CUSTOM.setup])
+  if(PREV)o.push(['Your cat','prev','Your cat before the last change',PREV]);if(J?.v?.rows?.length)o.push(['Your cat','top','Best of the last search',{...s,gear:J.v.rows[0].gear,talents:J.v.rows[0].talents,apl:J.v.rows[0].apl}])
+  for(const[n,x]of Object.entries(S.rivals||{}))o.push(['Saved cats','s:'+n,n,x])
+  for(const r of INFO.rotations)if(norm(r.text)!=own)o.push(['Your cat with another rotation','r:'+r.name,r.name,{...s,apl:r.text}])
+  for(const t of INFO.talents)if(t.talents!=s.talents)o.push(['Your cat with other talents','t:'+t.name,t.name,{...s,talents:t.talents}])
+  o.push(['Others','default','The default cat',{...clone(INFO.setup),consumes:s.consumes,buffs:s.buffs,encounter:s.encounter}]);return o
+}
+const HITS=/^(Auto attack|Extra attacks|Shred|Claw|Ravage|Rake \(hit\)|Ferocious Bite|Windfury strike) (?:(crit|glance) )?(\d+)/
+/// The log of one cat as events, with energy, combo points, bleeds and damage over time.
+function follow(x){
+  const E=[],en=[[-9,100]],cp=[[-9,0]],bl=[[],[]],ab={};let tot=0,open=[null,null]
+  const pt=(m,t)=>{const e=/energy (\d+)/.exec(m);if(e){const l=en.at(-1),r=Math.min(100,l[1]+10*(t-l[0]));en.push([t,r],[t,+e[1]])}}
+  for(const[t,m]of x.lines){let e={t,k:'',dmg:0},q
+    if(q=HITS.exec(m))e={t,k:q[1].replace(' strike','').replace(' (hit)',''),crit:q[2]=='crit',dmg:+q[3]}
+    else if(q=/^(Auto attack|Extra attacks|Shred|Claw|Ravage|Rake|Ferocious Bite|Rip)(?: \(hit\))? (avoided|missed|dodged)/.exec(m))e={t,k:q[1],miss:q[2]=='avoided'?'miss':q[2].replace('ed','').replace('dodg','dodge'),dmg:0}
+    else if(q=/^(Rip|Rake \(bleed\)) tick (crit )?(\d+)/.exec(m))e={t,k:q[1].slice(0,4).trim()+' tick',crit:!!q[2],dmg:+q[3]}
+    else if(q=/^Rip applied  \[(\d)/.exec(m))e={t,k:'Rip',cp:+q[1],dmg:0}
+    else if(/^Shifting Power/.test(m))e.k='Shifting Power';else if(/Clearcasting/.test(m))e.k='Clearcasting';else if(/^Innervate/.test(m)){e.k='Innervate'}else if(/^Faerie Fire/.test(m))e.k='Faerie Fire'
+    else if(q=/^(.*) gained$/.exec(m)){e.k='gain';e.n=q[1]}else if(/ faded$|^Used /.test(m))continue
+    else if(/^(Thistle Tea|Mana potion|Rune)$/.test(m)){e.k='drink';e.n=m;if(m=='Thistle Tea'){const l=en.at(-1);en.push([t,Math.min(100,l[1]+10*(t-l[0]))],[t,100])}}
+    else if(q=/^(.*?)( tick)? (\d+)$/.exec(m)){e.k='proc';e.n=q[1];e.dmg=+q[3]}
+    pt(m,t);const c=/, cp (\d)/.exec(m);if(c)cp.push([t,+c[1]]);if((e.k=='Rip'||e.k=='Ferocious Bite')&&!e.miss)cp.push([t,0])
+    for(const[i,k]of[[0,'Rip'],[1,'Rake']]){if(e.k==k&&!e.miss){open[i]=[t,t];bl[i].push(open[i])}else if(e.k==k+' tick'&&open[i])open[i][1]=t}
+    tot+=e.dmg;e.sum=tot;const g=e.k=='Rip'||e.k=='Rip tick'?'Rip':e.k=='Rake tick'?'Rake (bleed)':e.k=='Rake'?'Rake (hit)':e.k=='proc'?e.n:e.k;if(e.dmg)ab[g]=(ab[g]||0)+e.dmg;e.g=g;E.push(e)}
+  return{E,en,cp,bl,ab,tot,mean:x.mean,dps:x.dps}
+}
+/// Last entry of a list of [time, ...] at or before t.
+const upto=(a,t,k=x=>x[0])=>{let l=0,h=a.length;while(l<h){const m=l+h>>1;k(a[m])<=t?l=m+1:h=m}return l}
+const energyAt=(c,t)=>{const i=upto(c.en,t)-1,l=c.en[Math.max(0,i)];return t<0?100:Math.min(100,l[1]+10*Math.max(0,t-Math.max(0,l[0])))}
+const sumAt=(c,t)=>{const i=upto(c.E,t,x=>x.t);return i?c.E[i-1].sum:0}
+function moments(a,b,end){
+  // the stretches of five seconds in which one cat won the most, with what made the difference
+  const W=5,all=[];for(let t=0;t<end-1;t+=.5){const z=Math.min(end,t+W);all.push([t,(sumAt(a,z)-sumAt(a,t))-(sumAt(b,z)-sumAt(b,t))])}
+  const o=[];for(const s of[1,-1]){const v=all.filter(x=>x[1]*s>0).sort((x,y)=>(y[1]-x[1])*s),k=[];for(const x of v){if(k.length>=3)break;if(k.every(y=>Math.abs(y[0]-x[0])>=W))k.push(x)}o.push(...k)}
+  const max=Math.max(...o.map(x=>Math.abs(x[1])),1);return o.filter(x=>Math.abs(x[1])>.35*max).sort((x,y)=>x[0]-y[0]).map(([t,d])=>{const w=d>0?a:b,l=d>0?b:a,part=c=>{const m={};for(const e of c.E)if(e.t>t&&e.t<=t+W&&e.dmg){m[e.g]=(m[e.g]||0)+e.dmg}return m},p=part(w),q=part(l),g=Object.keys(p).map(k=>[k,p[k]-(q[k]||0)]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).slice(0,2),cr=w.E.filter(e=>e.t>t&&e.t<=t+W&&e.crit&&e.dmg>400).length
+    return{t,d,why:g.map(([k,v])=>`${k} +${Math.round(v).toLocaleString('en-US')}`).join(', '),cr}})
+}
+function leaveRace(){if(!RC)return;cancelAnimationFrame(RC.raf);RC.stage?.dispose();RC=null}
+function raceTab(){
+  const L=rivals();if(!L.some(x=>x[1]==G2.rival))G2.rival=(L.find(x=>x[1]=='prev')||L.find(x=>x[1]=='top')||L.find(x=>x[1][0]=='r')).at(1)
+  const gs=[...new Set(L.map(x=>x[0]))],card=(i,n)=>`<div class="hud h${i}"><div class="who"><b>${n}</b><span class="d">0</span></div><div class="nrg"><i></i><em></em></div><div class="cps">${'<i></i>'.repeat(5)}</div><div class="bleeds"><span>Rip<i></i></span><span>Rake<i></i></span></div><div class="casts"></div></div>`
+  $('#tab').innerHTML=`<div class="row racebar"><label>Your cat against <select id="rv">${gs.map(g=>`<optgroup label="${g}">${L.filter(x=>x[0]==g).map(x=>`<option value="${esc(x[1])}" ${x[1]==G2.rival?'selected':''}>${esc(x[2])}</option>`).join('')}</optgroup>`).join('')}</select></label>
+   <label>Fight <select id="rp">${[['','a typical one'],['lucky','your luckiest'],['unlucky','your unluckiest'],['close','the closest'],['upset','the weaker cat wins']].map(([v,n])=>`<option value="${v}" ${v==G2.pick?'selected':''}>${n}</option>`).join('')}</select></label><button id="ragain">Another like it</button><button id="rsave">Save my cat as a rival</button><span id="rword" class="lead"></span></div>
+  <div class="race" id="race"><canvas></canvas><div class="nums"></div>${card(0,'You')}${card(1,'Rival')}<p class="gap"></p><div class="endcard" hidden></div>
+   <div class="ctl"><button id="play" aria-label="Play or pause"></button><canvas id="lead" height="58" role="img" aria-label="Lead over the fight; click to jump"></canvas><span id="clock"></span><label>Speed <select id="spd">${[.5,1,2,4,8].map(v=>`<option value="${v}" ${v==G2.speed?'selected':''}>${v}×</option>`).join('')}</select></label><button id="camb">Whole fight</button><label>Detail <select id="det">${[['0','low'],['1','normal'],['2','high']].map(([v,n])=>`<option value="${v}" ${v==G2.detail?'selected':''}>${n}</option>`).join('')}</select></label><button id="full">Full screen</button></div></div>
+  <p class="dim small key2">Height is damage against the average pace of both cats: a hit is a step up, waiting is a slope down, and the gap between the trails is the lead. <i class="k1"></i>brighter with more energy, white when it is full and wasted. <i class="k2"></i>Rip <i class="k3"></i>Rake, a gap is lost uptime. <i class="k4"></i>Shifting Power. Bursts are crits. Drag to turn, scroll to zoom, double-click to let go.</p>
+  <div id="rmore"></div>`
+  $('#rv').onchange=e=>{G2.rival=e.target.value;G2.skip=0;keepRace();raceTab2()};$('#rp').onchange=e=>{G2.pick=e.target.value;G2.skip=0;keepRace();raceTab2()};$('#ragain').onclick=()=>{G2.skip++;raceTab2()}
+  $('#rsave').onclick=()=>{$('#dlg').innerHTML=`<h2>Save my cat as a rival</h2><div class="row"><input id="rn" placeholder="Name" value="My cat"><button class="go" id="rok">Save</button><button data-x>Cancel</button></div>`;$('#dlg').showModal();$('#rok').onclick=()=>{const n=$('#rn').value.trim();if(!n)return;(S.rivals??={})[n]=clone(S.setup);save();$('#dlg').close();leaveRace();raceTab()}}
+  $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('#race').requestFullscreen?.()
+  raceTab2()
+}
+/// Runs the two cats and starts the show.
+async function raceTab2(){
+  leaveRace();const rv=rivals().find(x=>x[1]==G2.rival),w=RC={t:-1.6,playing:!matchMedia('(prefers-reduced-motion:reduce)').matches,at:[0,0]},say=$('#rword');say.textContent='Running 4,000 fights';$('#rmore').innerHTML=''
+  let v;try{v=await api('duel',{a:S.setup,b:rv[3],pick:G2.pick,skip:G2.skip})}catch(e){if(RC==w)say.innerHTML=`<span class="err">${esc(e.message)}.</span>`;return}
+  if(RC!=w)return;const a=follow(v.a),b=follow(v.b),end=w.end=a.tot/a.dps,c=w.c=[a,b],win=a.tot>=b.tot?0:1;w.v=v;w.m=moments(a,b,end)
+  say.innerHTML=`You win <b>${(100*v.wins).toFixed(0)}%</b> of ${v.of.toLocaleString('en-US')} fights with the same luck. On average ${Math.abs(v.a.mean-v.b.mean)<.05?'they are level':`${v.a.mean>v.b.mean?'you do':'your rival does'} ${Math.abs(v.a.mean-v.b.mean).toFixed(1)} DPS more`}.`
+  $$('.hud .who b').forEach((x,i)=>x.textContent=i?rv[2]:'You');$$('.hud .d')[1].title=rv[2]
+  const box=$('#race'),cv=$('canvas',box),H=$$('.hud'),dom=H.map(h=>({d:$('.d',h),n:$('.nrg i',h),t:$('.nrg em',h),c:$$('.cps i',h),b:$$('.bleeds i',h),bs:$$('.bleeds span',h),k:$('.casts',h)}))
+  const camera=()=>{$('.endcard').hidden=!(w.over&&w.stage?.mode=='whole');$('#camb').textContent=w.stage&&w.stage.mode!='fly'?'Fly along':'Whole fight'}
+  try{const{Trails}=await scene();if(RC!=w)return;w.stage=new Trails(cv,$('.nums',box),{cats:c,end,moments:w.m,names:['You',rv[2]],quality:+G2.detail});w.stage.onmode=camera}catch(e){console.error(e);box.classList.add('flat');say.insertAdjacentHTML('beforeend',' <span class="err">The 3D view needs WebGL, which this browser does not offer here.</span>')}
+  if(RC!=w)return
+  const cast=(i,e)=>{const n=e.k=='Rake'?'Rake (hit)':e.k;if(!TIP.icons.ability[n]||e.k=='Auto attack'||e.k=='Windfury')return;dom[i].k.insertAdjacentHTML('beforeend',icon(TIP.icons.ability[n],e.crit?'crit':e.miss?'miss':''));while(dom[i].k.children.length>7)dom[i].k.firstChild.remove()}
+  const seek=t=>{w.t=t;w.at=c.map(x=>upto(x.E,t,e=>e.t));if(w.stage&&t<end&&w.stage.mode!='fly'){w.stage.view('fly');camera()}dom.forEach((d,i)=>{d.k.innerHTML='';for(const e of c[i].E.slice(Math.max(0,w.at[i]-40),w.at[i]))cast(i,e)});hud()}
+  w.seek=seek
+  const hud=()=>{
+    const t=Math.max(0,Math.min(w.t,end)),L=[0,1].map(i=>{const x=c[i],s=w.at[i]?x.E[w.at[i]-1].sum:0,D=dom[i],e=energyAt(x,w.t),k=x.cp[upto(x.cp,w.t)-1][1];D.d.textContent=t>2?`${(s/t).toFixed(0)} DPS`:'';D.n.style.width=e+'%';D.t.textContent=Math.round(e);D.c.forEach((q,j)=>q.className=j<k?'on':'')
+      D.b.forEach((q,j)=>{const g=x.bl[j],n=upto(g,w.t)-1,r=n>=0?g[n][1]-w.t:0,tot=j?9:n>=0?Math.max(12,g[n][1]-g[n][0]):12;q.style.width=100*Math.max(0,Math.min(1,r/tot))+'%';D.bs[j].className=r>0?'on':''});return s})
+    const d=L[0]-L[1];$('.gap').textContent=w.t<0||w.t>=end?'':Math.abs(d)<1?'Level':`${d>0?'You lead':'Your rival leads'} by ${Math.round(Math.abs(d)).toLocaleString('en-US')}`;$('.gap').className='gap '+(d>0?'y':'g')
+    $('#clock').textContent=w.t<0?'Ready':`${mins(t)} / ${mins(end)}`;const pb=w.playing&&w.t<end;if($('#play').textContent!=(pb?'❚❚':'►'))$('#play').textContent=pb?'❚❚':'►'
+  }
+  // the lead over the whole fight
+  const lead=$('#lead'),gr=[...Array(301)].map((_,i)=>{const t=end*i/300;return sumAt(a,t)-sumAt(b,t)}),mx=Math.max(...gr.map(Math.abs),1)
+  const paint=()=>{const[g,W,Hh]=ctx(lead),y=v=>Hh/2-v/mx*(Hh/2-6),x=i=>i/300*W;g.fillStyle='#31434a';g.fillRect(0,Hh/2,W,1)
+    for(const[s,col]of[[1,'#e8761a'],[-1,'#4a9fd4']]){g.fillStyle=col;g.globalAlpha=.75;g.beginPath();g.moveTo(0,Hh/2);gr.forEach((v,i)=>g.lineTo(x(i),y(v*s>0?v:0)));g.lineTo(W,Hh/2);g.fill()}g.globalAlpha=1
+    w.m.forEach((m,i)=>{const p=m.t/end*W;g.fillStyle='#e8eeec';g.beginPath();g.arc(Math.min(W-5,p+3),m.d>0?5:Hh-5,3.2,0,7);g.fill()});const p=Math.max(0,Math.min(1,w.t/end))*W;g.fillStyle='#fff';g.fillRect(p-1,0,2,Hh)}
+  const jump=e=>{const r=lead.getBoundingClientRect();seek(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*end);w.over=false;$('.endcard').hidden=true};lead.onpointerdown=e=>{lead.setPointerCapture(e.pointerId);jump(e);lead.onpointermove=jump};lead.onpointerup=()=>lead.onpointermove=null
+  $('#play').onclick=()=>{if(w.t>=end){seek(-1.6);w.over=false;$('.endcard').hidden=true;w.playing=true}else w.playing=!w.playing;hud()};$('#spd').onchange=e=>{G2.speed=+e.target.value;keepRace()};$('#det').onchange=e=>{G2.detail=+e.target.value;keepRace();raceTab2()}
+  camera();$('#camb').onclick=()=>{if(!w.stage)return;w.stage.view(w.stage.mode=='fly'?'whole':'fly');camera()}
+  // what decided it
+  const ks=[...new Set([...Object.keys(a.ab),...Object.keys(b.ab)])].map(k=>[k,(a.ab[k]||0)/end,(b.ab[k]||0)/end]).sort((x,y)=>Math.max(y[1],y[2])-Math.max(x[1],x[2])),many=(x,k)=>x.E.filter(e=>e.k==k&&!e.miss).length
+  $('#rmore').innerHTML=`<div class="two"><section><h3>Where it was decided</h3>${w.m.length?`<ul class="mom">${w.m.map((m,i)=>`<li><button data-m="${i}"><b class="${m.d>0?'y':'g'}">${m.d>0?'You':'Rival'} ${sign(Math.abs(m.d),0)}</b> at ${mins(m.t)}<br><span class="dim small">${esc(m.why)}${m.cr>1?`, ${m.cr} big crits`:''}</span></button></li>`).join('')}</ul>`:'<p>Nothing stands out: the two fight the same way.</p>'}</section>
+   <section><h3>DPS in this fight</h3><table class="small"><tr><th>Source</th><th>You</th><th>Rival</th><th>Difference</th></tr>${ks.map(([k,x,y])=>`<tr><td>${esc(k)}</td><td>${x.toFixed(1)}</td><td>${y.toFixed(1)}</td><td class="${x-y>.5?'good':x-y<-.5?'bad':''}">${sign(x-y)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${v.a.dps.toFixed(1)}</b></td><td><b>${v.b.dps.toFixed(1)}</b></td><td><b>${sign(v.a.dps-v.b.dps)}</b></td></tr></table>
+   <p class="dim small">Shifting Power ${many(a,'Shifting Power')} against ${many(b,'Shifting Power')}, Rips ${many(a,'Rip')} against ${many(b,'Rip')}, Bites ${many(a,'Ferocious Bite')} against ${many(b,'Ferocious Bite')}. Both cats get the same dice in the same order: the first special attack of each rolls the same number, and so on. In this fight your cat was luckier than in ${(100*v.luck).toFixed(0)}% of its fights.</p></section></div>`
+  $$('[data-m]').forEach(x=>x.onclick=()=>{seek(Math.max(-.5,w.m[+x.dataset.m].t-1));w.playing=true;w.over=false;$('.endcard').hidden=true;$('#race').scrollIntoView({block:'nearest',behavior:'smooth'})})
+  new ResizeObserver(()=>{if(RC==w){w.stage?.size();paint()}}).observe(box)
+  let was=performance.now(),slow=0
+  const loop=n=>{if(RC!=w)return;w.raf=requestAnimationFrame(loop);const dt=Math.min(.12,(n-was)/1000);was=n;const sp=w.t<0||w.t>=end?1:G2.speed
+    if(w.playing&&w.t<end){w.t=Math.min(end,w.t+dt*sp);[0,1].forEach(i=>{const E=c[i].E;while(w.at[i]<E.length&&E[w.at[i]].t<=w.t){const e=E[w.at[i]++];cast(i,e)}})}
+    if(w.t>=end&&!w.over){w.over=true;const e=$('.endcard');e.hidden=false;if(w.stage){w.stage.view('whole');camera()}e.innerHTML=`<b class="${win?'g':'y'}">${win?esc(rv[2])+' wins':'You win'}</b><span>${v.a.dps.toFixed(0)} against ${v.b.dps.toFixed(0)} DPS, ${Math.round(Math.abs(a.tot-b.tot)).toLocaleString('en-US')} damage apart</span>`}
+    hud();paint();w.stage?.frame(dt,{t:w.t,pace:G2.speed})
+    // a computer that cannot keep up gets the simpler picture
+    if(w.stage&&+G2.detail>0&&dt>.055){if(++slow>70){slow=-1e9;G2.detail=0;$('#det').value='0';keepRace();const t=w.t;raceTab2().then(()=>RC?.seek?.(t))}}else slow=Math.max(0,slow-1)}
+  hud();paint();w.raf=requestAnimationFrame(loop)
+}
+document.addEventListener('keydown',e=>{if(RC&&e.code=='Space'&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)){e.preventDefault();$('#play')?.click()}})
+
+// ------------------------------------------------------------ real parses from Warcraft Logs
+let R=null,RS=null,rTimer=null,mineAt={}
+const LF={boss:'all',min:null,weapon:false,n:25,...(()=>{try{return JSON.parse(localStorage.getItem('feralsim-logs')||'{}')}catch{return{}}})()}
+const q=(a,p)=>{if(!a.length)return 0;const i=(a.length-1)*p,k=Math.floor(i);return a[k]+(a[Math.min(k+1,a.length-1)]-a[k])*(i-k)}, asc=a=>a.slice().sort((x,y)=>x-y), med=a=>q(asc(a),.5)
+const mins=s=>`${Math.floor(Math.round(s)/60)}:${String(Math.round(s)%60).padStart(2,'0')}`, points=t=>{const b=parseT(t);return b.map(sum).join('/')}
+/// Items two characters share, whatever ring or trinket slot they sit in.
+const shared=(a,b)=>{const ids=b.map(g=>g.id).filter(Boolean);let n=0;for(const g of a){const i=ids.indexOf(g.id);if(g.id&&i>=0){n++;ids.splice(i,1)}}return n}
+async function logTab(){
+  $('#tab').innerHTML='<h2>Real logs</h2><p>Reading the parses kept on this computer.</p>'
+  try{RS=await api('logs');if(!R||RS.parses!=R.parses.length||RS.when!=R.when){R=await api('logs/data');R.when=RS.when;R.sim=null}}catch(e){$('#tab').innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
+  if(U.tab=='Real logs')drawLogs()
+}
+function keyForm(){return`<h2>Compare with real parses</h2><p>Warcraft Logs shares its rankings through an official interface. It needs a free key of your own, once:</p>
+  <ol class="steps"><li>Log in to Warcraft Logs and <a href="https://www.warcraftlogs.com/api/clients/" target="_blank" rel="noopener">create a client</a>. Any name works; for the redirect address enter <code>http://localhost</code>. Leave “Public client” unticked, because a public client gets no secret.</li>
+  <li>On your <a href="https://forever.warcraftlogs.com/profile" target="_blank" rel="noopener">Forever profile page</a>, opt in to the new API limits.</li>
+  <li>Copy the client ID and the secret here.</li></ol>
+  <div class="row"><label>Client ID <input id="lid" autocomplete="off" spellcheck="false" style="width:290px"></label><label>Secret <input id="lsec" type="password" autocomplete="off" style="width:290px"></label><button class="go" id="lsave">Save key</button>${RS.key?'<button data-l="keep">Keep the old key</button>':''}</div><p id="lerr" class="err small"></p>
+  <p class="dim small">The key is kept in a file on this computer (${esc(RS.folder)}) and sent only to Warcraft Logs.</p>`}
+function fetchBar(){
+  const j=RS.job,done=j.total?100*j.done/j.total:0
+  if(j.running)return`<div class="row"><span>${esc(j.phase[0].toUpperCase()+j.phase.slice(1))}. ${big(j.added)} parses so far.</span><button data-l="stop">Stop</button></div><div class="prog"><i style="width:${done}%"></i></div>`
+  return`<div class="row"><label>Parses per boss <select id="lpages">${[1,2,3,5,10,20].map(n=>`<option value="${n}" ${n==(LF.pages||3)?'selected':''}>up to ${n*100}</option>`).join('')}</select></label><button id="lget" class="${R.parses.length?'':'go'}">${R.parses.length?'Update':'Get parses'}</button><button class="bare" data-l="key">Change key</button>${RS.when?`<span class="dim small">${big(R.parses.length)} parses, last updated ${new Date(RS.when*1000).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}</span>`:''}</div>${j.error?`<p class="err">${esc(j.error)}${/[.!]$/.test(j.error)?'':'.'}</p>`:''}${j.note?`<p class="dim small">${esc(j.note)}</p>`:''}`
+}
+function drawLogs(){
+  clearTimeout(rTimer);if(RS.job.running)rTimer=setTimeout(async()=>{try{RS=await api('logs')}catch{}if(U.tab!='Real logs')return;RS.job.running?($('#lbar').innerHTML=fetchBar(),drawLogs.wire(),drawLogs.again()):logTab()},900)
+  if(!RS.key&&!R.parses.length||U.key){$('#tab').innerHTML=keyForm();$('#lsave').onclick=async()=>{const b=$('#lsave');b.disabled=true;$('#lerr').textContent='';try{await api('logs/key',{id:$('#lid').value,secret:$('#lsec').value});U.key=false;logTab()}catch(e){$('#lerr').textContent=e.message+'.'}finally{b.disabled=false}};$('#tab').querySelector('[data-l=keep]')?.addEventListener('click',()=>{U.key=false;drawLogs()});return}
+  $('#tab').innerHTML=`<h2>Compare with real parses</h2><div id="lbar">${fetchBar()}</div><div id="lout"></div>`
+  drawLogs.wire();if(R.parses.length)compare();else if(!RS.job.running)$('#lout').innerHTML='<p>Get parses downloads the feral damage rankings of every raid boss, with the gear and talents each parse was made with. It keeps them, so later updates only fetch what changed.</p>'
+}
+drawLogs.again=()=>{clearTimeout(rTimer);drawLogs.t=1;rTimer=setTimeout(async()=>{try{RS=await api('logs')}catch{}if(U.tab!='Real logs')return;if(RS.job.running){$('#lbar').innerHTML=fetchBar();drawLogs.wire();drawLogs.again()}else logTab()},900)}
+drawLogs.wire=()=>{
+  if($('#lget'))$('#lget').onclick=async()=>{LF.pages=+$('#lpages').value;keepF();try{await api('logs/get',{pages:LF.pages,mine:S.setup.gear.map(g=>g.id).filter(Boolean)});RS=await api('logs');drawLogs()}catch(e){alertBox(e.message)}}
+  $$('#lbar [data-l]').forEach(b=>b.onclick=()=>{if(b.dataset.l=='stop')api('logs/stop',{});if(b.dataset.l=='key'){U.key=true;drawLogs()}})
+}
+const keepF=()=>{try{localStorage.setItem('feralsim-logs',JSON.stringify(LF))}catch{}}
+/// Every parse simulated with its own gear, talents and length, under the buffs, consumables and race set here.
+async function simLogs(){
+  const s=S.setup,key=JSON.stringify([s.race,s.buffs,s.consumes,s.apl,s.encounter]);if(R.sim==key)return true
+  const x=await api('logs/sim',{setup:s,parses:R.parses.map(p=>({gear:p.gear,talents:p.talents,len:p.len}))});R.parses.forEach((p,i)=>p.sim=x.dps[i]);R.sim=key;return true
+}
+const bossName=id=>R.bosses.find(b=>b.id==id)?.name||'Unknown boss'
+async function compare(){
+  const out=$('#lout');if(!out)return;if(!R.sim)out.innerHTML='<p>Simulating every parse.</p>'
+  const me=S.setup.gear,all=R.parses.filter(p=>p.gear.length)
+  if(!all.length){out.innerHTML='<p class="err">These parses came without gear, so there is nothing to match. The first answer from Warcraft Logs is in sample.json in '+esc(RS.folder)+'.</p>';return}
+  try{await simLogs()}catch(e){out.innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
+  if(U.tab!='Real logs'||!$('#lout'))return
+  const worn=me.filter(g=>g.id).length,mainhand=me[14].id
+  R.parses.forEach(p=>p.same=p.gear.length?shared(p.gear,me):-1)
+  const pool=all.filter(p=>(LF.boss=='all'||p.boss==LF.boss||R.bosses.find(b=>b.id==p.boss)?.zone==LF.boss)&&(!LF.weapon||p.gear[14].id==mainhand)),at=n=>pool.filter(p=>p.same>=n).length
+  // the closest gear that still leaves enough parses to say something
+  let min=LF.min;if(min===null){min=worn;while(min>0&&at(min)<LF.n)min--}
+  const hit=pool.filter(p=>p.same>=min),zones=[...new Set(R.bosses.map(b=>b.zone))]
+  const good=hit.filter(p=>p.sim),share=asc(good.map(p=>p.dps/p.sim)),real=asc(hit.map(p=>p.dps))
+  // my own gear on each boss, at the length such kills take there
+  const byBoss=R.bosses.map(b=>({b,p:hit.filter(p=>p.boss==b.id)})).filter(x=>x.p.length),K=JSON.stringify([S.setup.gear,S.setup.talents,R.sim])
+  if(mineAt.K!=K)mineAt={K};const need=byBoss.map(x=>[x.b.id,Math.round(med(x.p.map(p=>p.len)))]).filter(([i,l])=>mineAt[i+'.'+l]===undefined)
+  if(need.length){const x=await api('logs/sim',{setup:S.setup,parses:need.map(([,l])=>({gear:me,talents:S.setup.talents,len:l}))});need.forEach(([i,l],k)=>mineAt[i+'.'+l]=x.dps[k])}
+  const mine=x=>mineAt[x.b.id+'.'+Math.round(med(x.p.map(p=>p.len)))]
+  if(!$('#lout'))return
+  const top=Math.max(...hit.map(p=>p.dps),1),low=Math.min(...hit.map(p=>p.dps))*.96
+  // talents, judged against the typical parse of the same boss so that easy bosses do not favour anyone
+  const typical=Object.fromEntries(byBoss.map(x=>[x.b.id,med(x.p.map(p=>p.dps))])),tal={}
+  hit.forEach(p=>{if(p.talents)(tal[p.talents]??=[]).push(p)})
+  const T2=Object.entries(tal).sort((a,b)=>b[1].length-a[1].length).slice(0,12),noTal=hit.filter(p=>!p.talents).length
+  const row=x=>{const d=asc(x.p.map(p=>p.dps)),s=asc(x.p.filter(p=>p.sim).map(p=>p.dps/p.sim)),m=mine(x),X=v=>+(100*(v-low)/(top-low)).toFixed(1)
+    return`<tr><td>${esc(x.b.name)}</td><td>${x.p.length}</td><td>${mins(med(x.p.map(p=>p.len)))}</td><td class="rg"><div data-tip="${esc(`<div class="nm">${esc(x.b.name)}</div>Lowest ${d[0].toFixed(0)}, middle half ${q(d,.25).toFixed(0)} to ${q(d,.75).toFixed(0)}, best ${d.at(-1).toFixed(0)}`)}"><i style="left:${X(d[0])}%;width:${X(d.at(-1))-X(d[0])}%"></i><b style="left:${X(q(d,.25))}%;width:${Math.max(.6,X(q(d,.75))-X(q(d,.25)))}%"></b><u style="left:${X(q(d,.5))}%"></u></div></td><td>${q(d,.5).toFixed(0)}</td><td>${d.at(-1).toFixed(0)}</td><td>${s.length?(100*q(s,.5)).toFixed(0)+'%':''}</td><td>${m&&s.length?`${(m*q(s,.25)).toFixed(0)} to ${(m*q(s,.75)).toFixed(0)}`:''}</td></tr>`}
+  const link=p=>p.code?`${R.site}/reports/${encodeURIComponent(p.code)}#fight=${p.fight}`:''
+  out.innerHTML=`<div class="row filt"><label>Boss <select id="fb"><option value="all">All bosses</option>${zones.map(z=>`<option value="${esc(z)}" ${LF.boss==z?'selected':''}>${esc(z)}, all</option>${R.bosses.filter(b=>b.zone==z).map(b=>`<option value="${b.id}" ${LF.boss==b.id?'selected':''}>&nbsp;&nbsp;${esc(b.name)}</option>`).join('')}`).join('')}</select></label>
+    <label>At least <select id="fm">${[...Array(worn+1).keys()].reverse().map(n=>`<option value="${n}" ${n==min?'selected':''}>${n} of my ${worn} items (${big(at(n))})</option>`).join('')}</select></label>${LF.min!==null?'<button class="bare" id="fa">Closest gear</button>':''}
+    <label><input type="checkbox" id="fw" ${LF.weapon?'checked':''}>With my weapon</label></div>
+  ${!hit.length?'<p>No parse fits. Lower the number of items or pick all bosses.</p>':`
+  <p class="lead"><b>${big(hit.length)} parses</b> wear at least ${min} of your ${worn} items. They reached <b>${q(real,.5).toFixed(0)} DPS</b> at the median${good.length?`, which is <b>${(100*q(share,.5)).toFixed(0)}%</b> of what the simulator gives for the same gear, talents and fight length (middle half: ${(100*q(share,.25)).toFixed(0)} to ${(100*q(share,.75)).toFixed(0)}%)`:''}.</p>
+  ${min<worn*.6?`<p class="dim small">Few parses have gear like yours, so these are only loosely comparable. ${LF.min===null?'More parses per boss may find closer ones.':''}</p>`:''}
+  <div class="two"><figure><figcaption>DPS of these parses</figcaption><canvas id="lh" height="170" role="img" aria-label="Distribution of real DPS"></canvas></figure><figure><figcaption>Each parse: real DPS against simulated DPS</figcaption><canvas id="ls" height="170" role="img" aria-label="Real against simulated DPS, one dot per parse"></canvas></figure></div>
+  <h3>By boss</h3><table class="lb"><tr><th>Boss</th><th>Parses</th><th>Length</th><th class="rg">Lowest to best</th><th>Median</th><th>Best</th><th>Of simulated</th><th>Likely for you</th></tr>${byBoss.map(row).join('')}</table>
+  <p class="dim small">Bar: lowest to best parse, the middle half filled, the line is the median. Likely for you: your current character simulated at that length, times what the middle half of these parses reach of their own simulation. Above 100% points to extra damage in the fight, such as a phase where the boss takes more, or a second target.</p>
+  <h3>Talents they used</h3>${T2.length?`<table class="lb"><tr><th>Talents</th><th>Parses</th><th>Median</th><th>Best</th><th>Against the same bosses</th><th></th></tr>${T2.map(([t,p])=>{const r=med(p.map(x=>x.dps/typical[x.boss]))-1,n=INFO.talents.find(x=>x.talents==t)?.name;return`<tr><td>${points(t)}${n?` ${esc(n)}`:''}${t==S.setup.talents?' <span class="dim">(yours)</span>':`<br><small class="dim">${esc(talDiff(S.setup.talents,t))}</small>`}</td><td>${p.length}</td><td>${med(p.map(x=>x.dps)).toFixed(0)}</td><td>${Math.max(...p.map(x=>x.dps)).toFixed(0)}</td><td class="${p.length>4&&r>.01?'good':p.length>4&&r<-.01?'bad':''}">${sign(100*r)}%</td><td>${t==S.setup.talents?'':`<button data-lt="${esc(t)}">Use</button>`}</td></tr>`}).join('')}</table><p class="dim small">Under each build: how it differs from yours. Against the same bosses compares with the median parse of each boss, so a build is not judged by which bosses it was logged on. With few parses this is mostly chance.${noTal?` ${noTal} parses came without readable talents; they are simulated with yours.`:''}</p>`:'<p>These parses came without readable talents, so they are simulated with yours.</p>'}
+  <h3>Best of these parses</h3><table class="lb"><tr><th>Boss</th><th>DPS</th><th>Simulated</th><th>Length</th><th>Your items</th><th>Talents</th><th></th></tr>${hit.slice().sort((a,b)=>b.dps-a.dps).slice(0,20).map(p=>`<tr><td>${esc(bossName(p.boss))}, rank ${p.rank}</td><td>${p.dps.toFixed(0)}</td><td>${p.sim?p.sim.toFixed(0):''}</td><td>${mins(p.len)}</td><td>${p.same}</td><td>${p.talents?points(p.talents):''}</td><td>${link(p)?`<a href="${esc(link(p))}" target="_blank" rel="noopener">Log</a> `:''}<button data-lg="${R.parses.indexOf(p)}">Load</button> <button data-lr="${R.parses.indexOf(p)}">Race</button></td></tr>`).join('')}</table>
+  <p class="dim small">Load puts that parse's gear${good.length?' and talents':''} into the simulator. The simulations use your race, buffs, consumables and fight settings, since rankings do not say what each raid had, and the better of your rotation and Adaptive. Rankings hold the best kill of each player, so they sit above what a normal evening gives.</p>`}`
+  if(hit.length){drawHist(real,hit);drawDots(all,hit)}
+  $('#fb').onchange=e=>{LF.boss=e.target.value=='all'||zones.includes(e.target.value)?e.target.value:+e.target.value;keepF();compare()}
+  $('#fm').onchange=e=>{LF.min=+e.target.value;keepF();compare()};if($('#fa'))$('#fa').onclick=()=>{LF.min=null;keepF();compare()}
+  $('#fw').onchange=e=>{LF.weapon=e.target.checked;keepF();compare()}
+  $$('[data-lt]').forEach(b=>b.onclick=()=>{S.setup.talents=b.dataset.lt;changed(false);compare()})
+  $$('[data-lr]').forEach(b=>b.onclick=()=>{const p=R.parses[+b.dataset.lr];raceWith(`${bossName(p.boss)}, rank ${p.rank}`,{...clone(S.setup),gear:clone(p.gear),talents:p.talents||S.setup.talents})})
+  $$('[data-lg]').forEach(b=>b.onclick=()=>{const p=R.parses[+b.dataset.lg];S.setup.gear=clone(p.gear);if(p.talents)S.setup.talents=p.talents;D={};changed(false);U.tab='Gear';draw();scrollTo(0,0)})
+}
+const INK='#9db0ad',GRID='#31434a',REAL='#e8761a',SIM='#4a9fd4'
+const nice=x=>{const p=10**Math.floor(Math.log10(x));return[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=x)}
+function tipOn(c,find){c.onpointermove=e=>{const r=c.getBoundingClientRect(),t=find(e.clientX-r.left,e.clientY-r.top);if(!t){c.removeAttribute('data-tip');hideTip();return}c.dataset.tip=t;tipEl=null;showTip(c,e.clientX,e.clientY);e.stopPropagation()};c.onpointerleave=()=>{c.removeAttribute('data-tip');hideTip()}}
+function drawHist(v,hit){
+  const c=$('#lh'),[g,w,h]=ctx(c),you=last?.dps,lo0=Math.min(v[0],you||1e9),hi0=Math.max(v.at(-1),you||0),st=nice(Math.max(1,(hi0-lo0))/Math.min(24,Math.max(6,Math.sqrt(v.length)*1.6))),lo=Math.floor(lo0/st)*st,n=Math.floor((hi0-lo)/st)+1,b=Array(n).fill(0)
+  v.forEach(x=>b[Math.floor((x-lo)/st)]++);const m=Math.max(...b),H=h-40,X=x=>(x-lo)/(n*st)*w,Y=k=>20+H-H*k/m
+  g.font='12px sans-serif';g.fillStyle=GRID;g.fillRect(0,20+H,w,1);g.fillStyle=REAL;b.forEach((k,i)=>{if(k)g.fillRect(X(lo+i*st)+1,Y(k),w/n-2,20+H-Y(k))})
+  g.fillStyle=INK;g.textBaseline='top';g.textAlign='center';const t=nice(n*st/Math.max(3,w/90));for(let x=Math.ceil(lo/t)*t;x<=lo+n*st;x+=t)if(X(x)>14&&X(x)<w-14)g.fillText(x,X(x),26+H)
+  const mark=(x,l,col,y)=>{g.fillStyle=col;g.fillRect(X(x)-1,y+14,2,20+H-y-14);g.fillStyle='#e8eeec';const W=g.measureText(l).width;g.textAlign='left';g.fillText(l,Math.min(w-W,Math.max(0,X(x)-W/2)),y)}
+  const mid=q(v,.5),near=you&&Math.abs(X(you)-X(mid))<150;mark(mid,`median ${mid.toFixed(0)}`,'#e8eeec',near&&0);if(you)mark(you,`you, simulated ${you.toFixed(0)}`,SIM,near?14:0)
+  tipOn(c,x=>{const i=Math.floor(x/w*n);return b[i]===undefined?'':`${+(lo+i*st).toFixed(1)} to ${+(lo+(i+1)*st).toFixed(1)} DPS: ${b[i]} parse${b[i]==1?'':'s'}`})
+}
+function drawDots(all,hit){
+  const c=$('#ls'),[g,w,h]=ctx(c),p=all.filter(x=>x.sim),on=new Set(hit),v=p.flatMap(x=>[x.sim,x.dps]);if(!p.length)return
+  const xs=asc(p.map(x=>x.sim)),ys=asc(p.map(x=>x.dps)),x0=q(xs,.005)*.97,x1=xs.at(-1)*1.02,y0=ys[0]*.95,y1=ys.at(-1)*1.03,L=42,B=h-30,X=x=>L+(x-x0)/(x1-x0)*(w-L-4),Y=y=>B-(y-y0)/(y1-y0)*(B-6)
+  g.font='12px sans-serif';g.fillStyle=INK;g.textBaseline='middle';g.textAlign='right';let t=nice((y1-y0)/4);for(let y=Math.ceil(y0/t)*t;y<y1;y+=t){g.fillStyle=GRID;g.fillRect(L,Y(y),w-L,1);g.fillStyle=INK;g.fillText(y,L-6,Y(y))}
+  g.textAlign='center';g.textBaseline='top';t=nice((x1-x0)/Math.max(3,w/100));for(let x=Math.ceil(x0/t)*t;x<x1;x+=t)if(X(x)<w-60)g.fillText(x,X(x),B+6);g.textAlign='right';g.fillText('simulated',w,B+6)
+  g.save();g.beginPath();g.rect(L,0,w-L,B);g.clip();g.fillStyle='#6d8086';for(const x of p)if(!on.has(x)){g.globalAlpha=.45;g.beginPath();g.arc(X(x.sim),Y(x.dps),2.2,0,7);g.fill()}g.globalAlpha=1
+  g.strokeStyle='#e8eeec';g.setLineDash([5,4]);g.beginPath();g.moveTo(X(x0),Y(x0));g.lineTo(X(x1),Y(x1));g.stroke();g.setLineDash([])
+  for(const x of hit)if(x.sim){g.fillStyle=REAL;g.beginPath();g.arc(X(x.sim),Y(x.dps),hit.length>300?2.6:3.6,0,7);g.fill();if(hit.length<=300){g.strokeStyle='#1a2426';g.lineWidth=1;g.stroke()}}
+  g.restore();c.parentElement.querySelector('.key')?.remove();c.insertAdjacentHTML('afterend',`<div class="key small dim"><span><i style="background:${REAL}"></i>gear like yours</span><span><i style="background:#6d8086"></i>all other parses</span><span><i class="dash"></i>real equals simulated</span></div>`)
+  tipOn(c,(x,y)=>{let b=null,d=196;for(const s of p){const k=(X(s.sim)-x)**2+(Y(s.dps)-y)**2;if(k<d){d=k;b=s}}return b?`<div class="nm">${esc(bossName(b.boss))}</div>${b.dps.toFixed(0)} DPS, simulated ${b.sim.toFixed(0)}<br>${mins(b.len)} long, ${b.same} of your items`:''})
+}
+
+// ------------------------------------------------------------ game data
+let G=null,gTimer=null
+const day=t=>new Date(t*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})
+/// Asks how the data stands; more often while something is going on.
+async function dataState(){
+  clearTimeout(gTimer);try{const o=G;G=await api('data');const b=$('#gd');b.textContent=G.made!=U.made?'Game data changed, reload':G.job.busy?'Updating game data':'Game data';b.className=G.made!=U.made?'go small':'bare small';if($('#gdlg')&&JSON.stringify(o)!=JSON.stringify(G))dataBox()}catch{}
+  gTimer=setTimeout(dataState,G?.job.busy?700:60000)
+}
+function dataBox(){
+  const j=G.job,c=j.check,off=c?c.rows.map(r=>r.here/r.there-1):[],worst=c?Math.max(...off.map(Math.abs)):0,ok=c&&c.rows.every((r,i)=>Math.abs(off[i])<.003+3*r.se/r.there),was=$('#gdlg')?.closest('dialog').scrollTop||0
+  const L=(h,a)=>a?.length?`<h3>${h}</h3><ul class="small chg">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''
+  $('#dlg').innerHTML=`<div id="gdlg"><h2>Game data</h2>
+  <p>Items, enchants, sets, consumables and the numbers of the cat's abilities, talents and raid buffs come from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a>, which follows the hotfixes of the game.</p>
+  <table class="small"><tr><td>In use</td><td>${G.own?`fetched ${day(G.made)}`:`came with this program, ${day(G.made)}`}</td></tr><tr><td>Last look at wowsims</td><td>${G.checked?day(G.checked):'not yet'}</td></tr></table>
+  <div class="row" style="margin-top:12px"><button data-g="check" ${j.busy?'disabled':''}>Look for new data now</button><button data-g="verify" ${j.busy?'disabled':''}>Compare with wowsims</button>${G.own?`<button data-g="reset" ${j.busy?'disabled':''}>Back to the built-in data</button>`:''}</div>
+  <label><input type="checkbox" id="gauto" ${G.auto?'checked':''}>Look by itself at every start and every three hours</label>
+  ${j.busy?`<p style="margin-top:10px">${esc(j.busy)}.</p>`:''}${j.error?`<p class="err" style="margin-top:10px">${esc(j.error)}.</p>`:j.news&&!j.busy?`<p style="margin-top:10px">${esc(j.news)}</p>`:''}
+  ${G.made!=U.made?'<div class="row"><button class="go" data-g="reload">Reload with the new data</button></div>':''}
+  ${c?`<h3>Against ${esc(c.version||'wowsims')}</h3><p>${ok?`Both agree: ${(100*worst).toFixed(2)}% apart at most, part of it chance.`:`<span class="err">They differ by up to ${(100*worst).toFixed(1)}%.</span> The newest release of wowsims can be a little older than its data, so look again tomorrow. If the gap stays, wowsims changed how something works, and this program has to follow: hand this table to whoever maintains it.`}</p><table class="small"><tr><th>Character</th><th>Here</th><th>wowsims</th><th>Difference</th></tr>${c.rows.map((r,i)=>`<tr><td>${esc(r.name)}</td><td>${r.here.toFixed(1)}</td><td>${r.there.toFixed(1)} <span class="dim">±${(1.96*r.se).toFixed(1)}</span></td><td class="${Math.abs(off[i])<.003+3*r.se/r.there?'':'bad'}">${sign(100*off[i],2)}%</td></tr>`).join('')}</table>`:'<p class="dim small" style="margin-top:12px">Compare with wowsims downloads the newest release of its command-line program from GitHub (10 MB) and simulates your character and eleven others in both, with the Adaptive rotation.</p>'}
+  ${G.log.map(x=>`<details open><summary>Changed ${day(x.when)}</summary>${L('Abilities, talents and buffs',x.spells)}${L('Changed, but not read by this simulator. Compare with wowsims to see whether it matters',x.unread)}${L('Items'+(x.more?`, ${x.more} more not listed`:''),x.items)}</details>`).join('')}
+  <div class="row"><button data-x>Close</button></div></div>`
+  $$('[data-g]').forEach(b=>b.onclick=async()=>{const a=b.dataset.g;if(a=='reload')return location.reload();try{await api('data/'+a,a=='verify'?{setup:S.setup}:{});await dataState();dataBox()}catch(e){alertBox(e.message)}})
+  $('#gauto').onchange=e=>api('data/auto',e.target.checked)
+  if(!$('#dlg').open)$('#dlg').showModal();$('#dlg').scrollTop=was
+}
+$('#gd').onclick=()=>G&&(G.made!=U.made?location.reload():dataBox())
+
+// ------------------------------------------------------------ reset
+let BEFORE=null
+$('#reset').onclick=()=>{
+  $('#dlg').innerHTML=`<h2>Reset your character</h2><p>This puts gear, enchants, talents, rotation, buffs, consumables, fight settings and the choices in Find the best back to the defaults: all raid buffs and the full raid set of consumables. Your saved rotations stay.</p><div class="row"><button class="go" id="rsy">Reset everything</button><button id="rsb">Only buffs, consumables and fight</button>${BEFORE?'<button id="rsu">Undo the last reset</button>':''}<button data-x>Cancel</button></div>`
+  $('#dlg').showModal()
+  const go=f=>{BEFORE=clone({setup:S.setup,bulk:S.bulk});f(fresh());done()},done=()=>{$('#dlg').close();D={};changed()}
+  $('#rsy').onclick=()=>go(n=>{S.setup=n.setup;S.bulk=n.bulk})
+  $('#rsb').onclick=()=>go(n=>{for(const k of['buffs','consumes','encounter'])S.setup[k]=n.setup[k]})
+  if(BEFORE)$('#rsu').onclick=()=>{S.setup=BEFORE.setup;S.bulk=BEFORE.bulk;BEFORE=null;done()}
+}
+
+// ------------------------------------------------------------ import and export
+$('#io').onclick=()=>{
+  $('#dlg').innerHTML=`<h2>Import or export</h2><p>This is your whole character. Paste one from here, or a JSON export of a wowsims character, and import it.</p><textarea id="iot" rows="14" aria-label="Character"></textarea><p id="ioe" class="err small"></p><div class="row"><button class="go" id="ioi">Import</button><button id="ioc">Copy</button><button data-x>Close</button></div>`
+  $('#iot').value=JSON.stringify(S.setup,null,1);$('#dlg').showModal()
+  $('#ioc').onclick=()=>{$('#iot').select();navigator.clipboard?.writeText($('#iot').value)}
+  $('#ioi').onclick=async()=>{try{
+    const j=JSON.parse($('#iot').value);let s=clone(S.setup)
+    if(j.gear&&j.encounter){s={...clone(INFO.setup),...j};s.apl=renew(s.apl);s.consumes=tidyCons(s.consumes||[])}
+    else{const p=j.player||j.raid?.parties?.[0]?.players?.[0]||j,it=p.equipment?.items||p.gear?.items||p.items;if(!it)throw Error('No gear found in that text.')
+      s.gear=LAB.map((_,k)=>{const x=it[k]||{};return{id:x.id||0,ench:x.enchant||0,sfx:x.randomSuffix||x.random_suffix||0}});const t=p.talentsString||p.talents_string||p.talents;if(typeof t=='string')s.talents=t
+      const miss=s.gear.filter(g=>g.id&&!I[g.id]).map(g=>g.id);if(miss.length)s.gear.forEach(g=>{if(!I[g.id])g.id=g.ench=g.sfx=0})
+      const r=INFO.races.find(r=>(p.race||'').toLowerCase().includes(r.toLowerCase().replace(/ /g,'')));if(r)s.race=r}
+    const c=await api('check',s);if(c.problem)throw Error(`Not imported: ${c.problem}.`);S.setup=s;$('#dlg').close();changed()}catch(e){$('#ioe').textContent=e.message}}
+}
+
+;(async()=>{
+  U.made=(await api('data')).made;[DB,T,INFO,TIP]=await Promise.all([api('db'),api('talents'),api('info'),api('tips')]);DB.items.forEach(i=>I[i.id]=i)
+  // every cat weapon takes one of the two stones, for the same damage: one tile stands for whichever fits
+  DB.consumables=DB.consumables.filter(c=>c.id!=12404);const w=DB.consumables.find(c=>c.id==12643);w.n='Dense Weightstone or Sharpening Stone';w.d='8 weapon damage, whichever fits your weapon'
+  $('#logo').innerHTML=pic('ability_druid_catform')
+  $('#cores').textContent=`${INFO.cores} threads`
+  S=fresh();try{const o=JSON.parse(localStorage.getItem('feralsim')||'null');if(o?.setup){S={...S,...o,setup:{...S.setup,...o.setup},bulk:{...S.bulk,...o.bulk}};S.setup.apl=renew(S.setup.apl);S.setup.consumes=tidyCons(S.setup.consumes);if(S.bulk.mode=='mine'&&![...S.bulk.slots,...S.bulk.ench].some(v=>v.length))S.bulk.mode='db';for(const k in S.rivals||{})S.rivals[k].consumes=tidyCons(S.rivals[k].consumes);S.setup.gear.forEach(g=>{if(g.id&&!I[g.id])g.id=g.ench=g.sfx=0});S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>I[i]));for(const k in S.sets)S.sets[k]=renew(S.sets[k]);for(const k in S.rivals||{})S.rivals[k].apl=renew(S.rivals[k].apl);await api('check',S.setup)}}catch{S=fresh()}
+  S.setup.consumes=[...new Set(S.setup.consumes.map(c=>c==12404?12643:c))]
+  draw();simulate();dataState()
+})().catch(e=>{$('#tab').innerHTML=`<p class="err">${esc(e.message)}</p>`})
+</script>
+</body>
+</html>

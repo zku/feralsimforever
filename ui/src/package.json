@@ -1,0 +1,9 @@
+{
+  "name": "feralsim-scene",
+  "private": true,
+  "type": "module",
+  "description": "The 3D views of feralsim. `npm install && npm run build` writes ../scene.js, which the program embeds.",
+  "scripts": { "build": "esbuild index.js --bundle --minify --format=esm --legal-comments=none \"--banner:js=// three.js, MIT licence, copyright 2010-2026 three.js authors. The rest is built from ui/src.\" --outfile=../scene.js" },
+  "dependencies": { "three": "0.188.0" },
+  "devDependencies": { "esbuild": "*" }
+}
