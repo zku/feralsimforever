@@ -1,0 +1,34 @@
+/// The builds of wowsims/forever.
+pub const TALENTS: [(&str, &str); 7] = [("Combat, Sinister Strike", "00530320201-3200132202012321551"), ("Combat, Backstab", "005303002-3203030202012321351-005"), ("Combat, Venom", "00530320241001-320013220201232115"), ("Mutilate", "00530311231251031-32030302020103-001"),
+    ("Hemorrhage, Seal Fate", "0053031121135102-02-0052030313210001"), ("Death Mark", "005320012-320002-025210231321101151"), ("Death Mark, Slice and Dice", "005303012-320001-025210231321101151")];
+pub const ADAPTIVE: &str = include_str!("../../data/rogue/rotations/adaptive.apl");
+/// name, where it comes from, source text
+pub const ROTATIONS: [(&str, &str, &str); 2] = [
+    ("Adaptive", "wowsims/forever default", ADAPTIVE),
+    ("Simple", "a baseline", include_str!("../../data/rogue/rotations/simple.apl")),
+];
+use crate::stats::{Encounter, Gear, Setup, Slips};
+/// wowsims/forever's best set for Sinister Strike
+fn gear() -> Vec<Gear> {
+    [(278488, 1508), (279498, 904), (280876, 0), (18204, 7667), (280879, 1891), (278977, 7656), (280875, 8206), (278308, 0), (280872, 1508), (280878, 8737), (278945, 0), (280212, 0), (22321, 0), (19289, 0), (17068, 1900), (278218, 1900), (278260, 0)].map(|(id, ench)| Gear { id, ench, sfx: 0 }).into()
+}
+/// Items the game no longer has are left out.
+pub fn default_setup() -> Setup { Setup { gear: gear().into_iter().map(|g| if crate::data::db().item(g.id).is_some() { g } else { Gear::default() }).collect(), apl: ADAPTIVE.into(), ..Default::default() } }
+
+/// How well someone plays: name, reaction time from and to (ms), and what goes wrong. The first is the default.
+pub const LEVELS: &[(&str, f64, f64, Slips)] = &[
+    ("Flawless", 150.0, 350.0, Slips { gap_ms: 0.0, shift_ms: 0.0, bleed_ms: 0.0, early: 0.0, wrong: 0.0 }),
+    ("Good", 200.0, 450.0, Slips { gap_ms: 100.0, shift_ms: 500.0, bleed_ms: 500.0, early: 0.05, wrong: 0.01 }),
+    ("Average", 250.0, 600.0, Slips { gap_ms: 250.0, shift_ms: 1500.0, bleed_ms: 1000.0, early: 0.1, wrong: 0.03 }),
+    ("Sloppy", 400.0, 900.0, Slips { gap_ms: 500.0, shift_ms: 4000.0, bleed_ms: 2000.0, early: 0.2, wrong: 0.08 }),
+];
+pub const MISTAKES: &[&str] = &["Slow reactions", "Dead time after a button", "Cooldowns late", "Slice and Dice or a bleed noticed late", "Slice and Dice or a bleed refreshed too early", "Wrong button"];
+/// Mistake `k` as someone of level `l` makes it, the rest as it was.
+pub fn mistake(e: &mut Encounter, k: usize, l: usize) {
+    let (_, lo, hi, x) = LEVELS[l];
+    match k {
+        0 => { e.react_min_ms = lo; e.react_max_ms = hi }
+        1 => e.slips.gap_ms = x.gap_ms, 2 => e.slips.shift_ms = x.shift_ms, 3 => e.slips.bleed_ms = x.bleed_ms, 4 => e.slips.early = x.early,
+        _ => e.slips.wrong = x.wrong,
+    }
+}

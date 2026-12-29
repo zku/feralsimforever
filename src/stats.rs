@@ -342,6 +342,7 @@ impl Fighter {
                 Fx::PrimalAttraction { s, demon } => primal = us(if e.mob_type == 2 { *demon } else { *s }),
                 Fx::NatureBounty => bounty = true,
                 Fx::FinisherRefund { amt } => fref = *amt,
+                _ => {}
             }
         }
         // racial cooldowns

@@ -72,6 +72,11 @@ pub enum Fx {
     PrimalAttraction { s: f64, demon: f64 },
     NatureBounty,
     FinisherRefund { amt: f64 },
+    HeadRush,
+    RevealedFlaw,
+    /// A white swing that misses strikes again.
+    Again { ch: f64, icd: f64 },
+    #[serde(other)] Unknown,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -99,6 +104,8 @@ pub struct Item {
     #[serde(default)] pub sfx: Vec<(u32, String, St)>,
     #[serde(default)] pub fx: Vec<Fx>,
     #[serde(default)] pub note: String,
+    /// weapon skill: kind of weapon and how much more
+    #[serde(default)] pub skill: Vec<(String, f64)>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

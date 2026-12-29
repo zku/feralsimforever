@@ -15,6 +15,8 @@ pub const BY_HAND: &str = include_str!("../data/by_hand.json");
 /// A character for wowsims' own program, and characters it has simulated.
 pub const REQUEST: &str = include_str!("../data/wowsims_request.json");
 pub const REFERENCE: &str = include_str!("../data/reference.json");
+/// Where the data lies in the repository.
+pub const DATA: &str = "data";
 /// Where newer data is kept, in the program's folder.
 pub const FOLDER: &str = "data";
 
@@ -24,6 +26,9 @@ pub const FILES: [&str; 14] = ["assets/database/db.json", "assets/database/toolt
     "sim/common/forever/stat_bonus_procs_auto_gen.go", "sim/common/shared/item_sets.go", "sim/common/forever/items_sets.go", "sim/common/forever/item_sets_auto_gen.go", "sim/druid/item_sets.go"];
 /// Weapons and things for the ranged slot that the class can use, in the numbers of wowsims.
 pub const WEAPONS: &[u64] = &[2, 3, 4, 5, 6, 8];
+pub const TWO_HANDED: bool = true;
+/// What an effect that names damage hears besides hits with damage.
+pub const DRY: u64 = 0;
 pub const RANGED: &[u64] = &[6];
 /// Weapon enchants work on the paw for auto attacks only: 1 white swing, 2 ability, 4 Windfury strike.
 pub const ON_WEAPON: u64 = 1;
@@ -82,3 +87,7 @@ pub fn weights() -> Vec<(&'static str, f64, St, f64)> {
     vec![("Strength", 20.0, st(&|x| x.str = 20.0), 0.0), ("Agility", 20.0, st(&|x| x.agi = 20.0), 0.0), ("Attack power", 40.0, st(&|x| x.ap = 40.0), 0.0), ("Critical strike rating", 14.0, st(&|x| x.crit = 14.0), 0.0), ("Hit rating", 10.0, st(&|x| x.hit = 10.0), 0.0),
         ("Haste rating", 10.0, st(&|x| x.haste = 10.0), 0.0), ("Expertise rating", 10.0, st(&|x| x.exp = 10.0), 0.0), ("Armor penetration", 100.0, st(&|x| x.arp = 100.0), 0.0), ("Weapon DPS", 2.0, St::default(), 2.0), ("Intellect", 30.0, st(&|x| x.int = 30.0), 0.0), ("Spirit", 30.0, st(&|x| x.spi = 30.0), 0.0), ("Mana per 5 s", 10.0, st(&|x| x.mp5 = 10.0), 0.0)]
 }
+
+/// What else wowsims has to know about a character, and how it starts there.
+pub fn dress(_: &mut serde_json::Value, _: &crate::stats::Setup) {}
+pub fn as_wowsims(s: &mut crate::stats::Setup) { s.prowl = true }

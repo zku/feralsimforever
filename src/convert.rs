@@ -50,6 +50,8 @@ impl Rows {
         if text(&e["Type"]) == "E_SCHOOL_DAMAGE" || text(&e["Aura"]) == "A_PERIODIC_DAMAGE" { v } else { v.floor() }
     }
     /// What an aura listens to.
+    /// Effects that name damage also answer abilities that land without damage of their own but leave a bleed.
+    fn dry(&self, id: u64) -> u64 { if class::DRY != 0 && self.get(id).is_some_and(|r| text(&r["ProcHint"]).contains("ProcHintDamage")) { class::DRY } else { 0 } }
     fn mask(&self, id: u64) -> Option<u64> {
         let pf = u(&self.get(id)?["ProcFlags"]["0"]);
         Some(if pf & 0x4 != 0 { W | WF } else { 0 } | if pf & 0x10 != 0 { SP } else { 0 } | if pf & 0x10000 != 0 { SPELL } else { 0 })
@@ -115,7 +117,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
     let mut items: Vec<Value> = vec![];
     for i in list(&db["items"]) {
         let (id, ty) = (u(&i["id"]), u(&i["type"]) as usize);
-        if !mine(i) || ty == 0 || ty >= SLOT.len() || u(&i["armorType"]) > 2 || ty == 13 && !class::WEAPONS.contains(&u(&i["weaponType"])) || ty == 14 && !class::RANGED.contains(&u(&i["rangedWeaponType"])) { continue }
+        if !mine(i) || ty == 0 || ty >= SLOT.len() || u(&i["armorType"]) > 2 || ty == 13 && !class::WEAPONS.contains(&u(&i["weaponType"])) || ty == 13 && !class::TWO_HANDED && u(&i["handType"]) == 4 || ty == 14 && !class::RANGED.contains(&u(&i["rangedWeaponType"])) { continue }
         let sc = &i["scalingOptions"]["0"];
         let mut o = Map::new();
         let st = conv(&sc["stats"], &i["pseudoStats"]);
@@ -127,13 +129,16 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
             let hand = i["handType"].as_u64().unwrap_or(3);
             o.insert("wt".into(), json!(match u(&i["weaponType"]) { 1 => "Axe", 9 => "Sword", 2 => "Dagger", 3 => "Fist", 4 => "Mace", 5 => "Held", 6 => "Polearm", _ => "Staff" }));
             o.insert("hand".into(), json!(match hand { 1 => "mh", 2 => "1h", 4 => "2h", _ => "oh" }));
-            if hand != 3 && f(&sc["unroundedDps"]) > 0.0 {
+            if (hand != 3 || !class::TWO_HANDED) && f(&sc["unroundedDps"]) > 0.0 {
                 o.insert("dps".into(), sc["unroundedDps"].clone()); o.insert("spd".into(), json!(i["weaponSpeed"].as_f64().unwrap_or(1.0)));
                 o.insert("wd".into(), json!([sc["weaponDamageMin"].as_f64().unwrap_or(1.0), sc["weaponDamageMax"].as_f64().unwrap_or(1.0)])); o.insert("magic".into(), json!(u(&i["spellSchool"]) > 1));
             }
         }
         let vs: Vec<Value> = list(&sc["mobTypeStats"]).flat_map(|m| { let c = conv(&m["unitStats"]["stats"], &null); list(&m["mobTypes"]).filter(|_| !c.is_empty()).map(|t| json!([t, c])).collect::<Vec<_>>() }).collect();
         if !vs.is_empty() { o.insert("vs".into(), json!(vs)); }
+        // weapon skill counts for the weapon it names; the cat's paw has a stat of its own
+        let skill: Vec<Value> = list(&sc["weaponSkills"]).filter_map(|w| Some(json!([match u(&w["skill"]) { 1 => "Axe", 3 => "Mace", 5 => "Sword", 9 => "Dagger", 10 => "Fist", _ => return None }, w["value"]]))).collect();
+        if class::ID == 4 && !skill.is_empty() { o.insert("skill".into(), json!(skill)); }
         let sfx: Vec<Value> = list(&i["randomSuffixOptions"]).filter_map(|x| {
             let x = suffix.get(&u(x))?;
             // the suffix states shares of the item's stat budget; the game rounds each stat
@@ -201,7 +206,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         // Dragonbreath Chili: a fire proc in place of stats
         let fx: Vec<Value> = if u(&c["id"]) != CHILI { vec![] } else { list(&c["itemEffects"]).filter_map(|e| {
             let b = u(&e["buffId"]); let r = s.get(b)?; let act = s.actions(s.fx(b).iter().map(|q| u(&q["TriggerID"])).find(|t| *t > 0)?);
-            (!act.is_empty()).then(|| json!({"k": "proc", "mask": s.mask(b).unwrap_or(0), "ch": f(&r["ProcChance"]) / 100.0, "icd": f(&r["ICDMs"]) / 1000.0, "act": act}))
+            (!act.is_empty()).then(|| json!({"k": "proc", "mask": s.mask(b).unwrap_or(0) | s.dry(b), "ch": f(&r["ProcChance"]) / 100.0, "icd": f(&r["ICDMs"]) / 1000.0, "act": act}))
         }).collect() };
         if wd == 0.0 && fx.is_empty() && vs.is_empty() && !any(&st, "str agi ap hit crit haste exp arp phys hitp critp hastep int spi mp5") { continue }
         let ty = u(&c["type"]);
@@ -269,9 +274,10 @@ fn effects(i: &Value, id: u64, ty: usize, s: &Rows, hand: &Value, trig: &HashMap
             else { note.push("proc rate unknown"); continue }
             if tid != 0 { d["tid"] = json!(tid) }
             let m = s.mask(tid).unwrap_or(0);
+            let dry = s.dry(tid);
             if weapon && u(&row["ProcFlags"]["0"]) == 0 { d["mask"] = json!(class::ON_WEAPON); d["weapon"] = json!(true) }
-            else if m != 0 { d["mask"] = json!(m) } else { note.push("proc trigger unknown"); continue }
-            if m == SPELL && u(&d["mask"]) == SPELL { continue }
+            else if m != 0 { d["mask"] = json!(m | dry) } else { note.push("proc trigger unknown"); continue }
+            if m == SPELL && u(&d["mask"]) & !dry == SPELL { continue }
             fx.push(d);
         }
     }
@@ -327,7 +333,7 @@ fn bonus(ids: &[String], s: &Rows) -> Value {
                 "A_PROC_TRIGGER_SPELL" => {
                     let r = s.get(id).unwrap();
                     let (acts, m) = (s.actions(u(&e["TriggerID"])), s.mask(id).unwrap_or(0));
-                    if !acts.is_empty() && m != 0 { fx.push(json!({"k": "proc", "ch": (r["ProcChance"].as_f64().unwrap_or(100.0) / 100.0).min(1.0), "icd": f(&r["ICDMs"]) / 1000.0, "mask": m, "act": acts})) }
+                    if !acts.is_empty() && m != 0 { fx.push(json!({"k": "proc", "ch": (r["ProcChance"].as_f64().unwrap_or(100.0) / 100.0).min(1.0), "icd": f(&r["ICDMs"]) / 1000.0, "mask": m | s.dry(id), "act": acts})) }
                 }
                 _ if has(e, &HASTE) => add("hastep"),
                 _ => {}

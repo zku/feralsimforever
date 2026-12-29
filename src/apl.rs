@@ -58,6 +58,8 @@ impl Action {
 /// The spell queue window: a spell this close to coming off cooldown can already be pressed, and waits.
 const QUEUE: f32 = 0.4;
 
+/// Everything in `Env`, as bits.
+pub type EnvKey = [u32; 24];
 /// Costs and talent facts a condition can read as constants; also the implicit requirements of each action.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Env {
@@ -68,7 +70,7 @@ pub struct Env {
 }
 impl Env {
     /// All that a compiled rotation depends on.
-    pub fn key(&self, src: &str) -> [u32; 24] {
+    pub fn key(&self, src: &str) -> EnvKey {
         let mana_max = src.contains("mana.max") || src.contains("mana.missing");
         let b = |x: bool| x as u32;
         let f = |x: f32| x.to_bits();
@@ -133,7 +135,7 @@ pub fn rates(f: usize, _: &Env) -> (f32, f32) { if f < NT { (1024.0, 1.0) } else
 /// The highest value of mana that any line compares against.
 pub fn top(boxes: &[(Action, Range)]) -> f32 { let mut m = 0f32; for (_, r) in boxes { for v in [r.lo[F_MANA], r.hi[F_MANA]] { if v.is_finite() { m = m.max(v + 1.0) } } } m }
 /// Settles the discrete features of a box for one state. False: the line can never apply in it.
-pub fn settle(r: &mut Range, st: usize, _: &Env) -> bool {
+pub fn settle(_: Action, r: &mut Range, st: usize, _: &Env) -> bool {
     let (cp, cc, poised, stealth) = ((st % 6) as f32, (st / 6) & 1 == 1, (st / 12) & 1 == 1, (st / 24) & 1 == 1);
     let holds = |f: usize, x: f32| r.lo[f] <= x && x <= r.hi[f];
     if !holds(F_CP, cp) || !holds(F_CC, cc as u32 as f32) || !holds(F_STEALTH, stealth as u32 as f32) { return false }

@@ -220,6 +220,7 @@ impl Wowsims {
         p["race"] = json!(format!("Race{}", s.race.replace(' ', "")));
         p["talents_string"] = json!(s.talents);
         p["equipment"]["items"] = s.gear.iter().map(|g| { let mut o = json!({}); if g.id > 0 { o["id"] = json!(g.id) } if g.ench > 0 { o["enchant"] = json!(g.ench) } if g.sfx > 0 { o["random_suffix"] = json!(g.sfx) } o }).collect();
+        crate::class::dress(p, s);
         q["encounter"]["duration"] = json!(s.encounter.duration); q["encounter"]["duration_variation"] = json!(s.encounter.variation);
         q["sim_options"] = json!({"iterations": fights, "random_seed": 11});
         let (i, o) = (at.join("in.json"), at.join("out.json"));
@@ -252,7 +253,7 @@ pub fn reference(file: &str) -> Result<String, String> {
     let mut worst = 0f64;
     for c in v.as_array_mut().ok_or("not a list")? {
         let mut s: Setup = serde_json::from_value(c["setup"].clone()).map_err(|e| e.to_string())?;
-        s.apl = presets::ADAPTIVE.into(); s.prowl = true;
+        s.apl = presets::ADAPTIVE.into(); crate::class::as_wowsims(&mut s);
         let (dps, se) = wow.ask(&s, 12_000)?;
         worst = worst.max((dps / c["dps"].as_f64().unwrap_or(dps) - 1.0).abs());
         c["dps"] = json!(dps); c["se"] = json!(se);
@@ -283,7 +284,7 @@ pub fn verify(mine: Option<Setup>) -> Result<Value, String> {
     let mut rows = vec![];
     for (n, (name, mut s)) in v.into_iter().enumerate() {
         set(|x| x.busy = format!("Simulating in wowsims and here, {} of {total}", n + 1));
-        s.apl = presets::ADAPTIVE.into(); s.prowl = true;
+        s.apl = presets::ADAPTIVE.into(); crate::class::as_wowsims(&mut s);
         let f = Fighter::new(&s)?;
         let mut here = 0.0;
         Ready::new(&f).batches(11, 0, 1000, |_, x| here += x as f64 / 1000.0);

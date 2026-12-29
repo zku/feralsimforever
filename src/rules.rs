@@ -86,7 +86,7 @@ fn specialise(boxes: &[(Action, Range)], st: usize, env: &Env) -> Vec<(Action, R
     let mut pools: Vec<Range> = vec![];
     for (a, r) in boxes {
         let mut r = *r;
-        if !settle(&mut r, st, env) { continue }
+        if !settle(*a, &mut r, st, env) { continue }
         if *a == Action::Pool { pools.push(r); continue }
         let mut parts = vec![r];
         for p in &pools {
@@ -280,7 +280,7 @@ impl<'a> P<'a> {
 /// `let name = expr` definitions and `action [if condition]` lines, `#` comments. Errors name the line.
 pub fn compile(src: &str, env: &Env) -> Result<Arc<Program>, String> {
     // a bulk run asks for the same few programs again and again
-    type Key = (u64, [u32; 24]);
+    type Key = (u64, EnvKey);
     static CACHE: OnceLock<RwLock<HashMap<Key, Arc<Program>>>> = OnceLock::new();
     let key: Key = (src.bytes().fold(0xcbf2_9ce4_8422_2325, |h, b| (h ^ b as u64).wrapping_mul(0x100_0000_01b3)), env.key(src));
     let cache = CACHE.get_or_init(Default::default);
