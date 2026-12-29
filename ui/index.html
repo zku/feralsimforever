@@ -785,10 +785,13 @@ function addRule(kind,v){
   M[kind]=M[kind].filter(x=>!same(x));M[kind].push(v);save();bulkTab();$('#what').open=true
 }
 const QUICK=()=>{const o=[];T.forEach((t,i)=>t.t.forEach((x,j)=>{if(x.n=='Feral Swiftness')o.push(['talents',[i,j,x.m,x.m]])}));const e=DB.enchants.find(e=>e.n=='Boots - Speed');if(e)o.push(['enchants',[KIND.indexOf('feet'),e.id]]);return o}
+/// Is Feral Swiftness asked for? It is faster than any speed enchant, and the two do not add up in Cat Form.
+const swift=()=>S.bulk.must.talents.some(([t,k,lo])=>lo&&T[t].t[k].n=='Feral Swiftness')
+const quickOpen=()=>{const M=S.bulk.must;return QUICK().filter(([k,v])=>!M[k].some(x=>x[0]==v[0]&&(k!='talents'||x[1]==v[1]))&&!(k=='enchants'&&swift()))}
 function mustHtml(){
-  const M=S.bulk.must,all=Object.keys(RULE).flatMap(k=>M[k].map((v,i)=>[k,i,v])),kind=U.rule||'talents',quick=QUICK().filter(([k,v])=>!M[k].some(x=>x[0]==v[0]&&(k!='talents'||x[1]==v[1])))
+  const M=S.bulk.must,all=Object.keys(RULE).flatMap(k=>M[k].map((v,i)=>[k,i,v])),kind=U.rule||'talents',quick=quickOpen()
   return`<h3>Must have</h3><p class="small dim">${all.length?'Only characters that have all of this take part.':'For what you need for other reasons than DPS, like moving faster. The best of everything else is found around it.'}</p>
-  ${all.length?`<p>${all.map(([k,i,v])=>`<span class="chip">${RULE[k](v)}<button class="bare" data-norule="${k}.${i}" aria-label="Remove">×</button></span>`).join('')}</p>`:''}${M.talents.some(([t,k,lo])=>lo&&T[t].t[k].n=='Feral Swiftness')&&M.enchants.some(([k,e])=>/movement speed/.test(EN(e,k)?.what))?'<p class="small dim">Players report that a speed enchant does not add to Feral Swiftness in Cat Form. If that is right, the enchant only helps you outside Cat Form.</p>':''}
+  ${all.length?`<p>${all.map(([k,i,v])=>`<span class="chip">${RULE[k](v)}<button class="bare" data-norule="${k}.${i}" aria-label="Remove">×</button></span>`).join('')}</p>`:''}${swift()&&M.enchants.some(([k,e])=>/movement speed/.test(EN(e,k)?.what))?'<p class="small dim">A speed enchant does not add to Feral Swiftness in Cat Form, so it only helps you outside Cat Form.</p>':''}
   <div class="row"><select id="rk" aria-label="Kind of rule">${[['talents','Talent'],['items','Item'],['enchants','Enchant'],['stats','Stat of at least']].map(([k,n])=>`<option value="${k}" ${k==kind?'selected':''}>${n}</option>`).join('')}</select>${{
     talents:()=>`<select id="r1" aria-label="Talent">${T.map((t,i)=>`<optgroup label="${['Balance','Feral Combat','Restoration'][i]}">${t.t.map((x,j)=>`<option value="${i}.${j}" ${x.n==(U.ruleT||'Feral Swiftness')?'selected':''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('')}</select><select id="r2" aria-label="Points"></select>`,
     items:()=>`<input id="r1" list="ritems" placeholder="Name of the item" aria-label="Item" style="width:min(320px,100%)"><datalist id="ritems">${DB.items.filter(i=>i.ph<=S.bulk.phase||!i.ph).map(i=>`<option value="${esc(i.n)}">${esc(i.s)}, ${i.il}</option>`).join('')}</datalist>`,
@@ -810,7 +813,7 @@ function mustWire(){
     const q=a.value.trim().toLowerCase(),i=q&&(DB.items.find(i=>i.n.toLowerCase()==q)||I[+q]||(m=>m.length==1&&m[0])(DB.items.filter(i=>i.n.toLowerCase().includes(q))));if(i)addRule(kind,i.id);else alertBox(q?'No single item has that name. Pick one from the list that opens while you type.':'Type the name of an item first.')
   };$('#radd').onclick=add;for(const x of[a,b])if(x?.tagName=='INPUT')x.onkeydown=e=>{if(e.key=='Enter')add()}
   $$('[data-norule]').forEach(x=>x.onclick=()=>{const[k,i]=x.dataset.norule.split('.');M[k].splice(+i,1);open()})
-  const quick=QUICK().filter(([k,v])=>!M[k].some(x=>x[0]==v[0]&&(k!='talents'||x[1]==v[1])));$$('[data-quick]').forEach(x=>x.onclick=()=>addRule(...quick[+x.dataset.quick]))
+  const quick=quickOpen();$$('[data-quick]').forEach(x=>x.onclick=()=>addRule(...quick[+x.dataset.quick]))
 }
 function bulkTab(){
   const B=S.bulk,mine=B.mode=='mine',picked=LAB.map((_,k)=>k).filter(k=>B.slots[k].length||B.ench[k].length)
