@@ -6,6 +6,7 @@
 #[path = "../../src/data.rs"] mod data;
 #[path = "../../src/engine.rs"] mod engine;
 #[path = "../../src/lanes.rs"] mod lanes;
+#[path = "../../src/must.rs"] mod must;
 #[path = "../../src/presets.rs"] mod presets;
 #[path = "../../src/search.rs"] mod search;
 #[path = "../../src/stats.rs"] mod stats;

@@ -30,6 +30,10 @@ try {
   await page.evaluate("S.think=false;U.tab='Find the best';draw();run({...bulkReq(),mode:'all',space:{slots:S.setup.gear.map((g,k)=>k?[]:[g,{...g,ench:0}]),talents:[],apls:allRots()},fights:2048},'bulk')")
   await page.waitForFunction('J&&J.v&&J.v.done', null, { timeout: 120000 })
   need(await page.evaluate('!J.v.error&&J.v.rows.length>1&&J.v.rows[0].dps>300'), 'a search ends with a ranking')
+  await page.evaluate("Object.assign(S.bulk,{lock:LAB.map((_,k)=>k).filter(k=>k!=9),free:false,allrot:false});bulkTab();$('#what').open=true")
+  await page.click('[data-quick="1"]'); await page.click('#run')
+  await page.waitForFunction('J?.v?.done', null, { timeout: 120000 })
+  need(await page.evaluate('!J.v.error&&J.v.rows.length>1&&J.v.rows.every(r=>r.gear[9].ench==911)'), 'a search keeps its rules')
   await page.evaluate('simulate(2e5,rain(2e5))')
   need(await page.evaluate('last.fights==2e5&&Math.abs(last.dps/last.exact.dps-1)<.002'), 'a long simulation ends')
   for (const [b, rows, what] of [['weights', '.climb.over [role=row]', 'stat weights'], ['worth', '.pot~table tr', 'buff values'], ['slips', '.slips.over [role=cell]', 'what mistakes cost']]) {

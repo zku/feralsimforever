@@ -17,6 +17,7 @@ Needs Rust 1.90 or newer ([rustup.rs](https://rustup.rs)). The build targets the
 - **Talents, Rotation, Fight and buffs**: every change is simulated at once.
 - **Find the best**
   - *Search every item in the game*: climbs to the best gear, enchants, talents and rotation, from a Shred and a Claw build, and can tune the rotation's numbers too.
+  - *Must have*: talents, items, enchants or a minimum of a stat that every result has to have, such as 2 of 2 in Feral Swiftness or a speed enchant on the boots. The search finds the best of everything else around it.
   - *Only compare items I pick*: every combination of the items, talent builds and rotations you list, each set of items with the enchants that suit it best.
 - **What each buff and consumable is worth** on your character: on its tile, and ranked under *Buff values*.
 - **Real logs**: feral rankings from Warcraft Logs, matched to your gear: how their DPS is spread, which talents they ran, and how much of the simulated DPS they reached.

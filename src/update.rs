@@ -71,7 +71,9 @@ fn default_dps() -> Result<f64, String> {
 
 /// Looks for newer files and takes them over. None: nothing new.
 fn update() -> Result<Option<Change>, String> {
-    let have = &data().meta.tags;
+    // data written by an older importer is read again in full
+    let none = Default::default();
+    let have = if data().meta.format == FORMAT { &data().meta.tags } else { &none };
     let raw = folder().join("wowsims");
     let path = |n: &str| raw.join(n.replace('/', "_"));
     let get = |n: &str, tag: Option<&String>| -> Result<Option<(String, String)>, String> {

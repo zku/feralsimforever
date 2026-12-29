@@ -76,7 +76,7 @@ fn climb_finds_the_best_combination() {
     let mut sp = Pool { max_ilvl: 66, min_ilvl: 63, phase: 1, ..Default::default() }.space(&base);
     let b = Point::of(&base);
     for k in 0..NSLOT { sp.slots[k].truncate(2); if k > 7 && k != 12 { sp.slots[k].clear() } else { sp.slots[k].push(b.gear[k]) } }
-    let run = |climb: bool| { let job = Job::default(); let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now() }; let r = if climb { now(s.best(&sp, 1024)) } else { now(s.all(&sp, 1024)) }.unwrap(); (r.0[0].a.mean(), r.0[0].p.clone()) };
+    let run = |climb: bool| { let job = Job::default(); let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now(), rules: None }; let r = if climb { now(s.best(&sp, 1024)) } else { now(s.all(&sp, 1024)) }.unwrap(); (r.0[0].a.mean(), r.0[0].p.clone()) };
     let (a, b) = (run(false), run(true));
     assert!(b.0 > a.0 - 0.3, "every combination {:.2}, climb {:.2}", a.0, b.0);
 }
@@ -90,10 +90,66 @@ fn climb_leaves_the_claw_build() {
     let mut sp = Space { free_talents: true, apls: presets::ROTATIONS.iter().map(|r| r.2.to_string()).collect(), ..Default::default() };
     sp.slots[16] = [22397, 220606, 278969].iter().map(|&id| Gear { id, ench: 0, sfx: 0 }).collect();
     let job = Job::default();
-    let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now() };
+    let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now(), rules: None };
     let r = now(s.best(&sp, 1024)).unwrap().0;
     let mut shred = presets::default_setup(); shred.gear[16].id = 278969;
     assert!(r[0].a.mean() > mean(&shred, 1000) + 5.0, "stuck at {:.1}", r[0].a.mean());
+}
+/// Any one talent, and any two, can be asked for on top of any build, unless they cannot be learned together.
+#[test]
+fn builds_are_fitted_to_the_rules() {
+    let all: Vec<(usize, usize, u8)> = trees().iter().enumerate().flat_map(|(t, x)| x.t.iter().enumerate().map(move |(k, y)| (t, k, y.m as u8))).collect();
+    for (_, t) in presets::TALENTS { for (n, &(u, k, m)) in all.iter().enumerate() {
+        for must in [vec![(u, k, m, m)], vec![(u, k, 0, 0)], vec![(u, k, m, m), { let x = all[(n + 7) % all.len()]; (x.0, x.1, 1, x.2) }]] {
+            let r = crate::must::Must { talents: must.clone(), ..Default::default() };
+            match r.builds(t) { Ok(v) => assert!(!v.is_empty() && v.iter().all(|b| legal(&Talents::parse(b).0) && r.talents_ok(b)), "{must:?}"), Err(e) => assert!(must.len() > 1, "{must:?}: {e}") }
+        }
+    } }
+    // the best build has no Feral Swiftness: two points there cost it two useful ones at most
+    let best = "050022-55000032023012125001-055";
+    let v = crate::must::Must { talents: vec![(1, 2, 2, 2)], ..Default::default() }.builds(best).unwrap();
+    let useful = |b: &str| { let b = Talents::parse(b).0; (0..3).map(|t| USEFUL[t].iter().map(|&k| b[t][k] as i32).sum::<i32>()).sum::<i32>() };
+    assert!(v.len() > 5 && useful(best) - useful(&v[0]) <= 2);
+}
+fn found(q: serde_json::Value) -> serde_json::Value {
+    let id = crate::api::call("bulk", &q.to_string()).unwrap().unwrap()["id"].clone();
+    loop { let v = crate::api::call(&format!("bulk/{id}"), "").unwrap().unwrap(); if v["done"] == true { return v } std::thread::sleep(std::time::Duration::from_millis(20)) }
+}
+/// With rules, the climb still finds what trying everything finds, and everything it shows keeps them.
+#[test]
+fn rules_are_kept() {
+    use serde_json::json;
+    let base = presets::default_setup();
+    let mut sp = Pool { max_ilvl: 66, min_ilvl: 60, phase: 1, enchants: false, stamina: true, ..Default::default() }.space(&base);
+    let b = Point::of(&base);
+    // a few plain items with different amounts of Stamina in seven slots
+    let sta = |g: &Gear| crate::data::db().item(g.id).map_or(0.0, |i| i.st.sta);
+    for k in 0..NSLOT { if [0, 2, 4, 5, 7, 8, 10, 11].contains(&k) { sp.slots[k].retain(|g| g.sfx == 0); sp.slots[k].sort_by(|a, b| sta(b).total_cmp(&sta(a))); let n = sp.slots[k].len(); let v: Vec<Gear> = [0, n / 2].iter().filter_map(|&i| sp.slots[k].get(i).copied()).collect(); sp.slots[k] = v; sp.slots[k].push(b.gear[k]) } else { sp.slots[k].clear() } }
+    let ring = sp.slots[10][0].id;
+    let have = Fighter::new(&base).unwrap().sheet.sta;
+    let ask = |mode: &str, must: &serde_json::Value| found(json!({"setup": base, "mode": mode, "space": {"slots": sp.slots.iter().map(|v| v.iter().map(|g| json!({"id": g.id, "ench": g.ench, "sfx": g.sfx})).collect::<Vec<_>>()).collect::<Vec<_>>(), "talents": [], "apls": [], "free_talents": false, "free_numbers": false},
+        "pool": {"fixed": (0..NSLOT).collect::<Vec<_>>(), "enchants": false}, "fights": 16384, "must": must}));
+    for must in [json!({}), json!({"items": [ring]}), json!({"stats": [["sta", have + 40.0]]}), json!({"stats": [["sta", have + 25.0], ["hit", 5.0]], "talents": [[1, 2, 2, 2]]}), json!({"items": [ring], "enchants": [[9, 911]], "stats": [["sta", have + 15.0]]})] {
+        let (all, climb) = (ask("all", &must), ask("best", &must));
+        assert_eq!((&all["error"], &climb["error"]), (&json!(""), &json!("")), "{must}");
+        let (a, c) = (all["rows"][0]["dps"].as_f64().unwrap(), climb["rows"][0]["dps"].as_f64().unwrap());
+        if std::env::var("SHOW").is_ok() { eprintln!("{must}: every combination {a:.2}, climb {c:.2}; misses {}", all["missing"]) }
+        assert!(c > a - 0.4, "{must}: every combination {a:.2}, climb {c:.2}");
+        let m: crate::must::Must = serde_json::from_value(must.clone()).unwrap();
+        for r in all["rows"].as_array().unwrap().iter().chain(climb["rows"].as_array().unwrap()) {
+            let mut s = base.clone(); s.gear = serde_json::from_value(r["gear"].clone()).unwrap(); s.talents = r["talents"].as_str().unwrap().into();
+            let miss = m.missing(&Point::of(&s), &Fighter::new(&s).unwrap().sheet);
+            assert!(miss.is_empty(), "{must}: {miss:?}");
+        }
+    }
+    // rules that contradict each other or what is kept are named before anything starts
+    let start = |fixed: Vec<usize>, must: serde_json::Value| crate::api::call("count", &json!({"setup": base, "mode": "best", "pool": {"fixed": fixed, "phase": 1}, "must": must}).to_string()).unwrap();
+    assert!(start(vec![14], json!({"items": [266153]})).unwrap_err().contains("keep"));
+    assert!(start(vec![10, 11], json!({"items": [ring]})).unwrap_err().contains("keep"));
+    assert!(start(vec![10], json!({"items": [ring]})).is_ok());
+    assert!(start(vec![], json!({"items": [266153, 278202]})).is_err());
+    let v = ask("best", &json!({"stats": [["sta", 5000.0]]}));
+    assert!(v["error"].as_str().unwrap().contains("Stamina"), "{}", v["error"]);
 }
 /// Impossible characters are named and refused, never simulated and never a crash.
 #[test]
@@ -109,7 +165,7 @@ fn impossible_builds_are_refused() {
     let base = presets::default_setup();
     let sp = Space { talents: vec![ok.into(), "-55555555555555555555-".into(), "0-00000000000000000001".into()], ..Default::default() };
     let job = Job::default();
-    let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now() };
+    let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now(), rules: None };
     for r in [now(s.all(&sp, 16)).unwrap().0, now(s.best(&Space { free_talents: true, ..sp.clone() }, 64)).unwrap().0] { assert!(!r.is_empty() && r.iter().all(|r| talent_problem(&r.p.tal).is_none())) }
     let mut g = presets::default_setup();
     assert_eq!(gear_problem(&g), None);

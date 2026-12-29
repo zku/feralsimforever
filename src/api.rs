@@ -1,6 +1,7 @@
 //! Everything the page can ask for: JSON in, JSON out. Used by the local server and by the version for browsers.
 use crate::data::{data, db, St};
 use crate::engine::*;
+use crate::must::{Must, Rules, STATS};
 use crate::search::*;
 use crate::stats::*;
 use crate::presets;
@@ -277,16 +278,25 @@ fn check(b: &str) -> Result<Value, String> {
 }
 
 #[derive(Deserialize)]
-struct Bulk { setup: Setup, mode: String, #[serde(default)] space: Space, #[serde(default)] pool: Pool, #[serde(default)] keep: usize, #[serde(default)] fights: u64, #[serde(default)] seed: u64 }
-fn space(q: &Bulk) -> Space {
+struct Bulk { setup: Setup, mode: String, #[serde(default)] space: Space, #[serde(default)] pool: Pool, #[serde(default)] keep: usize, #[serde(default)] fights: u64, #[serde(default)] seed: u64, #[serde(default)] must: Must }
+/// The options of a search, and its rules if it has any.
+fn space(q: &Bulk) -> Result<(Space, Option<Rules>), String> {
+    q.must.check()?;
+    let (mut pool, mut must) = (q.pool.clone(), q.must.clone());
+    if q.mode != "all" { must.keep(&mut pool, &q.setup) }
+    pool.stamina = must.stats.iter().any(|s| s.0 == "sta");
     let mut sp = q.space.clone();
-    if q.mode != "all" { let p = q.pool.space(&q.setup); for k in 0..NSLOT { if sp.slots[k].is_empty() { sp.slots[k] = p.slots[k].clone() } } if q.pool.enchants { q.pool.add_enchants(&mut sp, &q.setup) } }
-    sp
+    if q.mode != "all" { let p = pool.space(&q.setup); for k in 0..NSLOT { if sp.slots[k].is_empty() { sp.slots[k] = p.slots[k].clone() } } if pool.enchants { pool.add_enchants(&mut sp, &q.setup) } } else { pool.enchants = false }
+    if must.is_empty() { return Ok((sp, None)) }
+    let mut from = q.setup.clone();
+    must.gear(&mut sp, &pool, &mut from)?;
+    from.talents = must.builds(&from.talents)?.swap_remove(0);
+    Ok((sp, Some(Rules::new(must, from))))
 }
 fn count(b: &str) -> Result<Value, String> {
     let q: Bulk = serde_json::from_str(b).map_err(|e| e.to_string())?;
-    let sp = space(&q);
-    let n: f64 = sp.dims(&q.setup).iter().map(|d| d.len() as f64).product();
+    let (sp, rules) = space(&q)?;
+    let n: f64 = sp.dims(rules.as_ref().map_or(&q.setup, |r| &r.from)).iter().map(|d| d.len() as f64).product();
     Ok(json!({"combinations": n, "slots": sp.slots.iter().map(|s| s.len()).collect::<Vec<_>>()}))
 }
 
@@ -298,6 +308,7 @@ fn start(b: &str) -> Result<Value, String> {
     let q: Bulk = serde_json::from_str(b).map_err(|e| e.to_string())?;
     fighter(&q.setup)?;
     for t in &q.space.talents { if let Some(e) = talent_problem(t) { return Err(format!("{t}: {e}")) } }
+    space(&q)?;
     let job = Arc::new(Job::default());
     let id = { let mut j = JOBS.lock().unwrap(); for o in &j.map { o.1.stop.store(true, Relaxed) } if j.map.len() > 20 { j.map.clear() } j.next += 1; let id = j.next; j.map.push((id, job.clone())); id };
     #[cfg(not(target_family = "wasm"))]
@@ -306,12 +317,45 @@ fn start(b: &str) -> Result<Value, String> {
     { crate::work::forget(); SEARCH.with_borrow_mut(|s| *s = Some(Box::pin(search(q, job)))); step() }
     Ok(json!({"id": id}))
 }
+async fn found(q: &Bulk, s: &Search<'_>, sp: &mut Space, last: u32) -> Result<(Vec<Row>, Row), String> {
+    let run = async |s: &Search<'_>, sp: &Space| match q.mode.as_str() { "best" => s.best(sp, last).await, "picked" => s.picked(sp, last).await, _ => s.all(sp, last).await };
+    let Some(r) = s.rules else { return run(s, sp).await };
+    let sheet = |p: &Point| -> Result<Sheet, String> { let mut x = q.setup.clone(); p.put(&mut x); Ok(Fighter::new(&x)?.sheet) };
+    let base = Point::of(&q.setup);
+    let missing = r.must.missing(&base, &sheet(&base)?);
+    s.job.view.lock().unwrap().missing = missing;
+    // builds that break a rule are changed first, in the way that costs least
+    let mut from = r.from.clone();
+    if !r.must.talents.is_empty() {
+        s.job.view.lock().unwrap().phase = "fitting the talents to your rules".into();
+        let n = if sp.free_talents { 2 } else { 1 };
+        let mut own = s.fit(&[q.setup.talents.clone()], n).await?;
+        from.talents = own.remove(0);
+        let mut more: Vec<String> = sp.talents.clone();
+        if sp.free_talents { more.extend(presets::TALENTS.iter().map(|t| t.1.to_string())) }
+        // one that cannot be fitted is no loss as long as another can
+        let mut list = own;
+        for t in more { if let Ok(v) = s.fit(&[t], n).await { list.extend(v) } }
+        list.retain(|t| *t != from.talents);
+        sp.talents = if list.is_empty() { list } else { std::iter::once(from.talents.clone()).chain(list).collect() };
+    }
+    let rules = Rules::new(r.must.clone(), from);
+    let s = Search { base: s.base, job: s.job, seed: s.seed, keep: s.keep, goal: s.goal, t0: s.t0, rules: Some(&rules) };
+    if q.mode == "all" { rules.set_price(1000.0) }
+    let (mut rows, base) = run(&s, sp).await?;
+    let near = rows.first().map(|x| x.p.clone());
+    rows.retain(|x| x.a.short == 0.0);
+    if rows.is_empty() && !s.job.stop.load(Relaxed) {
+        return Err(match near { Some(p) => format!("Nothing was found that meets all of it. The closest still lacks {}.", rules.must.missing(&p, &sheet(&p)?).join(", ")), None => "Nothing was found that meets all of it.".into() });
+    }
+    Ok((rows, base))
+}
 async fn search(q: Bulk, job: Arc<Job>) {
-    let sp = space(&q);
+    let Ok((mut sp, rules)) = space(&q) else { return };
     let keep = if q.keep == 0 { 50 } else { q.keep.min(1000) };
-    let s = Search { base: &q.setup, job: &job, seed: 0x5eed ^ q.seed, keep, goal: 0.08, t0: Instant::now() };
+    let s = Search { base: &q.setup, job: &job, seed: 0x5eed ^ q.seed, keep, goal: 0.08, t0: Instant::now(), rules: rules.as_ref() };
     let last = ((if q.fights == 0 { 65_536 } else { q.fights }) / 16).clamp(4, 1 << 20) as u32;
-    let r = match q.mode.as_str() { "best" => s.best(&sp, last).await, "picked" => s.picked(&sp, last).await, _ => s.all(&sp, last).await };
+    let r = found(&q, &s, &mut sp, last).await;
     let mut v = job.view.lock().unwrap();
     match r { Ok((rows, base)) => { if !rows.is_empty() && !(job.stop.load(Relaxed) && !v.rows.is_empty()) { v.rows = views(&rows, &base, keep) } v.base = views(&[base.clone()], &base, 1).pop() } Err(e) => v.error = e }
     v.done = true; v.progress = 1.0; v.seconds = s.t0.elapsed().as_secs_f64(); v.fights = job.fights.load(Relaxed); v.built = job.built.load(Relaxed);
@@ -343,7 +387,7 @@ fn swarm(id: Option<&str>, from: Option<&str>) -> Result<Value, String> {
 fn info() -> Value {
     json!({"slots": SLOTS, "races": RACES, "talents": presets::TALENTS.iter().map(|(n, t)| json!({"name": n, "talents": t})).collect::<Vec<_>>(),
         "rotations": presets::ROTATIONS.iter().map(|(n, s, t)| json!({"name": n, "source": s, "text": t})).collect::<Vec<_>>(),
-        "features": crate::apl::FEATURES.iter().map(|f| f.0).collect::<Vec<_>>(), "setup": presets::default_setup(), "useful": USEFUL, "mistakes": presets::MISTAKES,
+        "features": crate::apl::FEATURES.iter().map(|f| f.0).collect::<Vec<_>>(), "setup": presets::default_setup(), "useful": USEFUL, "mistakes": presets::MISTAKES, "stats": STATS.iter().map(|x| [x.0, x.1]).collect::<Vec<_>>(),
         "levels": presets::LEVELS.iter().map(|(n, lo, hi, s)| json!({"name": n, "react_min_ms": lo, "react_max_ms": hi, "slips": s})).collect::<Vec<_>>(), "made": data().meta.made, "cores": crate::work::cores()})
 }
 

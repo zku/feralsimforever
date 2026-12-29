@@ -6,6 +6,7 @@ mod lanes;
 mod convert;
 mod golit;
 mod logs;
+mod must;
 mod net;
 mod presets;
 mod search;
@@ -96,7 +97,7 @@ fn main() {
         Some("bulk") => {
             // bulk [all|best] : a benchmark of the search on the default character
             let base = load(a.get(3)); let job = search::Job::default();
-            let s = search::Search { base: &base, job: &job, seed: 1, keep: 20, goal: 0.1, t0: Instant::now() };
+            let s = search::Search { base: &base, job: &job, seed: 1, keep: 20, goal: 0.1, t0: Instant::now(), rules: None };
             let pool = search::Pool { max_ilvl: 80, phase: 1, ..Default::default() };
             let mut sp = pool.space(&base); sp.free_talents = true;
             for k in 0..NSLOT { println!("{} {}", SLOTS[k], sp.slots[k].len()) }
@@ -106,7 +107,7 @@ fn main() {
         }
         Some("tune") => { // tune file.apl [setup.json]: climbs over the numbers of a rotation
             let mut base = load(a.get(3)); base.apl = std::fs::read_to_string(&a[2]).unwrap(); let job = search::Job::default();
-            let s = search::Search { base: &base, job: &job, seed: 1, keep: 5, goal: 0.05, t0: Instant::now() };
+            let s = search::Search { base: &base, job: &job, seed: 1, keep: 5, goal: 0.05, t0: Instant::now(), rules: None };
             let sp = search::Space { free_numbers: true, ..Default::default() };
             let (rows, b) = now(s.best(&sp, 4096)).unwrap();
             for r in search::views(&rows, &b, 5) { println!("{:.2} vs base {:+.2} ±{:.2}\n{}", r.dps, r.vs_base, r.vs_base_se, r.apl.lines().filter(|l| l.starts_with("let") && !l.contains("funded")).collect::<Vec<_>>().join("; ")) }

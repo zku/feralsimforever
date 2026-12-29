@@ -167,14 +167,20 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
             1898 => proc(4.0, json!({"t": "dmg", "phys": false, "min": 30, "max": 30, "apc": 0, "leech": true})),
             _ => Value::Null,
         };
-        if fx.is_null() && wd == 0.0 && !any(&st, "str agi ap hit crit haste exp arp phys hitp critp hastep int spi mp5") { continue }
+        let useful = !fx.is_null() || wd != 0.0 || any(&st, "str agi ap hit crit haste exp arp phys hitp critp hastep int spi mp5");
+        // what else it does, for enchants somebody wants for another reason than damage; on weapons those are procs nobody modelled
+        let raw: Vec<f64> = list(&e["unitStats"]["stats"]).map(f).collect();
+        let other = [(29, "health"), (30, "mana"), (32, "Arcane Resistance"), (33, "Fire Resistance"), (34, "Frost Resistance"), (35, "Nature Resistance"), (36, "Shadow Resistance"), (38, "armor")];
+        let mut what: Vec<String> = other.iter().filter_map(|&(k, n)| raw.get(k).filter(|x| **x != 0.0).map(|x| format!("{x} {n}"))).collect();
+        if what.len() == 5 { what = vec![format!("{} to all resistances", raw[32])] }
         for ty in std::iter::once(&e["type"]).chain(list(&e["extraTypes"])) {
             let ty = u(ty) as usize;
-            if ty >= SLOT.len() || !seen.insert((id, ty)) || u(&e["enchantType"]) == 2 { continue }
+            if ty >= SLOT.len() || !useful && ty >= 13 || !seen.insert((id, ty)) || u(&e["enchantType"]) == 2 { continue }
             let mut o = json!({"id": id, "n": text(&e["name"]).replace("Enchant ", ""), "s": SLOT[ty], "ph": e["phase"].as_u64().unwrap_or(1), "st": st});
             if wd != 0.0 { o["wd"] = json!(wd) }
             if u(&e["enchantType"]) == 1 { o["two"] = json!(1) }
             if !fx.is_null() { o["fx"] = fx.clone() }
+            if !useful { o["idle"] = json!(1); if !what.is_empty() { o["what"] = json!(what.join(", ")) } }
             ench.push(o);
         }
     }
