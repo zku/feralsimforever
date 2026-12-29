@@ -3,6 +3,7 @@
 //! wowsims turns every hotfix and patch of the game into files of its repository within hours. This fetches those files when they
 //! change, converts them (`convert.rs`), tries the result, and swaps it in. The comparison runs the command-line program
 //! of the newest wowsims release on the same characters.
+use crate::class::NAME as CAT;
 use crate::convert::{convert, spell_changes, FILES};
 use crate::data::{data, install, Data, Meta, FORMAT};
 use crate::engine::Ready;
@@ -20,7 +21,7 @@ use std::time::Duration;
 
 fn repo() -> String { std::env::var("FERALSIM_WOWSIMS").unwrap_or("https://raw.githubusercontent.com/wowsims/forever/HEAD/".into()) }
 const CLI: &str = "https://github.com/wowsims/forever/releases/latest/download/";
-fn folder() -> PathBuf { dir().join("data") }
+fn folder() -> PathBuf { dir().join(crate::class::FOLDER) }
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -66,7 +67,7 @@ fn default_dps() -> Result<f64, String> {
         let f = Fighter::new(&s)?;
         Ready::new(&f).batches(3, 0, 4, |_, x| sum += x as f64 / 64.0);
     } }
-    if sum.is_finite() && sum > 100.0 { Ok(sum) } else { Err(format!("the default cat does {sum:.0} DPS on it")) }
+    if sum.is_finite() && sum > 100.0 { Ok(sum) } else { Err(format!("the default {CAT} does {sum:.0} DPS on it")) }
 }
 
 /// Looks for newer files and takes them over. None: nothing new.
@@ -112,7 +113,7 @@ fn update() -> Result<Option<Change>, String> {
     let (texts, m) = (d.json.clone(), serde_json::to_string(&d.meta).unwrap());
     install(d);
     // a cat that suddenly does half or double is a misread file, not a hotfix
-    let after = default_dps().and_then(|x| if (0.6..1.7).contains(&(x / before)) { Ok(x) } else { Err(format!("the default cat goes from {before:.0} to {x:.0} DPS on it")) });
+    let after = default_dps().and_then(|x| if (0.6..1.7).contains(&(x / before)) { Ok(x) } else { Err(format!("the default {CAT} goes from {before:.0} to {x:.0} DPS on it")) });
     if let Err(e) = after { let o = Data::parse(old.json.clone(), old.meta.clone())?; install(o); return Err(e) }
     for (n, t) in ["db.json", "tips.json", "talents.json"].iter().zip(&texts) { save(&folder().join(n), t)?; }
     save(&folder().join("meta.json"), &m)?;
@@ -160,7 +161,7 @@ fn look() -> Result<(), String> {
     let r = update().map_err(|e| format!("The game data stays as it is: {e}"))?;
     let mut n = notes(); n.checked = now(); keep(&n);
     if r.is_some() { set(|s| s.check = None) }
-    set(|s| s.news = match r { None => "The game data is as new as wowsims.", Some(c) if c.none() => "Fetched the newest files of wowsims. Nothing in them changes a cat.", Some(_) => "Game data updated." }.into());
+    set(|s| s.news = match r { None => "The game data is as new as wowsims.", Some(c) if c.none() => "Fetched the newest files of wowsims. Nothing in them changes the simulation.", Some(_) => "Game data updated." }.into());
     Ok(())
 }
 /// Looks now and then every three hours, as long as the user wants that.
@@ -174,7 +175,7 @@ pub fn watch() {
 pub fn once() -> Result<String, String> {
     let r = update()?;
     let mut n = notes(); n.checked = now(); keep(&n);
-    Ok(match r { None => "nothing new".into(), Some(c) if c.none() => "newest files fetched, nothing changed for a cat".into(), Some(c) => format!("updated\n{}\n{}\nchanged but not read by this program: {}", c.items.join("\n"), c.spells.join("\n"), c.unread.join("; ")) })
+    Ok(match r { None => "nothing new".into(), Some(c) if c.none() => "newest files fetched, nothing changed for the simulation".into(), Some(c) => format!("updated\n{}\n{}\nchanged but not read by this program: {}", c.items.join("\n"), c.spells.join("\n"), c.unread.join("; ")) })
 }
 pub fn status() -> Value {
     let n = notes();
@@ -214,7 +215,7 @@ impl Wowsims {
     /// DPS of a character with the Adaptive rotation, and its standard error.
     fn ask(&self, s: &Setup, fights: u64) -> Result<(f64, f64), String> {
         let (at, exe) = (&self.at, &self.exe);
-        let mut q: Value = serde_json::from_str(include_str!("../data/wowsims_request.json")).unwrap();
+        let mut q: Value = serde_json::from_str(crate::class::REQUEST).unwrap();
         let p = &mut q["raid"]["parties"][0]["players"][0];
         p["race"] = json!(format!("Race{}", s.race.replace(' ', "")));
         p["talents_string"] = json!(s.talents);
@@ -269,8 +270,8 @@ pub fn verify(mine: Option<Setup>) -> Result<Value, String> {
     let wow = Wowsims::newest()?;
 
     #[derive(Deserialize)] struct Case { setup: Setup }
-    let cases: Vec<Case> = serde_json::from_str(include_str!("../data/reference.json")).unwrap();
-    let mut v: Vec<(String, Setup)> = presets::TALENTS.iter().map(|(n, t)| { let mut s = presets::default_setup(); s.talents = (*t).into(); (format!("Default cat, {n}"), s) }).collect();
+    let cases: Vec<Case> = serde_json::from_str(crate::class::REFERENCE).unwrap();
+    let mut v: Vec<(String, Setup)> = presets::TALENTS.iter().map(|(n, t)| { let mut s = presets::default_setup(); s.talents = (*t).into(); (format!("Default {CAT}, {n}"), s) }).collect();
     if let Some(m) = mine {
         // gear, talents and race of the user in the standard raid: what each buff does was checked separately
         let mut s = presets::default_setup(); s.gear = m.gear; s.talents = m.talents; s.race = m.race; s.encounter.duration = m.encounter.duration.clamp(60.0, 300.0);

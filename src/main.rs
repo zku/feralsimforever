@@ -1,4 +1,5 @@
 mod api;
+mod class;
 mod apl;
 mod data;
 mod engine;
@@ -9,6 +10,7 @@ mod logs;
 mod must;
 mod net;
 mod presets;
+mod rules;
 mod search;
 mod server;
 mod stats;

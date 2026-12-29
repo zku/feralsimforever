@@ -105,7 +105,7 @@ fn sim(b: &str) -> Result<Value, String> {
     let rows: Vec<Value> = (0..NA).filter(|&k| x.by[k] > 0.0 || x.d.casts[k] > 0).map(|k| json!({"name": ANAME[k], "dps": x.by[k] / nf, "casts": x.d.casts[k] as f64 / nf, "hits": x.d.hits[k] as f64 / nf, "crits": x.d.crits[k] as f64 / nf, "avoided": x.d.avoided[k] as f64 / nf, "glances": x.d.glances[k] as f64 / nf})).collect();
     let dur = f.dur;
     Ok(json!({"dps": mean, "se": se, "speed": speed, "exact": {"dps": x.mean, "sd": x.sd, "lo": x.lo, "hi": x.hi, "bins": x.bins, "seconds": x.seconds}, "fights": n, "rows": rows, "sheet": f.sheet,
-        "info": {"shifts": x.d.shifts as f64 / nf, "omen": x.d.omens as f64 / nf, "innervates": x.d.innervates as f64 / nf, "ff": x.d.ffs as f64 / nf, "mana_end": x.d.mana_end / nf, "wasted_energy": x.d.energy_wasted / nf, "wasted_cp": x.d.cp_wasted as f64 / nf, "rip_up": x.d.rip_up / nf / dur, "rake_up": x.d.rake_up / nf / dur, "teas": x.d.teas as f64 / nf, "potions": x.d.potions as f64 / nf, "runes": x.d.runes as f64 / nf, "duration": dur},
+        "info": x.d.info(nf, dur),
         "buffs": f.buff_names.iter().zip(&x.d.buff_up).map(|(a, u)| json!({"name": a, "up": u / nf / dur})).collect::<Vec<_>>(),
         "procs": f.proc_names.iter().zip(&x.d.proc_n).zip(&x.d.proc_dmg).map(|((a, k), d)| json!({"name": a, "n": *k as f64 / nf, "dps": d / nf / dur})).collect::<Vec<_>>()}))
 }
@@ -143,16 +143,14 @@ fn duel(b: &str) -> Result<Value, String> {
     let mut order: Vec<usize> = (0..N as usize).collect();
     order.sort_by(|x, y| score(*x).total_cmp(&score(*y)));
     let i = order[q.skip % 200];
-    let tell = |f: &Fighter, r: &Ready, mean: f64| { let (dps, l) = r.log(SEED, i as u64); json!({"dps": dps, "mean": mean, "mana": f.max_mana, "sheet": f.sheet, "lines": l.iter().map(|x| json!([x.t, x.msg])).collect::<Vec<_>>()}) };
+    let tell = |f: &Fighter, r: &Ready, mean: f64| { let (dps, l) = r.log(SEED, i as u64); json!({"dps": dps, "mean": mean, "mana": f.sheet.mana, "sheet": f.sheet, "lines": l.iter().map(|x| json!([x.t, x.msg])).collect::<Vec<_>>()}) };
     Ok(json!({"fight": i, "of": N, "wins": wins, "a": tell(&fa, &ra, ma), "b": tell(&fb, &rb, mb), "luck": va.iter().filter(|x| **x <= va[i]).count() as f64 / N as f64}))
 }
 fn weights(b: &str) -> Result<Value, String> {
     #[derive(Deserialize)] struct Q { setup: Setup, #[serde(default)] show: Option<u64> }
     let q: Q = serde_json::from_str(b).map_err(|e| e.to_string())?;
     let s = &q.setup;
-    let st = |f: &dyn Fn(&mut St)| { let mut x = St::default(); f(&mut x); x };
-    let list: Vec<(&str, f64, St, f64)> = vec![("Strength", 20.0, st(&|x| x.str = 20.0), 0.0), ("Agility", 20.0, st(&|x| x.agi = 20.0), 0.0), ("Attack power", 40.0, st(&|x| x.ap = 40.0), 0.0), ("Critical strike rating", 14.0, st(&|x| x.crit = 14.0), 0.0), ("Hit rating", 10.0, st(&|x| x.hit = 10.0), 0.0),
-        ("Haste rating", 10.0, st(&|x| x.haste = 10.0), 0.0), ("Expertise rating", 10.0, st(&|x| x.exp = 10.0), 0.0), ("Armor penetration", 100.0, st(&|x| x.arp = 100.0), 0.0), ("Weapon DPS", 2.0, St::default(), 2.0), ("Intellect", 30.0, st(&|x| x.int = 30.0), 0.0), ("Spirit", 30.0, st(&|x| x.spi = 30.0), 0.0), ("Mana per 5 s", 10.0, st(&|x| x.mp5 = 10.0), 0.0)];
+    let list = crate::class::weights();
     fighter(&q.setup)?;
     let all: Vec<Fighter> = std::iter::once((St::default(), 0.0)).chain(list.iter().map(|l| (l.2, l.3))).map(|(x, d)| { let mut s = s.clone(); s.extra.add(&x); s.extra_dps += d; Fighter::new(&s) }).collect::<Result<_, _>>()?;
     let all: Vec<Ready> = all.iter().map(Ready::new).collect();
@@ -385,7 +383,7 @@ fn swarm(id: Option<&str>, from: Option<&str>) -> Result<Value, String> {
 }
 
 fn info() -> Value {
-    json!({"slots": SLOTS, "races": RACES, "talents": presets::TALENTS.iter().map(|(n, t)| json!({"name": n, "talents": t})).collect::<Vec<_>>(),
+    json!({"class": crate::class::NAME, "slots": SLOTS, "races": RACES, "talents": presets::TALENTS.iter().map(|(n, t)| json!({"name": n, "talents": t})).collect::<Vec<_>>(),
         "rotations": presets::ROTATIONS.iter().map(|(n, s, t)| json!({"name": n, "source": s, "text": t})).collect::<Vec<_>>(),
         "features": crate::apl::FEATURES.iter().map(|f| f.0).collect::<Vec<_>>(), "setup": presets::default_setup(), "useful": USEFUL, "mistakes": presets::MISTAKES, "stats": STATS.iter().map(|x| [x.0, x.1]).collect::<Vec<_>>(),
         "levels": presets::LEVELS.iter().map(|(n, lo, hi, s)| json!({"name": n, "react_min_ms": lo, "react_max_ms": hi, "slips": s})).collect::<Vec<_>>(), "made": data().meta.made, "cores": crate::work::cores()})

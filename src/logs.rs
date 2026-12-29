@@ -181,7 +181,7 @@ fn fetch(pages: u32, only: Option<u32>, mine: &[u32]) -> Result<(), String> {
             let have = |q: u32| s.pages.iter().find(|x| x.0 == *id && x.1 == q);
             if have(p).map_or(false, |x| x.2 > fresh) || p > 1 && have(p - 1).map_or(true, |x| !x.3) { continue }
             if low(&a) { set(|x| x.note = pause(&a)); break 'all }
-            let d = a.ask("query($e: Int!, $p: Int) { worldData { encounter(id: $e) { characterRankings(className: \"Druid\", specName: \"Feral\", metric: dps, page: $p, includeCombatantInfo: true) } } }", json!({"e": id, "p": p}))?;
+            let d = a.ask("query($e: Int!, $p: Int, $k: String, $s: String) { worldData { encounter(id: $e) { characterRankings(className: $k, specName: $s, metric: dps, page: $p, includeCombatantInfo: true) } } }", json!({"e": id, "p": p, "k": crate::class::LOGS.0, "s": crate::class::LOGS.1}))?;
             let r = &d["worldData"]["encounter"]["characterRankings"];
             if let Some(e) = r["error"].as_str() { set(|x| x.note = format!("{name}: {e}")); continue }
             if !r["rankings"].is_array() { continue }

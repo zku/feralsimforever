@@ -6,6 +6,7 @@
 //! * `all` races every combination of the options given.
 //! * `best` climbs instead: from the current character it tries every single change, keeps the few best characters,
 //!   and repeats; then it races every combination of the options that came close. For spaces too big to enumerate.
+pub use crate::class::USEFUL;
 use crate::must::Rules;
 use crate::data::{db, Item};
 use crate::engine::Ready;
@@ -756,8 +757,6 @@ pub struct Tal { pub n: String, pub r: u32, pub m: u32, #[serde(default)] pub p:
 #[derive(Clone, Deserialize)]
 pub struct Tree { pub t: Vec<Tal> }
 pub fn trees() -> &'static Vec<Tree> { &crate::data::data().trees }
-/// Talents that change a cat's damage in this simulator.
-pub const USEFUL: [&[usize]; 3] = [&[1, 4, 5], &[0, 1, 6, 7, 9, 10, 12, 13, 14, 15, 16, 19], &[1, 2, 3, 4, 12]];
 pub const POINTS: u32 = 51;
 pub type Build = [[u8; 20]; 3];
 /// Why a build cannot be learned, or None if it can.

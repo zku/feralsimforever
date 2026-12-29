@@ -3,11 +3,13 @@
 #![allow(dead_code)] // the program uses more of the shared files than this does
 #[path = "../../src/api.rs"] mod api;
 #[path = "../../src/apl.rs"] mod apl;
+#[path = "../../src/class.rs"] mod class;
 #[path = "../../src/data.rs"] mod data;
 #[path = "../../src/engine.rs"] mod engine;
 #[path = "../../src/lanes.rs"] mod lanes;
 #[path = "../../src/must.rs"] mod must;
 #[path = "../../src/presets.rs"] mod presets;
+#[path = "../../src/rules.rs"] mod rules;
 #[path = "../../src/search.rs"] mod search;
 #[path = "../../src/stats.rs"] mod stats;
 #[path = "../../src/work.rs"] mod work;

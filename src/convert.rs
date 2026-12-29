@@ -1,14 +1,12 @@
 //! Turns the files of a wowsims/forever checkout into this simulator's data: items with their effects, enchants, sets,
 //! consumables, tooltips, talents, and the numbers of the cat's abilities, talents and raid buffs.
+pub use crate::class::FILES;
+use crate::class::{self, NUMBERS, WATCH};
 use crate::golit::Go;
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 
-/// Files the data is made from, by their path in the repository.
-pub const FILES: [&str; 14] = ["assets/database/db.json", "assets/database/tooltips.json", "sim/core/spelldata/spells_auto_gen.go", "ui/sim/talents/trees/druid.json",
-    "sim/common/forever/items_armor.go", "sim/common/forever/items_trinkets.go", "sim/common/forever/items_weapons.go", "sim/common/forever/enchants.go", "sim/common/forever/enchants_auto_gen.go",
-    "sim/common/forever/stat_bonus_procs_auto_gen.go", "sim/common/shared/item_sets.go", "sim/common/forever/items_sets.go", "sim/common/forever/item_sets_auto_gen.go", "sim/druid/item_sets.go"];
 pub struct Built { pub db: Value, pub tips: Value, pub talents: Value }
 
 const CHILI: u64 = 12217;
@@ -99,7 +97,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
     let go = file(FILES[2])?;
     let Value::Array(rows) = Go::var(go, "generatedSpells")? else { return Err("the spell list has an unknown form".into()) };
     let s = Rows { r: rows.into_iter().map(|r| (u(&r["ID"]), r)).collect(), curves: Go::var(go, "generatedCurves")? };
-    let hand: Value = serde_json::from_str(include_str!("../data/by_hand.json")).unwrap();
+    let hand: Value = serde_json::from_str(class::BY_HAND).unwrap();
     let source_text: String = FILES[4..].iter().filter_map(|n| files.get(*n)).map(|s| s.as_str()).collect::<Vec<_>>().join("\n");
 
     // which spell sets off an item's proc, from the registrations of wowsims
@@ -111,13 +109,13 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
     let (zone, npc) = (named("zones"), named("npcs"));
     let suffix: HashMap<u64, &Value> = list(&db["randomSuffixes"]).map(|x| (u(&x["id"]), x)).collect();
     let null = Value::Null;
-    let mine = |i: &Value| i.get("classAllowlist").map_or(true, |c| list(c).any(|x| u(x) == 11) || list(c).next().is_none());
+    let mine = |i: &Value| i.get("classAllowlist").map_or(true, |c| list(c).any(|x| u(x) == class::ID) || list(c).next().is_none());
 
     // ---- items
     let mut items: Vec<Value> = vec![];
     for i in list(&db["items"]) {
         let (id, ty) = (u(&i["id"]), u(&i["type"]) as usize);
-        if !mine(i) || ty == 0 || ty >= SLOT.len() || u(&i["armorType"]) > 2 || ty == 13 && ![2, 3, 4, 5, 6, 8].contains(&u(&i["weaponType"])) || ty == 14 && u(&i["rangedWeaponType"]) != 6 { continue }
+        if !mine(i) || ty == 0 || ty >= SLOT.len() || u(&i["armorType"]) > 2 || ty == 13 && !class::WEAPONS.contains(&u(&i["weaponType"])) || ty == 14 && !class::RANGED.contains(&u(&i["rangedWeaponType"])) { continue }
         let sc = &i["scalingOptions"]["0"];
         let mut o = Map::new();
         let st = conv(&sc["stats"], &i["pseudoStats"]);
@@ -127,7 +125,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         if !text(&i["setName"]).is_empty() { o.insert("set".into(), i["setName"].clone()); }
         if ty == 13 {
             let hand = i["handType"].as_u64().unwrap_or(3);
-            o.insert("wt".into(), json!(match u(&i["weaponType"]) { 2 => "Dagger", 3 => "Fist", 4 => "Mace", 5 => "Held", 6 => "Polearm", _ => "Staff" }));
+            o.insert("wt".into(), json!(match u(&i["weaponType"]) { 1 => "Axe", 9 => "Sword", 2 => "Dagger", 3 => "Fist", 4 => "Mace", 5 => "Held", 6 => "Polearm", _ => "Staff" }));
             o.insert("hand".into(), json!(match hand { 1 => "mh", 2 => "1h", 4 => "2h", _ => "oh" }));
             if hand != 3 && f(&sc["unroundedDps"]) > 0.0 {
                 o.insert("dps".into(), sc["unroundedDps"].clone()); o.insert("spd".into(), json!(i["weaponSpeed"].as_f64().unwrap_or(1.0)));
@@ -160,7 +158,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         // 7940 is Grand Crusader, whose proc rate nobody knows
         if !mine(e) || id == 7940 || u(&e["type"]) == 14 { continue }
         let (st, wd) = (conv(&e["unitStats"]["stats"], &e["unitStats"]["pseudoStats"]), f(&e["weaponDamage"]));
-        let proc = |ppm: f64, act: Value| json!([{"k": "proc", "ppm": ppm, "icd": 0, "mask": W, "weapon": true, "act": [act]}]);
+        let proc = |ppm: f64, act: Value| json!([{"k": "proc", "ppm": ppm, "icd": 0, "mask": class::ON_WEAPON, "weapon": true, "act": [act]}]);
         let fx = match id {
             1900 => proc(1.0, json!({"t": "buff", "dur": 15, "stats": {"str": 100}, "max": 1})),
             803 => proc(6.0, json!({"t": "dmg", "phys": false, "min": 40, "max": 40, "apc": 0})),
@@ -271,7 +269,7 @@ fn effects(i: &Value, id: u64, ty: usize, s: &Rows, hand: &Value, trig: &HashMap
             else { note.push("proc rate unknown"); continue }
             if tid != 0 { d["tid"] = json!(tid) }
             let m = s.mask(tid).unwrap_or(0);
-            if weapon && u(&row["ProcFlags"]["0"]) == 0 { d["mask"] = json!(W); d["weapon"] = json!(true) }
+            if weapon && u(&row["ProcFlags"]["0"]) == 0 { d["mask"] = json!(class::ON_WEAPON); d["weapon"] = json!(true) }
             else if m != 0 { d["mask"] = json!(m) } else { note.push("proc trigger unknown"); continue }
             if m == SPELL && u(&d["mask"]) == SPELL { continue }
             fx.push(d);
@@ -344,33 +342,6 @@ fn bonus(ids: &[String], s: &Rows) -> Value {
 }
 
 // ------------------------------------------------------------------------------------------------- numbers
-/// Where a number of the engine stands: its name, the spell, the effect's position, the column, and what to multiply it by.
-/// Columns: `Curve` a talent's value per rank (as many as it has ranks, any of them named with `[]`), `At60` the
-/// effect's value at level 60, `Cost` and `CostPct` of the spell, `s:` a column of the spell itself.
-#[rustfmt::skip]
-const NUMBERS: &[(&str, u64, usize, &str, f64)] = &[
-    ("shred_add", 9830, 0, "At60", 1.0), ("shred_x", 9830, 1, "At60", 0.01), ("shred_cost", 9830, 0, "Cost", 1.0),
-    ("claw_add", 9850, 0, "At60", 1.0), ("claw_x", 9850, 1, "At60", 0.01), ("claw_cost", 9850, 0, "Cost", 1.0),
-    ("ravage_add", 9867, 0, "At60", 1.0), ("ravage_x", 9867, 1, "At60", 0.01), ("ravage_cost", 9867, 0, "Cost", 1.0),
-    ("rake_hit", 9904, 0, "At60", 1.0), ("rake_hit_ap", 9904, 0, "APCoef", 1.0), ("rake_tick", 9904, 1, "At60", 1.0), ("rake_tick_ap", 9904, 1, "APCoef", 1.0), ("rake_cost", 9904, 0, "Cost", 1.0),
-    ("rip_tick", 9896, 0, "At60", 1.0), ("rip_cp", 9896, 0, "PointsPerResource", 1.0), ("rip_ap", 9896, 0, "APCoef", 1.0), ("rip_cost", 9896, 0, "Cost", 1.0), ("rip_dur", 9896, 0, "s:DurationMs", 0.001),
-    ("bite5_dmg", 22829, 0, "At60", 1.0), ("bite5_var", 22829, 0, "Variance", 1.0), ("bite5_cp", 22829, 0, "PointsPerResource", 1.0), ("bite5_energy", 22829, 1, "At60", 0.01),
-    ("bite6_dmg", 31018, 0, "At60", 1.0), ("bite6_var", 31018, 0, "Variance", 1.0), ("bite6_cp", 31018, 0, "PointsPerResource", 1.0), ("bite6_energy", 31018, 1, "At60", 0.01),
-    ("bite_ap", 22829, 0, "APCoef", 1.0), ("bite_cost", 22829, 0, "Cost", 1.0),
-    ("shift_energy", 1322605, 0, "At60", 1.0), ("shift_cd", 1322605, 0, "s:CooldownMs", 0.001), ("shift_mana", 1322605, 0, "CostPct", 0.01), ("innervate_mana", 29166, 0, "CostPct", 0.01), ("cat_ap", 3025, 0, "At60", 1.0),
-    ("ferocity[]", 16934, 1, "Curve", -1.0), ("shredding[]", 16966, 0, "Curve", -1.0), ("savage_fury[]", 16998, 0, "Curve", 0.01), ("sharpened[]", 16942, 0, "Curve", 1.0), ("predatory[]", 16972, 0, "Curve", 0.6),
-    ("natural_instinct[]", 1223242, 0, "Curve", 0.01), ("rend_tear[]", 1223246, 0, "Curve", 0.01), ("furor[]", 17056, 0, "Curve", 0.01), ("heart_str[]", 17003, 2, "Curve", 0.01), ("heart_int[]", 17003, 0, "Curve", 0.01),
-    ("naturalist[]", 17069, 1, "Curve", 0.01), ("reflection[]", 17106, 0, "Curve", 0.01), ("shapeshifter[]", 16833, 0, "Curve", -0.01), ("living_spirit[]", 1309631, 0, "Curve", 0.01), ("majesty[]", 1223082, 0, "Curve", 1.0),
-    ("reach[]", 16819, 1, "Curve", 1.0), ("genesis[]", 1223081, 1, "Curve", 0.01), ("leader", 24932, 0, "At60", 1.0),
-    ("motw", 9885, 1, "At60", 1.0), ("kings", 25898, 0, "At60", 0.01), ("might", 25782, 0, "At60", 1.0), ("battle_shout", 11551, 0, "At60", 1.0), ("strength_totem", 10441, 0, "At60", 1.0), ("agility_totem", 10626, 0, "At60", 1.0),
-    ("windfury_ap", 10612, 1, "At60", 1.0), ("howl", 24597, 0, "At60", 1.0), ("lodestone", 1230164, 0, "At60", 1.0), ("wheel", 1230172, 0, "At60", 1.0), ("lute", 1230653, 1, "At60", 1.0), ("intellect", 10157, 0, "At60", 1.0), ("spirit", 27681, 0, "At60", 1.0),
-    ("mana_spring", 10494, 0, "At60", 2.5), ("wisdom", 25894, 0, "At60", 1.0), ("sunder", 11597, 0, "At60", -1.0), ("faerie_fire", 9907, 0, "At60", -1.0), ("arthas", 11374, 0, "At60", 1.0), ("judgement", 20353, 0, "At60", 1.0),
-];
-/// Spells of which every column is remembered, so that a change the table above does not read is at least reported.
-const WATCH: &[u64] = &[9830, 9850, 9867, 9904, 9896, 22829, 31018, 1322605, 29166, 768, 3025, 16870, 16864, 9907, 16934, 17056, 16966, 16998, 16942, 16972, 1328613, 16958, 16959, 17007, 24932, 1223242, 1223246, 17003, 17069, 17106, 16833, 1309631, 1223082, 16819, 1223081,
-    9885, 25898, 25782, 11551, 10441, 10626, 10612, 10610, 24597, 10157, 27681, 10494, 25894, 20355, 20353, 11717, 11597, 11374];
-
-/// The engine's numbers and the rows they came from.
 fn numbers(s: &Rows) -> Result<(Value, Value), String> {
     let mut k: BTreeMap<String, Value> = BTreeMap::new();
     for &(name, id, n, col, x) in NUMBERS {
@@ -470,10 +441,8 @@ fn tips(db: &Value, tt: &Value, items: &[Value], cons: &[Value]) -> Value {
     }
     let ic = |id: u64| sp[id.to_string()]["i"].as_str().unwrap_or("");
     let named = |n: &str| sp.as_object().into_iter().flat_map(|s| s.values()).find(|v| v["n"] == n && !matches!(v["i"].as_str(), None | Some("" | "temp"))).map_or("", |v| text(&v["i"]));
-    let ability: Map<String, Value> = [("Auto attack", 768), ("Windfury Totem", 10610), ("Shred", 9830), ("Claw", 9850), ("Rake (hit)", 9904), ("Rake (bleed)", 9904), ("Rip", 9896), ("Ferocious Bite", 22829), ("Ravage", 9867), ("Shifting Power", 1322605), ("Innervate", 29166), ("Clearcasting", 16870), ("Faerie Fire", 9907)].iter().map(|(n, i)| (n.to_string(), json!(ic(*i)))).collect();
-    let buff: Map<String, Value> = ["Gift of the Wild:mark_of_the_wild", "Blessing of Kings:kings", "Blessing of Might:might", "Battle Shout:battle_shout", "Strength of Earth Totem:strength_totem", "Grace of Air Totem:agility_totem", "Windfury Totem:windfury_totem", "Leader of the Pack:leader_of_the_pack",
-        "Furious Howl:furious_howl", "Sharpening Wheel:sharpening_wheel", "Lodestone:lodestone", "Enchanted Lute:enchanted_lute", "Arcane Brilliance:arcane_intellect", "Prayer of Spirit:divine_spirit", "Mana Spring Totem:mana_spring", "Blessing of Wisdom:blessing_of_wisdom", "Sunder Armor:sunder", "Faerie Fire:faerie_fire",
-        "Curse of Recklessness:curse_of_recklessness", "Gift of Arthas:gift_of_arthas", "Judgement of Wisdom:judgement_of_wisdom"].iter().map(|x| { let (n, k) = x.split_once(':').unwrap(); (k.to_string(), json!(named(n))) }).collect();
+    let ability: Map<String, Value> = crate::class::ABILITIES.iter().map(|(n, i)| (n.to_string(), json!(ic(*i)))).collect();
+    let buff: Map<String, Value> = crate::class::BUFFS.iter().map(|x| { let (n, k) = x.split_once(':').unwrap(); (k.to_string(), json!(named(n))) }).collect();
     let mut pic: HashMap<u64, &str> = HashMap::new();
     for i in list(&db["items"]).chain(list(&db["itemIcons"])).chain(list(&db["consumables"])) { if !text(&i["icon"]).is_empty() { pic.insert(u(&i["id"]), text(&i["icon"])); } }
     let c: Map<String, Value> = cons.iter().map(|c| u(&c["id"])).chain([7676, 13444, 12662]).map(|i| (i.to_string(), json!(pic.get(&i).unwrap_or(&"")))).collect();

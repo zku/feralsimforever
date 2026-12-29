@@ -1,4 +1,5 @@
 //! Game data, made by `convert.rs` from the wowsims/forever repository: built in, and replaced by newer data when there is some.
+pub use crate::class::K;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::{atomic::{AtomicPtr, Ordering::{Acquire, Release}}, OnceLock};
@@ -137,13 +138,6 @@ pub struct Consumable {
     #[serde(default)] pub mask: u32,
 }
 
-/// The numbers of the cat's abilities, talents (one per rank) and the raid's buffs, as `convert.rs` reads them.
-macro_rules! numbers { ($($n:ident)*; $($t:ident)*) => { #[derive(Clone, Debug, Deserialize)] pub struct K { $(pub $n: f64,)* $(pub $t: Vec<f64>,)* } } }
-numbers!(shred_add shred_x shred_cost claw_add claw_x claw_cost ravage_add ravage_x ravage_cost rake_hit rake_hit_ap rake_tick rake_tick_ap rake_cost rip_tick rip_cp rip_ap rip_cost rip_dur
-    bite5_dmg bite5_var bite5_cp bite5_energy bite6_dmg bite6_var bite6_cp bite6_energy bite_ap bite_cost shift_energy shift_cd shift_mana innervate_mana cat_ap leader
-    motw kings might battle_shout strength_totem agility_totem windfury_ap howl lodestone wheel lute intellect spirit mana_spring wisdom sunder faerie_fire arthas judgement;
-    ferocity shredding savage_fury sharpened predatory natural_instinct rend_tear furor heart_str heart_int naturalist reflection shapeshifter living_spirit majesty reach genesis);
-
 #[derive(Deserialize)]
 struct Raw {
     k: K,
@@ -198,8 +192,8 @@ impl Data {
     }
     /// The data this program was built with.
     pub fn built_in() -> Data {
-        let j = [include_str!("../data/db.json"), include_str!("../data/tips.json"), include_str!("../data/talents.json")].map(String::from);
-        Data::parse(j, serde_json::from_str(include_str!("../data/meta.json")).expect("meta.json")).expect("built-in data")
+        let [a, b, c, m] = crate::class::BUILT_IN;
+        Data::parse([a, b, c].map(String::from), serde_json::from_str(m).expect("meta.json")).expect("built-in data")
     }
 }
 static NOW: AtomicPtr<Data> = AtomicPtr::new(std::ptr::null_mut());

@@ -3,6 +3,7 @@
 //! Talents, items and enchants are hard rules: a character that breaks one is never simulated. A stat that falls short
 //! costs DPS instead while the search climbs, because the way from one good character to the next often leads through one
 //! that is a little short; at the end only those that have enough count.
+pub use crate::class::{stat, STATS};
 use crate::data::db;
 use crate::search::{fits, legal, show, trees, Build, Point, Pool, Space, ONE_HAND, POINTS, USEFUL};
 use crate::stats::{Gear, Setup, Sheet, Talents, NSLOT, SLOTS};
@@ -21,10 +22,6 @@ pub struct Must {
     /// name and the least of it, with all buffs in Cat Form
     pub stats: Vec<(String, f64)>,
 }
-/// Stats a rule can ask for: key, name, and roughly what one more is worth at most (DPS).
-pub const STATS: &[(&str, &str, f64)] = &[("sta", "Stamina", 1.0), ("hit", "% hit", 10.0), ("exp", "% expertise", 10.0), ("crit", "% crit", 10.0), ("int", "Intellect", 1.0), ("spi", "Spirit", 1.0)];
-fn stat(s: &Sheet, k: &str) -> f64 { match k { "sta" => s.sta, "hit" => s.hit, "exp" => s.exp, "crit" => s.crit, "int" => s.int, _ => s.spi } }
-
 /// The rules of one search, and the character it starts from: the base setup, changed until it keeps the hard rules.
 pub struct Rules { pub must: Must, pub from: Setup, price: AtomicU64 }
 impl Rules {

@@ -146,6 +146,10 @@ impl crate::work::Part for Detail {
     }
 }
 impl Detail {
+    /// Per fight, for the page.
+    pub fn info(&self, nf: f64, dur: f64) -> serde_json::Value {
+        serde_json::json!({"shifts": self.shifts as f64 / nf, "omen": self.omens as f64 / nf, "innervates": self.innervates as f64 / nf, "ff": self.ffs as f64 / nf, "mana_end": self.mana_end / nf, "wasted_energy": self.energy_wasted / nf, "wasted_cp": self.cp_wasted as f64 / nf, "rip_up": self.rip_up / nf / dur, "rake_up": self.rake_up / nf / dur, "teas": self.teas as f64 / nf, "potions": self.potions as f64 / nf, "runes": self.runes as f64 / nf, "duration": dur})
+    }
     pub fn add(&mut self, o: &Detail) {
         macro_rules! arr { ($($f:ident)*) => { $( for (a, b) in self.$f.iter_mut().zip(&o.$f) { *a += *b } )* } }
         macro_rules! vecs { ($($f:ident)*) => { $( if self.$f.is_empty() { self.$f = o.$f.clone() } else { for (a, b) in self.$f.iter_mut().zip(&o.$f) { *a += *b } } )* } }
