@@ -269,6 +269,7 @@
   ]
  },
  "notes": {
+  "249396": "5% more Spirit, which only gives mana, is not modelled",
   "269741": "procs against Furbolg only",
   "278229": "procs from spells only",
   "272438": "5% crit for a single attack: nothing worth simulating",

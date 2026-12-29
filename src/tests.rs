@@ -81,6 +81,14 @@ fn climb_finds_the_best_combination() {
     assert!(b.0 > a.0 - 0.3, "every combination {:.2}, climb {:.2}", a.0, b.0);
 }
 /// Between a Claw cat and a Shred cat lies a valley: a search that starts as one has to find the other.
+/// Low item levels are no reason to leave an item out: druids raid with this idol, and it makes Shifting Power 40 mana cheaper.
+#[test]
+fn low_items_are_there() {
+    let d = crate::data::data();
+    for id in [263411, 9449] { assert!(d.db.item(id).is_some(), "item {id} is missing") }
+    let cost = |id| { let mut s = presets::default_setup(); s.gear[16] = Gear { id, ench: 0, sfx: 0 }; Fighter::new(&s).unwrap().env.shift_mana };
+    assert!((0.0..=40.0).contains(&(cost(0) - cost(263411))) && cost(0) > cost(263411) + 20.0, "{} and {}", cost(0), cost(263411));
+}
 #[test]
 fn climb_leaves_the_claw_build() {
     let mut base = presets::default_setup();

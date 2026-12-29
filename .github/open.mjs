@@ -41,5 +41,15 @@ try {
     await page.waitForFunction(q => document.querySelectorAll(q).length > 9, rows, { timeout: 60000 })
     need(!await page.evaluate("$('#dlg').open"), `${what} end with a list`)
   }
+  await page.evaluate("$('#reset').click();$('#rsy').click()")
+  const mine = await page.evaluate("S.setup.gear.map(g=>g.id?{id:g.id,enchant:g.ench}:null)"), was = await page.evaluate('S.setup.talents')
+  mine[16] = { id: 263411 }; mine[1] = { id: 999999 }
+  await page.click('#io'); await page.fill('#iot', JSON.stringify({ class: 'druid', flavor: 'forever', gear: { items: mine }, race: 'NightElf', talents: '050021-55' }))
+  await page.click('[data-all=""]')
+  need((await page.innerText('.gone')).includes('999999'), 'the import names an item that it does not know')
+  await page.click('#ioi'); await page.waitForFunction("!$('#dlg').open")
+  need(await page.evaluate(t => S.setup.talents == t && S.setup.gear[16].id == 263411 && !S.setup.gear[1].id && S.setup.gear[2].ench > 0, was), 'importing only items leaves the talents alone')
+  await page.click('#io'); await page.click('#iou')
+  need(await page.evaluate('S.setup.gear[1].id>0'), 'an import can be undone')
   need(!wrong.length, 'no errors on the page')
 } catch (e) { console.error('failed:', e.message, ...wrong); process.exitCode = 1 } finally { await browser.close(); server?.close() }

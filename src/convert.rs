@@ -119,7 +119,6 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         let (id, ty) = (u(&i["id"]), u(&i["type"]) as usize);
         if !mine(i) || ty == 0 || ty >= SLOT.len() || u(&i["armorType"]) > 2 || ty == 13 && ![2, 3, 4, 5, 6, 8].contains(&u(&i["weaponType"])) || ty == 14 && u(&i["rangedWeaponType"]) != 6 { continue }
         let sc = &i["scalingOptions"]["0"];
-        if f(&sc["ilvl"]) < 40.0 { continue }
         let mut o = Map::new();
         let st = conv(&sc["stats"], &i["pseudoStats"]);
         for (k, v) in [("id", json!(id)), ("n", i["name"].clone()), ("s", json!(SLOT[ty])), ("il", sc["ilvl"].clone()), ("q", json!(i["quality"].as_u64().unwrap_or(1))), ("ph", json!(i["phase"].as_u64().unwrap_or(1))), ("src", json!(source(i, &zone, &npc))), ("ic", json!(text(&i["icon"]))), ("st", json!(st))] { o.insert(k.into(), v); }

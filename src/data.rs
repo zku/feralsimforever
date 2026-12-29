@@ -183,7 +183,7 @@ pub struct Meta {
     /// the versions of the files it was made from
     pub tags: HashMap<String, String>,
 }
-pub const FORMAT: u32 = 3;
+pub const FORMAT: u32 = 4;
 impl Data {
     pub fn parse(json: [String; 3], meta: Meta) -> Result<Data, String> {
         let r: Raw = serde_json::from_str(&json[0]).map_err(|e| format!("db.json: {e}"))?;

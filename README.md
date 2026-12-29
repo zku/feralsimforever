@@ -29,7 +29,7 @@ Needs Rust 1.90 or newer ([rustup.rs](https://rustup.rs)). The build targets the
 
 Icons are loaded by your browser from Wowhead's image server. Without internet the frames stay empty and everything else works. About 400 of the newest items have no icon in the data and show a typical one of their kind.
 
-Import takes a wowsims JSON export. The item box takes any text with item ids or names.
+*Import* takes the text of the [WowSims Exporter](https://www.curseforge.com/wow/addons/wowsimsexporter) addon or a wowsims JSON export, shows what is in it and lets you choose what to take over: everything, or only the items and enchants, so that soloing talents stay out. Items it does not know are named. The addon's bag export goes on the list of items to compare. The item box takes any text with item ids or names.
 
 ## Speed
 
@@ -61,7 +61,7 @@ wowsims/forever is the reference; differences below are the DPS of this simulato
 
 - Default cat: 853.5 against 852.7.
 - 40 characters with random gear, randomly learned talents, race and fight length: 0.08% apart on average, 0.25% at most, with up to 0.2% of that being noise in the reference.
-- 219 items with special effects, one at a time: 214 agree within 0.3%. The other five are four trinkets that summon a pet, which are not modelled and say so in the item list, and Barbaric Belt, whose rage use the reference presses and this one does not.
+- 219 items with special effects, one at a time: 214 agree within 0.3%. The other five are four trinkets that summon a pet, which are not modelled and say so in the item list, and Barbaric Belt, whose rage use the reference presses and this one does not. The 32 below item level 40, such as Manual Crowd Pummeler and Idol of Shifting Tides, agree within 0.6%.
 - Talents: all 52 one at a time, and every rank in between of the 20 that change a cat's damage. All agree; the other 32 change nothing in either simulator.
 - Buffs and consumables: what each one adds or costs, within about 1 DPS, and all 174 pairs tried for what stacks. Juju Flurry could not be compared, because wowsims' rotation never uses it.
 - Weapon enchant procs, all set bonuses, boss types, boss armor and fighting from the front were checked the same way.

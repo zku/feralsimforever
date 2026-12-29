@@ -129,6 +129,8 @@ textarea{width:100%;resize:vertical}
 .prog{height:7px;background:var(--deep);border-radius:4px;overflow:hidden;margin:8px 0} .prog i{display:block;height:100%;background:linear-gradient(90deg,#c8610a,#ff9a3f);transition:width .2s}
 .rank td:first-child{width:30px;color:var(--dim)} .rank td.l,.rank th.l{text-align:left} .rank td{padding-top:7px;padding-bottom:7px} .rank .cur td{background:#2a3a3e} .rank tr:nth-child(2) td:nth-child(2){color:var(--druid);font-weight:600}
 summary{cursor:pointer;margin-bottom:8px;color:var(--dim)} details{margin-bottom:12px} code{color:#ffab5e}
+.take{display:grid;gap:2px;margin:10px 0 14px} .take label{display:grid;grid-template-columns:20px minmax(0,190px) minmax(0,1fr);gap:10px;align-items:baseline;padding:6px 0;margin:0} .gone{border-left:3px solid var(--druid);padding:2px 0 2px 12px;margin:0 0 14px} button[aria-pressed=true]{border-color:var(--druid)}
+@media(max-width:560px){.take label{grid-template-columns:20px minmax(0,1fr)} .take label span{grid-column:2}}
 dialog{background:var(--pane);color:var(--text);border:1px solid #4d6368;border-radius:9px;width:min(700px,94vw);box-shadow:0 18px 60px #000b} dialog::backdrop{background:#080d0ecc}
 @media(prefers-reduced-motion:reduce){.prog i{transition:none}}
 .modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;max-width:860px;margin-bottom:16px}
@@ -516,7 +518,7 @@ function gearTab(){
 let shown=[]
 function list(){
   const k=U.slot,w=S.setup.gear[k],q=F.q.toLowerCase()
-  shown=DB.items.filter(i=>fits(i,k)&&(q?i.n.toLowerCase().includes(q)||(i.src||'').toLowerCase().includes(q):i.il>=F.il||i.id==w.id)&&i.ph<=F.ph)
+  shown=DB.items.filter(i=>fits(i,k)&&(q?i.n.toLowerCase().includes(q)||(i.src||'').toLowerCase().includes(q):i.il>=F.il||i.s=='ranged'||i.id==w.id)&&i.ph<=F.ph)
   shown.sort((a,b)=>(D[b.id]??-1e9)-(D[a.id]??-1e9)||b.il-a.il);shown=shown.slice(0,400)
   const top=Math.max(1,...shown.map(i=>D[i.id]??0))
   $('#list').innerHTML=(w.id&&!q?`<div class="it" tabindex="0" data-i="0">${icon('')}<span class="dim">Leave empty</span><span></span><span></span></div>`:'')+(shown.map(i=>{const d=D[i.id];return`<div class="it ${i.id==w.id?'on':''}" tabindex="0" data-i="${i.id}" data-k="${k}" data-x="${i.id==w.id?w.sfx:DX[i.id]||0}">${icon(itemPic(i),'f'+i.q)}<span><span class="q${i.q}">${esc(i.n+sfn({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]}))}</span>${wh('item',i.id,i.n)}<small>${i.il}${i.dps?`, ${i.hand=='2h'?'two-hand':'one-hand'} ${i.dps.toFixed(1)} DPS`:''}${stats({...i.st,sta:0,armor:0})?', '+stats({...i.st,sta:0,armor:0}):''}${i.sfx?`, ${stats({...(SF({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]})?.[2]||{}),sta:0})||'random suffix'}`:''}${i.note?` <span class="err">${/not model/.test(i.note)?'not modelled':'see note'}</span>`:i.fx?', effect':''}</small></span><span class="d ${d>0.05?'good':d<-0.05?'bad':'dim'}">${d===undefined?'':i.id==w.id?'worn':`${sign(d)}<i style="width:${(100*Math.min(1,Math.abs(d)/top)).toFixed(0)}%"></i>`}</span><button class="bare" data-c="${i.id}" aria-label="Compare this item in Find the best" data-tip="Compare this item in Find the best">${S.bulk.slots[k].some(x=>x==i.id)?'✓':'+'}</button></div>`}).join('')||`<p style="padding:12px">No item matches. Lower the item level or show all phases.</p>`)
@@ -851,9 +853,18 @@ function bulkTab(){
 async function count(){try{const r=await api('count',{setup:S.setup,...bulkReq()});if(!$('#cnt'))return;const n=r.combinations;$('#run').disabled=S.bulk.mode=='mine'&&!S.bulk.freeMine&&n<2;const enc=S.bulk.enc!==false
   $('#cnt').textContent=S.bulk.mode=='db'?`${r.slots.reduce((a,b)=>a+b,0).toLocaleString('en-US')} item and enchant choices, ${n.toExponential(0).replace('e+',' × 10^')} combinations`:n<2?'Pick some items first, or search every item in the game.':`${n>1e7?n.toExponential(0).replace('e+',' × 10^'):n.toLocaleString('en-US')} combinations${enc?' of items and enchants':''}${S.bulk.freeMine?', plus talents':!enc&&n>2e7?'. That will take a while: tick "Also find the best enchants" to search them step by step instead':''}`}catch(e){if($('#cnt')){$('#cnt').innerHTML=`<span class="err">${esc(e.message)}</span>`;$('#run').disabled=true}}}
 function enchBox(k){const B=S.bulk;$('#dlg').innerHTML=`<h2>Enchants to try: ${LAB[k].toLowerCase()}</h2><div class="cols">${goodEnch(k).map(e=>`<label><input type="checkbox" value="${e.id}" ${B.ench[k].includes(e.id)?'checked':''}>${esc(e.n)}<small class="dim"> ${stats(e.st)}</small></label>`).join('')}</div><button class="go" id="eok">Done</button>`;$('#dlg').showModal();$('#eok').onclick=()=>{B.ench[k]=$$('#dlg input:checked').map(x=>+x.value);save();$('#dlg').close();bulkTab()}}
-function pasteBox(){$('#dlg').innerHTML=`<h2>Paste items</h2><p>Any text with item ids or item names, one per line: a bag export, a wowsims export, wowhead links.</p><textarea rows="10" id="pt" aria-label="Items"></textarea><div class="row" style="margin-top:10px"><button class="go" id="pok">Add items</button><button data-x>Cancel</button></div>`;$('#dlg').showModal()
-  $('#pok').onclick=()=>{const t=$('#pt').value,ids=new Set((t.match(/\d{3,6}/g)||[]).map(Number).filter(i=>I[i]));const by=new Map(DB.items.map(i=>[i.n.toLowerCase(),i.id]));t.split(/\n|,/).forEach(l=>{const i=by.get(l.trim().replace(/^\[|\]$/g,'').toLowerCase());if(i)ids.add(i)})
-    let n=0;for(const id of ids){const k=LAB.findIndex((_,k)=>fits(I[id],k));if(k<0)continue;for(const j of k==10||k==12?[k,k+1]:[k])if(!S.bulk.slots[j].includes(id)){S.bulk.slots[j].push(id);n++}}save();$('#dlg').close();bulkTab();if(!n)alertBox('No item of the database was in that text.')}}
+/// Item ids in any text: the items of an addon or wowsims export, else every number and name that is an item.
+function idsIn(t){
+  const ids=new Set(),walk=x=>{if(!x||typeof x!='object')return;if(Array.isArray(x.items))for(const y of x.items)if(+y?.id)ids.add(+y.id);for(const k in x)walk(x[k])}
+  try{walk(JSON.parse(t))}catch{}
+  if(!ids.size){(t.match(/\d{3,6}/g)||[]).forEach(i=>I[i]&&ids.add(+i));const by=new Map(DB.items.map(i=>[i.n.toLowerCase(),i.id]));t.split(/\n|,/).forEach(l=>{const i=by.get(l.trim().replace(/^\[|\]$/g,'').toLowerCase());if(i)ids.add(i)})}
+  return[...ids]
+}
+/// Put items on the list to compare, each where it fits. Returns how many the database does not have.
+function addItems(ids){let no=0;for(const id of ids){const k=I[id]?LAB.findIndex((_,k)=>fits(I[id],k)):-1;if(k<0){no++;continue}for(const j of k==10||k==12?[k,k+1]:[k])if(!S.bulk.slots[j].includes(id))S.bulk.slots[j].push(id)}save();return no}
+const missed=n=>n==1?'One item is':`${n} items are`
+function pasteBox(){$('#dlg').innerHTML=`<h2>Paste items</h2><p>Any text with item ids or item names, one per line: a bag export of the addon, a wowsims export, wowhead links.</p><textarea rows="10" id="pt" aria-label="Items"></textarea><div class="row" style="margin-top:10px"><button class="go" id="pok">Add items</button><button data-x>Cancel</button></div>`;$('#dlg').showModal()
+  $('#pok').onclick=()=>{const ids=idsIn($('#pt').value),no=addItems(ids);$('#dlg').close();bulkTab();if(!ids.length)alertBox('No item of the database was in that text.');else if(no)alertBox(`${missed(no)} not in the database or not for druids. The rest is on the list.`)}}
 
 let J=null,poll
 async function run(q,kind){
@@ -1174,18 +1185,65 @@ $('#reset').onclick=()=>{
 }
 
 // ------------------------------------------------------------ import and export
+let WAS=null
+const PARTS=[['gear','Items and enchants',['gear']],['talents','Talents',['talents']],['race','Race',['race']],['apl','Rotation',['apl']],['buffs','Buffs and consumables',['buffs','consumes']],['fight','Fight settings',['encounter','prowl','prepull_clearcasting','bite_book','extra','extra_dps']]]
+const treePts=t=>parseT(t).map(r=>r.reduce((a,b)=>a+b,0)).join('/')
+/// What a text holds: `s` the parts of a character, `off` why a part cannot be used, `left` what is left out, or `bag` loose items.
+async function readChar(text){
+  let j;try{j=JSON.parse(text)}catch{throw Error('This is not a complete export. Copy the whole text and paste it again.')}
+  const s={},off={},left=[]
+  if(Array.isArray(j?.gear)&&j.encounter){Object.assign(s,clone(INFO.setup),j);s.apl=renew(s.apl);s.consumes=tidyCons(s.consumes||[])}
+  else{
+    const p=j?.player||j?.raid?.parties?.[0]?.players?.[0]||j||{},it=p.equipment?.items||p.gear?.items||p.items,cls=String(p.class||'').replace(/^class/i,'')
+    if(cls&&!/druid/i.test(cls))throw Error(`This character is a ${cls.toLowerCase()}. The simulator is for druids.`)
+    // the addon's bag export is a bare list, in no order: a worn set has every item at its own slot
+    if(p==j&&Array.isArray(j.items)&&!cls&&!(it.length>8&&it.every((x,k)=>!x||!I[x.id]||k<17&&fits(I[x.id],k))))return{bag:idsIn(text)}
+    if(Array.isArray(it))s.gear=LAB.map((_,k)=>{const x=it[k]||{};return{id:+x.id||0,ench:+x.enchant||0,sfx:+(x.randomSuffix||x.random_suffix)||0}})
+    const t=p.talentsString||p.talents_string||p.talents
+    if(p.flavor&&p.flavor!='forever')off.talents='from another version of the game';else if(typeof t=='string'&&/[1-9]/.test(t))s.talents=t
+    const race=String(p.race||'').toLowerCase().replace(/[^a-z]/g,'');s.race=race&&INFO.races.find(r=>race.includes(r.toLowerCase().replace(/ /g,'')))
+    if(!s.race){delete s.race;if(race)off.race=`${p.race} is not known here`}
+    if(!s.gear&&!s.talents)throw Error('There is no character in this text.')
+  }
+  if(s.gear){s.gear=s.gear.map((g,k)=>{
+    g={...g};if(g.id&&!I[g.id]){left.push(`${LAB[k]}: <a href="https://www.wowhead.com/forever/item=${+g.id}" target="_blank" rel="noopener noreferrer">item ${+g.id}</a> is not in the database, so the slot will be empty.`);return{id:0,ench:0,sfx:0}}
+    if(g.ench&&!EN(g.ench,k)){left.push(`${LAB[k]}: enchant ${+g.ench} is not in the database, so it is left out.`);g.ench=0}
+    if(g.sfx&&!SF(g)){left.push(`${LAB[k]}: the random bonus of ${esc(I[g.id]?.n||'the item')} does nothing for a cat or is not in the database, so it is left out.`);g.sfx=0}
+    return g});if(!s.gear.some(g=>g.id)){delete s.gear;off.gear='nothing that the database has'}}
+  if(s.talents){let no;try{no=(await api('check',{...S.setup,talents:s.talents})).problem}catch(e){no=e.message}if(no){delete s.talents;off.talents=no}}
+  return{s,off,left}
+}
+function partText(k,s){
+  const same=PARTS.find(p=>p[0]==k)[2].every(f=>JSON.stringify(s[f])==JSON.stringify(S.setup[f])),n=s.gear?.filter(g=>g.id).length,e=s.gear?.filter(g=>g.ench).length
+  const t=k=='gear'?`${n} item${n==1?'':'s'}, ${e} enchant${e==1?'':'s'}`:k=='talents'?treePts(s.talents)+(same?'':`, you have ${treePts(S.setup.talents)} here`):k=='race'?s.race:k=='apl'?rotName(s.apl):k=='fight'?`${s.encounter.duration} seconds`:`${s.consumes.length} consumables`
+  return esc(t)+(same?', the same as here':'')
+}
 $('#io').onclick=()=>{
-  $('#dlg').innerHTML=`<h2>Import or export</h2><p>This is your whole character. Paste one from here, or a JSON export of a wowsims character, and import it.</p><textarea id="iot" rows="14" aria-label="Character"></textarea><p id="ioe" class="err small"></p><div class="row"><button class="go" id="ioi">Import</button><button id="ioc">Copy</button><button data-x>Close</button></div>`
-  $('#iot').value=JSON.stringify(S.setup,null,1);$('#dlg').showModal()
-  $('#ioc').onclick=()=>{$('#iot').select();navigator.clipboard?.writeText($('#iot').value)}
-  $('#ioi').onclick=async()=>{try{
-    const j=JSON.parse($('#iot').value);let s=clone(S.setup)
-    if(j.gear&&j.encounter){s={...clone(INFO.setup),...j};s.apl=renew(s.apl);s.consumes=tidyCons(s.consumes||[])}
-    else{const p=j.player||j.raid?.parties?.[0]?.players?.[0]||j,it=p.equipment?.items||p.gear?.items||p.items;if(!it)throw Error('No gear found in that text.')
-      s.gear=LAB.map((_,k)=>{const x=it[k]||{};return{id:x.id||0,ench:x.enchant||0,sfx:x.randomSuffix||x.random_suffix||0}});const t=p.talentsString||p.talents_string||p.talents;if(typeof t=='string')s.talents=t
-      const miss=s.gear.filter(g=>g.id&&!I[g.id]).map(g=>g.id);if(miss.length)s.gear.forEach(g=>{if(!I[g.id])g.id=g.ench=g.sfx=0})
-      const r=INFO.races.find(r=>(p.race||'').toLowerCase().includes(r.toLowerCase().replace(/ /g,'')));if(r)s.race=r}
-    const c=await api('check',s);if(c.problem)throw Error(`Not imported: ${c.problem}.`);S.setup=s;$('#dlg').close();changed()}catch(e){$('#ioe').textContent=e.message}}
+  $('#dlg').innerHTML=`<h2>Import</h2><p>Paste the text of the <a href="https://www.curseforge.com/wow/addons/wowsimsexporter" target="_blank" rel="noopener noreferrer">WowSims Exporter</a> addon, a JSON export of a wowsims character, or a character copied from this page.</p><textarea id="iot" rows="5" aria-label="Character to import" placeholder="Paste here"></textarea><div id="iop" aria-live="polite"></div><div class="row"><button class="go" id="ioi" disabled>Import</button>${WAS?'<button id="iou">Undo the last import</button>':''}<button data-x>Close</button></div>
+  <h2 style="margin-top:22px">Export</h2><p>Your whole character with rotation, buffs and fight, to keep or to share.</p><div class="row"><button id="ioc">Copy my character</button></div><details style="margin-top:10px"><summary>Show it as text</summary><textarea id="iox" rows="8" readonly aria-label="Your character as text"></textarea></details>`
+  $('#iox').value=JSON.stringify(S.setup,null,1);$('#dlg').showModal();$('#iot').focus()
+  $('#ioc').onclick=async()=>{const b=$('#ioc');try{await navigator.clipboard.writeText($('#iox').value);b.textContent='Copied'}catch{$('#dlg details').open=true;$('#iox').select();b.textContent='Copy the marked text'}}
+  if(WAS)$('#iou').onclick=()=>{S.setup=WAS;WAS=null;$('#dlg').close();D={};changed()}
+  let R=null,turn=0
+  // S.take remembers which parts were not wanted last time
+  const on=k=>R.s[k=='fight'?'encounter':k]!==undefined&&!(S.take||[]).includes(k)
+  const show=()=>{
+    const go=$('#ioi'),box=$('#iop');go.disabled=true;go.textContent='Import';if(!R){box.innerHTML='';return}
+    if(R.bag){const no=R.bag.filter(i=>!I[i]).length,n=R.bag.length-no;box.innerHTML=`<p style="margin-top:12px">These are items from your bags, not a character. ${n?`Put ${n==1?'the one':`the ${n}`} that a cat can use on the list to compare with what you wear?`:'None of them is in the database.'}${n&&no?` <span class="dim">${missed(no)} not in the database or not for druids.</span>`:''}</p>`;go.textContent='Compare them';go.disabled=!n;return}
+    const have=PARTS.filter(([k])=>on(k)||R.s[k=='fight'?'encounter':k]!==undefined||R.off[k]),yes=have.filter(([k])=>on(k)),all=have.filter(([k])=>!R.off[k])
+    box.innerHTML=`<div class="row" style="margin-top:12px"><span class="dim">Take over</span><button class="small" data-all="1" aria-pressed="${yes.length==all.length}">Everything</button>${R.s.gear?`<button class="small" data-all="" aria-pressed="${yes.length==1&&yes[0][0]=='gear'}">Only items and enchants</button>`:''}</div><div class="take">${have.map(([k,n])=>`<label class="${R.off[k]?'dim':''}"><input type="checkbox" data-part="${k}" ${on(k)?'checked':''} ${R.off[k]?'disabled':''}><b>${n}</b><span class="dim">${R.off[k]?`Not possible: ${esc(R.off[k])}`:partText(k,R.s)}</span></label>`).join('')}</div>${R.left.length?`<div class="small gone"><b>Left out</b>${R.left.map(t=>`<div>${t}</div>`).join('')}</div>`:''}`
+    go.disabled=!yes.length;go.textContent=!yes.length?'Nothing ticked':yes.length==have.length?'Import everything':`Import ${yes.map(([,n])=>n.toLowerCase()).join(', ').replaceAll(' and ',', ').replace(/, ([^,]*)$/,' and $1')}`
+    const set=(k,v)=>S.take=(S.take||[]).filter(x=>x!=k).concat(v?[]:[k])
+    $$('[data-part]').forEach(x=>x.onchange=()=>{const k=x.dataset.part;set(k,x.checked);save();show();$(`[data-part=${k}]`).focus()})
+    $$('[data-all]').forEach(x=>x.onclick=()=>{const v=x.dataset.all;all.forEach(([k])=>set(k,v||k=='gear'));save();show();$(`[data-all="${v}"]`).focus()})
+  }
+  $('#iot').oninput=async()=>{const me=++turn,t=$('#iot').value.trim();let r=null,err='';if(t)try{r=await readChar(t)}catch(e){err=e.message}if(me!=turn||!$('#iop'))return;R=r;show();if(err)$('#iop').innerHTML=`<p class="err small">${esc(err)}</p>`}
+  $('#ioi').onclick=async()=>{
+    if(R.bag){addItems(R.bag);S.bulk.mode='mine';save();$('#dlg').close();U.tab='Find the best';draw();return}
+    const s=clone(S.setup);for(const[k,,f]of PARTS)if(on(k))for(const x of f)if(x in R.s)s[x]=clone(R.s[x])
+    let no;try{no=(await api('check',s)).problem}catch(e){no=e.message}
+    if(no){$('#iop').insertAdjacentHTML('beforeend',`<p class="err small">Not imported: ${esc(no)}.</p>`);return}
+    WAS=clone(S.setup);S.setup=s;$('#dlg').close();D={};changed()}
 }
 
 ;(async()=>{
