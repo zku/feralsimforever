@@ -309,7 +309,8 @@ fn sets(src: &str, items: &[Value], s: &Rows) -> Value {
         match n { // read from the code of wowsims, not from data
             "Feralheart Raiment" => fix("4", json!({"k": "nature_bounty"})), "Wildheart Raiment" => fix("5", json!({"k": "nature_bounty"})),
             "Shadowcraft Armor" => fix("5", json!({"k": "proc", "ppm": 0.8, "mask": W | WF, "act": [{"t": "energy", "amt": 20}]})),
-            "Symbols of Unending Life" => fix("3", json!({"k": "finisher_refund", "amt": 30})), _ => {}
+            "Symbols of Unending Life" => fix("3", json!({"k": "finisher_refund", "amt": 30})),
+            "Bonescythe Armor" => { fix("4", json!({"k": "head_rush"})); fix("8", json!({"k": "revealed_flaw"})) } _ => {}
         }
         if !o.is_empty() { out.insert(n.into(), Value::Object(o)); }
     }
@@ -330,6 +331,12 @@ fn bonus(ids: &[String], s: &Rows) -> Value {
                 "A_MOD_RATING" if mi & 0x80_0000 != 0 => add("exp"), "A_MOD_RATING" if mi & 224 != 0 => add("hit"),
                 "A_MOD_MELEE_ATTACK_POWER_VERSUS" => vs.push(json!([(1..10).filter(|t| mi >> (t - 1) & 1 == 1).filter_map(mob).map(|t| 1u32 << (t - 1)).sum::<u32>(), {"ap": bp}])),
                 "A_ADD_FLAT_MODIFIER" if mi == 11 && u(&e["ClassFlags"]["Mask"]["1"]) == 0x8000_0000 => fx.push(json!({"k": "shift_cd", "s": -bp / 1000.0})),
+                m @ ("A_ADD_FLAT_MODIFIER" | "A_ADD_PCT_MODIFIER") if u(&e["ClassFlags"]["Family"]) == class::FAMILY => {
+                    let spells: Vec<&str> = class::FLAGS.iter().filter(|(_, w, x)| u(&e["ClassFlags"]["Mask"][w.to_string()]) & x != 0).map(|x| x.0).collect();
+                    if spells.is_empty() { continue }
+                    if m == "A_ADD_FLAT_MODIFIER" && mi == 14 { fx.push(json!({"k": "cost", "spells": spells, "amt": -bp})) }
+                    if m == "A_ADD_PCT_MODIFIER" && mi == 0 { fx.push(json!({"k": "harder", "spells": spells, "pct": bp})) }
+                }
                 "A_PROC_TRIGGER_SPELL" => {
                     let r = s.get(id).unwrap();
                     let (acts, m) = (s.actions(u(&e["TriggerID"])), s.mask(id).unwrap_or(0));

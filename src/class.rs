@@ -29,6 +29,17 @@ pub const WEAPONS: &[u64] = &[2, 3, 4, 5, 6, 8];
 pub const TWO_HANDED: bool = true;
 /// What an effect that names damage hears besides hits with damage.
 pub const DRY: u64 = 0;
+/// The class's number in spell data and the abilities that item effects can change; the cat's few are read by hand.
+pub const FAMILY: u64 = 0;
+pub const FLAGS: &[(&str, usize, u64)] = &[];
+/// Holds two weapons.
+pub const DUAL: bool = false;
+/// Attack power from a point of Strength.
+pub const STR_AP: f64 = 2.0;
+/// Uses mana.
+pub const MANA: bool = true;
+/// The weapons a build is tried with first: the ones worn.
+pub fn arm(gear: [crate::stats::Gear; crate::stats::NSLOT], _: &str, _: &crate::search::Space) -> [crate::stats::Gear; crate::stats::NSLOT] { gear }
 pub const RANGED: &[u64] = &[6];
 /// Weapon enchants work on the paw for auto attacks only: 1 white swing, 2 ability, 4 Windfury strike.
 pub const ON_WEAPON: u64 = 1;

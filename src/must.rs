@@ -5,7 +5,7 @@
 //! that is a little short; at the end only those that have enough count.
 pub use crate::class::{stat, STATS};
 use crate::data::db;
-use crate::search::{fits, legal, show, trees, Build, Point, Pool, Space, ONE_HAND, POINTS, USEFUL};
+use crate::search::{fits, legal, show, trees, Build, Point, Pool, Space, ONE_HAND, plain, POINTS, USEFUL};
 use crate::stats::{Gear, Setup, Sheet, Talents, NSLOT, SLOTS};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
@@ -75,10 +75,13 @@ impl Must {
         from.gear.resize(NSLOT, Gear::default());
         let two = |id: u32| d.item(id).map_or(false, |i| i.hand.as_deref() == Some("2h"));
         let mut taken: Vec<(usize, u32)> = vec![];
-        for &id in &self.items {
+        // what goes in one hand only comes first
+        let mut items = self.items.clone();
+        if crate::class::DUAL { items.sort_by_key(|id| d.item(*id).map_or(true, |i| i.hand.as_deref() == Some("1h"))) }
+        for id in items {
             let i = d.item(id).ok_or_else(|| format!("item {id} is not in the database"))?;
             let k = (0..NSLOT).find(|&k| fits(i, k)).ok_or_else(|| format!("{} does not go in any slot", i.n))?;
-            let (pair, sfx) = (matches!(k, 10 | 12), if i.sfx.is_empty() { vec![0] } else { i.sfx.iter().map(|x| x.0).collect() });
+            let (pair, sfx) = (matches!(k, 10 | 12) || k == 14 && fits(i, 15), if i.sfx.is_empty() { vec![0] } else { i.sfx.iter().map(|x| x.0).collect() });
             if taken.iter().filter(|t| t.0 == k).count() > pair as usize { return Err(format!("{} has no place beside the other {} you ask for", i.n, if pair { "two" } else { "item" })) }
             taken.push((k, id));
             let worn = from.gear.iter().any(|g| g.id == id);
@@ -87,13 +90,13 @@ impl Must {
             if !worn && kept(k) && (!pair || kept(k + 1)) { return Err(format!("{} has no place: you keep what you wear there", i.n)) }
             if pair {
                 // it can go in either place; the options of both stay
-                for j in [k, k + 1] { if sp.slots[j].is_empty() { if worn { continue } sp.slots[j].push(from.gear[j]) } for &s in &sfx { let g = Gear { id, ench: 0, sfx: s }; if !sp.slots[j].contains(&g) { sp.slots[j].push(g) } } }
-                if !worn { let j = [k, k + 1].into_iter().find(|&j| !self.items.contains(&from.gear[j].id)).unwrap(); from.gear[j] = Gear { id, ench: 0, sfx: sfx[0] } }
+                for j in [k, k + 1] { if sp.slots[j].is_empty() { if worn { continue } sp.slots[j].push(from.gear[j]) } for &s in &sfx { let g = Gear { id, ench: if plain(j) { 0 } else { from.gear[j].ench }, sfx: s }; if !sp.slots[j].contains(&g) { sp.slots[j].push(g) } } }
+                if !worn { let j = [k, k + 1].into_iter().find(|&j| !self.items.contains(&from.gear[j].id)).unwrap(); from.gear[j] = Gear { id, ench: if plain(j) { 0 } else { from.gear[j].ench }, sfx: sfx[0] } }
                 continue;
             }
             let was = from.gear[k];
             sp.slots[k].retain(|g| g.id == id);
-            if sp.slots[k].is_empty() { for &s in &sfx { if worn && s != was.sfx { continue } sp.slots[k].push(Gear { id, sfx: s, ench: if k == 15 || k == 16 { 0 } else if k == 14 && !two(id) && d.enchant(was.ench, "weapon").map_or(false, |e| e.two != 0) { ONE_HAND } else { was.ench } }) } }
+            if sp.slots[k].is_empty() { for &s in &sfx { if worn && s != was.sfx { continue } sp.slots[k].push(Gear { id, sfx: s, ench: if plain(k) { 0 } else if k == 14 && !two(id) && d.enchant(was.ench, "weapon").map_or(false, |e| e.two != 0) { ONE_HAND } else { was.ench } }) } }
             if pool.enchants { let mut one = Space::default(); one.slots[k] = sp.slots[k].clone(); pool.add_enchants(&mut one, from); sp.slots[k] = one.slots[k].clone() }
             if !worn { from.gear[k] = sp.slots[k][0] }
             if k == 14 && two(id) { from.gear[15] = Gear::default(); sp.slots[15] = vec![] }

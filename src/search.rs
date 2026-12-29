@@ -7,6 +7,7 @@
 //! * `best` climbs instead: from the current character it tries every single change, keeps the few best characters,
 //!   and repeats; then it races every combination of the options that came close. For spaces too big to enumerate.
 pub use crate::class::USEFUL;
+use crate::class;
 use crate::must::Rules;
 use crate::data::{db, Item};
 use crate::engine::Ready;
@@ -45,7 +46,7 @@ impl Point {
         let g = &self.gear;
         for k in [10, 12] { if g[k].id != 0 && g[k].id == g[k + 1].id { return false } }
         let d = db();
-        if g[15].id != 0 && (g[14].id == g[15].id || d.item(g[14].id).map_or(false, |i| i.hand.as_deref() == Some("2h"))) { return false }
+        if g[15].id != 0 && (g[14].id == g[15].id && !(class::DUAL && d.item(g[14].id).map_or(false, |i| i.u == 0)) || d.item(g[14].id).map_or(false, |i| i.hand.as_deref() == Some("2h"))) { return false }
         let mut lim: Vec<(u32, u32, u32)> = vec![];
         for x in g { if let Some(Some((c, n))) = d.item(x.id).map(|i| i.lc) { match lim.iter_mut().find(|l| l.0 == c) { Some(l) => { l.2 += 1; if l.2 > n { return false } } None => lim.push((c, n, 1)) } } }
         true
@@ -377,7 +378,7 @@ impl<'a> Search<'a> {
         let mut loss: Loss = HashMap::new();
         // every kind of cat in the gear of `p`, best first; `each` keeps one per build and one per rotation
         let kinds = async |p: &Point| -> Vec<Row> {
-            let v: Vec<Point> = tals.iter().flat_map(|t| apls.iter().map(move |a| (t, a))).map(|(t, a)| Point { gear: p.gear, tal: t.clone(), apl: a.clone() }).collect();
+            let v: Vec<Point> = tals.iter().flat_map(|t| apls.iter().map(move |a| (t, a))).map(|(t, a)| Point { gear: class::arm(p.gear, t, sp), tal: t.clone(), apl: a.clone() }).collect();
             self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), v.len(), 64).await.0
         };
         self.view(|w| w.phase = "first look at every build and rotation".into());
@@ -588,8 +589,9 @@ impl Space {
                     let mut s = HashSet::new();
                     for x in list(14) {
                         let two = db().item(x.id).map_or(false, |i| i.hand.as_deref() == Some("2h"));
-                        for y in &off { let y = if two { Gear::default() } else { *y }; if s.insert((x, y)) { v.push(Pick::Pair(14, x, y)) } }
+                        for y in &off { let y = if two { Gear::default() } else { *y }; if class::DUAL { let mut p = b.clone(); p.gear = [Gear::default(); NSLOT]; p.gear[14] = x; p.gear[15] = y; if !p.wearable() { continue } } if s.insert((x, y)) { v.push(Pick::Pair(14, x, y)) } }
                     }
+                    if v.is_empty() { v.push(Pick::Pair(14, b.gear[14], b.gear[15])) }
                     o.push(v);
                 }
                 11 | 13 | 15 => {}
@@ -645,7 +647,7 @@ impl Space {
                 let miss = (*need as usize).saturating_sub(worn.len());
                 if miss < 2 || miss > add.len() { continue }
                 let mut q = p.clone();
-                for (_, k, g) in &add[..miss] { q.gear[*k] = *g; if *k == 14 { q.gear[15] = Gear::default() } }
+                for (_, k, g) in &add[..miss] { q.gear[*k] = *g; if *k == 14 && !class::DUAL { q.gear[15] = Gear::default() } }
                 out.insert(q.canon());
             }
         }
@@ -661,15 +663,18 @@ impl Default for Pool { fn default() -> Pool { Pool { max_ilvl: 999, min_ilvl: 0
 pub fn slot_name(k: usize) -> &'static str { match k { 10 | 11 => "finger", 12 | 13 => "trinket", 14 | 15 => "weapon", _ => SLOTS[k] } }
 pub fn fits(i: &Item, k: usize) -> bool {
     let h = i.hand.as_deref();
-    i.s == slot_name(k) && match k { 14 => h != Some("oh"), 15 => h == Some("oh") && i.wt.as_deref() == Some("Held"), _ => true }
+    i.s == slot_name(k) && match k { 14 => h != Some("oh"), 15 if class::DUAL => matches!(h, Some("oh" | "1h")), 15 => h == Some("oh") && i.wt.as_deref() == Some("Held"), _ => true }
 }
+/// Slots that take no enchant.
+pub fn plain(k: usize) -> bool { matches!(k, 10..=13 | 16) || k == 15 && !class::DUAL }
 /// At least as much of everything, and more of something or first in line.
 fn beats(a: &[f64; 16], b: &[f64; 16], first: bool) -> bool { a.iter().zip(b).all(|(q, w)| q >= w) && (first || a.iter().zip(b).any(|(q, w)| q > w)) }
 fn vector(i: &Item, st: &crate::data::St, mob: u32, stamina: bool) -> [f64; 16] {
     let mut s = *st;
     for (m, x) in &i.vs { if *m == mob && *m != 0 { s.add(x) } }
-    // rating and percent of the same thing are one stat; Strength is never worth less than two attack power
-    [s.str, s.agi, s.int, s.spi, s.ap + 2.0 * s.str + s.agi, s.hit + 10.0 * s.hitp, s.crit + 14.0 * s.critp, s.haste + 10.0 * s.hastep, s.exp + 10.0 * s.expp, s.arp, s.phys, s.mp5, s.wskill, i.dps, if stamina { s.sta } else { 0.0 }, 0.0]
+    if !class::MANA { s.int = 0.0; s.spi = 0.0; s.mp5 = 0.0 }
+    // rating and percent of the same thing are one stat; Strength is never worth less than the attack power it gives
+    [s.str, s.agi, s.int, s.spi, s.ap + class::STR_AP * s.str + s.agi, s.hit + 10.0 * s.hitp, s.crit + 14.0 * s.critp, s.haste + 10.0 * s.hastep, s.exp + 10.0 * s.expp, s.arp, s.phys, s.mp5, s.wskill, i.dps, if stamina { s.sta } else { 0.0 }, 0.0]
 }
 impl Pool {
     pub fn space(&self, base: &Setup) -> Space {
@@ -681,7 +686,7 @@ impl Pool {
             let ok = |i: &Item| fits(i, k) && i.il <= self.max_ilvl && i.il >= self.min_ilvl && i.ph <= self.phase && i.q <= self.quality && !self.ban.contains(&i.id) && (self.src.is_empty() || self.src.iter().any(|s| i.src.contains(s.as_str())));
             // an item with random suffixes is one candidate per suffix
             let v: Vec<(&Item, [f64; 16], bool, u32)> = d.items.iter().filter(|i| ok(i)).flat_map(|i| {
-                let special = !i.fx.is_empty() || i.set.as_ref().map_or(false, |s| d.sets.contains_key(s));
+                let special = !i.fx.is_empty() || class::DUAL && !i.skill.is_empty() || i.set.as_ref().map_or(false, |s| d.sets.contains_key(s));
                 let plain = vector(i, &i.st, base.encounter.mob_type, self.stamina);
                 if i.sfx.is_empty() { vec![(i, plain, special, 0)] } else {
                     let mut w: Vec<_> = i.sfx.iter().map(|x| { let mut st = i.st; st.add(&x.2); (i, vector(i, &st, base.encounter.mob_type, self.stamina), false, x.0) }).collect();
@@ -691,13 +696,13 @@ impl Pool {
                 }
             }).collect();
             // beaten: another item has at least as much of everything (two of them for rings and trinkets, which come in pairs)
-            let need = if matches!(k, 10..=13) { 2 } else { 1 };
+            let need = if matches!(k, 10..=13) || class::DUAL && k >= 14 && k < 16 { 2 } else { 1 };
             let kept: Vec<(&Item, u32)> = v.iter().enumerate().filter(|(a, (i, x, special, _))| {
                 if x.iter().all(|z| *z <= 0.0) && !special { return false }
                 let two = i.hand.as_deref() == Some("2h");
                 *special || v.iter().enumerate().filter(|(c, (j, y, _, _))| {
                     // a two-hander says nothing about a one-hander that leaves room for an off hand
-                    c != a && !(k == 14 && !two && j.hand.as_deref() == Some("2h")) && beats(y, x, c < a)
+                    c != a && !(k == 14 && !two && j.hand.as_deref() == Some("2h")) && (!class::DUAL || i.wt == j.wt && i.spd == j.spd) && beats(y, x, c < a)
                 }).map(|x| x.1 .0.id).fold(vec![], |mut o: Vec<u32>, id| { if !o.contains(&id) || need == 1 { o.push(id) } o }).len() < need
             }).map(|x| (x.1 .0, x.1 .3)).collect();
             // enchants: the ones no other enchant beats, on every item
@@ -707,7 +712,7 @@ impl Pool {
                 let two = i.hand.as_deref() == Some("2h");
                 let from = sp.slots[k].len();
                 for &e in &en {
-                    if matches!(k, 10..=13 | 15 | 16) && e != 0 { continue }
+                    if plain(k) && e != 0 { continue }
                     if k == 14 && !two && d.enchant(e, "weapon").map_or(false, |x| x.two != 0) { continue }
                     sp.slots[k].push(Gear { id: i.id, ench: e, sfx: *s });
                 }
@@ -719,7 +724,7 @@ impl Pool {
     }
     /// The enchants of a slot that no other one beats in every stat.
     fn enchants_for(&self, k: usize) -> Vec<u32> {
-        if matches!(k, 10..=13 | 15 | 16) { return vec![] }
+        if plain(k) { return vec![] }
         let e: Vec<_> = db().enchants.iter().filter(|e| e.s == slot_name(k) && e.ph <= self.phase && !e.n.starts_with("Off-Hand")).collect();
         let ev = |e: &crate::data::Enchant| { let i = Item { st: e.st, dps: e.wd, ..blank() }; vector(&i, &i.st, 0, self.stamina) };
         e.iter().enumerate().filter(|(a, x)| {
@@ -739,6 +744,7 @@ impl Pool {
             let mut v = have.clone();
             for g in &have {
                 if g.id == 0 { continue }
+                if class::DUAL && k == 15 && d.item(g.id).map_or(true, |i| i.dps == 0.0) { continue }
                 let two = d.item(g.id).map_or(false, |i| i.hand.as_deref() == Some("2h"));
                 for &e in &en { let x = Gear { ench: e, ..*g }; if !(k == 14 && !two && d.enchant(e, "weapon").map_or(false, |x| x.two != 0)) && !v.contains(&x) { v.push(x) } }
             }

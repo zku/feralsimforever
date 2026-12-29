@@ -29,6 +29,32 @@ pub const WEAPONS: &[u64] = &[1, 2, 3, 4, 9];
 pub const TWO_HANDED: bool = false;
 /// What an effect that names damage hears besides hits with damage: Garrote and Rupture (32), Death Mark (64).
 pub const DRY: u64 = 96;
+/// The class's number in spell data and the abilities that item effects can change, with the bit each of them has there.
+pub const FAMILY: u64 = 8;
+pub const FLAGS: &[(&str, usize, u64)] = &[("sinister_strike", 0, 0x2), ("backstab", 0, 0x4), ("garrote", 0, 0x100), ("ambush", 0, 0x200), ("eviscerate", 0, 0x20000), ("slice_and_dice", 0, 0x40000), ("expose_armor", 0, 0x80000), ("rupture", 0, 0x10_0000),
+    ("hemorrhage", 0, 0x200_0000), ("ghostly_strike", 0, 0x400_0000), ("shank", 0, 0x2000_0000), ("mutilate", 1, 0x2), ("death_mark", 2, 0x4)];
+/// Holds two weapons.
+pub const DUAL: bool = true;
+/// Attack power from a point of Strength.
+pub const STR_AP: f64 = 1.0;
+/// Uses mana.
+pub const MANA: bool = false;
+/// The weapons a build is tried with first: the ones worn, unless its talents ask for another kind and the search has some.
+pub fn arm(mut gear: [crate::stats::Gear; crate::stats::NSLOT], tal: &str, sp: &crate::search::Space) -> [crate::stats::Gear; crate::stats::NSLOT] {
+    let t = crate::stats::Talents::parse(tal);
+    let d = crate::data::db();
+    let dagger = |id: u32| d.item(id).is_some_and(|i| i.wt.as_deref() == Some("Dagger"));
+    // Mutilate needs two daggers, Puncturing Wounds one, and Aggression without them is for Sinister Strike
+    let stab = t.a(16) > 0.0 || t.c(3) > 0.0;
+    for k in [14, 15] {
+        let want = if k == 14 { stab } else if t.a(16) > 0.0 { true } else { continue };
+        if dagger(gear[k].id) == want || k == 14 && t.s(15) > 0.0 { continue }
+        let other = gear[29 - k].id;
+        let best = sp.slots[k].iter().filter(|g| dagger(g.id) == want && (g.id != other || d.item(other).is_some_and(|i| i.u == 0))).max_by(|a, b| { let v = |g: &crate::stats::Gear| d.item(g.id).map_or(0.0, |i| i.dps) + if g.ench == gear[k].ench { 0.01 } else { 0.0 }; v(a).total_cmp(&v(b)) });
+        if let Some(g) = best { gear[k] = *g }
+    }
+    gear
+}
 pub const RANGED: &[u64] = &[1, 2, 3, 4];
 /// What sets off a weapon's own effect and its enchant: 1 white swing, 2 ability, 4 Windfury strike.
 pub const ON_WEAPON: u64 = 39;
@@ -109,7 +135,7 @@ pub fn weights() -> Vec<(&'static str, f64, St, f64)> {
 
 /// What else wowsims has to know about a character: the poisons, and the two switches of its rotation that its page sets.
 pub fn dress(p: &mut serde_json::Value, s: &crate::stats::Setup) {
-    p["consumables"] = serde_json::json!({"mh_weapon_imbue_id": s.poisons[0], "oh_weapon_imbue_id": s.poisons[1]});
+    p["consumables"] = serde_json::json!({"mh_weapon_imbue_id": s.poison(0), "oh_weapon_imbue_id": s.poison(1)});
     let t = crate::stats::Talents::parse(&s.talents);
     let dagger = s.gear.get(14).and_then(|g| crate::data::db().item(g.id)).is_some_and(|i| i.wt.as_deref() == Some("Dagger"));
     for v in p["rotation"]["valueVariables"].as_array_mut().into_iter().flatten() {

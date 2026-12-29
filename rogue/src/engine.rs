@@ -77,7 +77,7 @@ impl Hit { #[inline(always)] fn mean(&self) -> f32 { self.mid * (1.0 + (self.by 
 struct Derived { ap: f32, mh: Table, oh: Table, white: [Hit; 2], wf: Hit, hit: [Hit; NA], evis: [f32; 2], tick_crit: f32, instant: f32, deadly: f32, phys_proc: f32, sheet_crit: f32, spell_crit: f32, spell_miss: f32 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
-struct Dyn { ap: f32, apx: f32, crit: f32, aura: f32, hit: f32, exp: f32, arp: f32, phys: f32, armor: f32 }
+struct Dyn { ap: f32, apx: f32, crit: f32, aura: f32, hit: f32, exp: f32, arp: f32, phys: f32, armor: f32, poison: f32 }
 
 fn table(f: &Fighter, d: &Dyn, h: &Hand) -> Table {
     let sk = 15.0 - h.skill; // the boss's defense above the weapon skill
@@ -348,7 +348,7 @@ impl<'a, 'b, const EXACT: bool, const LOG: bool> Sim<'a, 'b, EXACT, LOG> {
             let n = self.b_n[i];
             if n == 0 { continue }
             let k = n as f32;
-            d.ap += b.ap * k; d.apx += b.apx * k; d.crit += b.crit * k; d.aura += b.aura * k; d.hit += b.hit * k; d.exp += b.exp * k; d.arp += b.arp * k; d.phys += b.phys * k; d.armor += b.armor * k;
+            d.ap += b.ap * k; d.apx += b.apx * k; d.crit += b.crit * k; d.aura += b.aura * k; d.hit += b.hit * k; d.exp += b.exp * k; d.arp += b.arp * k; d.phys += b.phys * k; d.armor += b.armor * k; d.poison += b.poison * k;
             for _ in 0..n { h *= b.haste }
         }
         if d != self.dy { self.dy = d; self.refresh() }
@@ -512,7 +512,7 @@ impl<'a, 'b, const EXACT: bool, const LOG: bool> Sim<'a, 'b, EXACT, LOG> {
     #[inline(always)]
     fn poison(&mut self, hand: &Hand, bits: u32) {
         let v = self.t[F_VENOM] > self.now;
-        let p = hand.poison + if v { self.f.k.venom_chance as f32 } else { 0.0 };
+        let p = hand.poison + self.dy.poison + if v { self.f.k.venom_chance as f32 } else { 0.0 };
         if !hand.deadly {
             let x = if v { 1.0 + self.f.k.venom_instant as f32 } else { 1.0 };
             if !EXACT { self.dmg[A_INSTANT] += p * self.dv.instant * x * (1.0 - self.dv.spell_miss) * (1.0 + 0.5 * self.dv.spell_crit); return }

@@ -57,7 +57,7 @@ pub struct Setup {
     pub race: String, pub talents: String, pub gear: Vec<Gear>, pub consumes: Vec<u32>, pub buffs: Buffs, pub encounter: Encounter,
     /// rotation source text
     pub apl: String,
-    /// poison on the main hand and on the off hand, by its item
+    /// poison on the main hand and on the off hand, by its item; 0 leaves the choice to the simulator, 1 is none
     pub poisons: [u32; 2],
     /// open from Stealth
     pub stealth: bool,
@@ -69,7 +69,17 @@ pub struct Setup {
     pub extra: St, pub extra_dps: f64,
 }
 impl Default for Setup {
-    fn default() -> Self { Setup { race: "Human".into(), talents: crate::presets::TALENTS[0].1.into(), gear: vec![Gear::default(); NSLOT], consumes: vec![], buffs: Buffs::default(), encounter: Encounter::default(), apl: String::new(), poisons: [DEADLY_4, INSTANT], stealth: false, prepull: true, backstab_book: false, eviscerate_book: false, extra: St::default(), extra_dps: 0.0 } }
+    fn default() -> Self { Setup { race: "Human".into(), talents: crate::presets::TALENTS[0].1.into(), gear: vec![Gear::default(); NSLOT], consumes: vec![], buffs: Buffs::default(), encounter: Encounter::default(), apl: String::new(), poisons: [0, 0], stealth: false, prepull: true, backstab_book: false, eviscerate_book: false, extra: St::default(), extra_dps: 0.0 } }
+}
+impl Setup {
+    /// The poison on hand `h`: what is asked for, or what suits the build.
+    pub fn poison(&self, h: usize) -> u32 {
+        if self.poisons[h] != 0 { return self.poisons[h] }
+        let t = Talents::parse(&self.talents);
+        // Mutilate wants Deadly Poison on the target soon, and Venom and the fast daggers make more of Instant Poison in the main hand
+        let first = t.a(16) > 0.0 || t.a(13) > 0.0 || t.s(15) > 0.0 && t.a(15) > 0.0;
+        if first == (h == 0) { INSTANT } else { DEADLY_4 }
+    }
 }
 /// Poisons by their item.
 pub const INSTANT: u32 = 8928;
@@ -120,7 +130,7 @@ pub struct Sheet {
 #[derive(Clone, Copy, Debug, Default)]
 pub struct BuffDelta { pub ap: f32, /// share of all attack power on top
     pub apx: f32, pub crit: f32, /// the part of the crit that is not from agility: poisons and spells get it too
-    pub aura: f32, pub hit: f32, pub exp: f32, pub haste: f32, pub arp: f32, pub phys: f32, pub armor: f32, pub dur: i32, pub max: u32 }
+    pub aura: f32, pub hit: f32, pub exp: f32, pub haste: f32, pub arp: f32, pub phys: f32, pub armor: f32, pub poison: f32, pub dur: i32, pub max: u32 }
 #[derive(Clone, Copy, Debug)]
 pub enum PAct { Dmg { min: f32, max: f32, apc: f32, phys: bool, /// a health leech cannot crit
     leech: bool }, Dot { phys: bool, tick: f32, n: i32, per: i32 }, Buff(usize), Extra(u32), Energy(f32) }
@@ -318,7 +328,7 @@ impl Fighter {
             let (lo, hi) = i.wd.unwrap_or((1.0, 2.0));
             let dagger = wt == "Dagger";
             let edge = matches!(wt, "Dagger" | "Fist");
-            let p = s.poisons[h];
+            let p = s.poison(h);
             let deadly = p == DEADLY_4 || p == DEADLY_5;
             let chance = if e.poison_immune { 0.0 } else if p == INSTANT { k.instant_chance } else if deadly { k.deadly_chance } else { 0.0 };
             hands[h] = Hand { again: 0,
@@ -336,7 +346,8 @@ impl Fighter {
         let dirty = rank(&k.dirty_deeds, t.s(3));
         let eff = rank(&k.efficient, t.c(1));
         for (a, c) in [(A::Sinister, k.ss_cost - eff), (A::Backstab, k.bs_cost), (A::Hemorrhage, k.hemo_cost - eff), (A::Mutilate, k.muti_cost), (A::Ghostly, k.ghostly_cost), (A::Shank, k.shank_cost), (A::Ambush, k.ambush_cost), (A::Garrote, k.garrote_cost - dirty),
-            (A::Eviscerate, k.evis_cost - eff - if t.c(11) > 0.0 { k.flawless } else { 0.0 }), (A::Rupture, k.rupture_cost), (A::Slice, k.slice_cost), (A::Expose, k.expose_cost - rank(&k.better_expose, t.a(4))), (A::Mark, k.mark_cost - eff), (A::Flurry, k.flurry_cost)] { cost[a as usize] = c.max(0.0) }
+            (A::Eviscerate, k.evis_cost - if t.c(11) > 0.0 { k.flawless } else { 0.0 }), (A::Rupture, k.rupture_cost), (A::Slice, k.slice_cost), (A::Expose, k.expose_cost - rank(&k.better_expose, t.a(4))), (A::Mark, k.mark_cost), (A::Flurry, k.flurry_cost)] { cost[a as usize] = c.max(0.0) }
+        let mut hard = [1f64; apl::NACT];
         let mut cd = [0i32; apl::NACT];
         for (a, c) in [(A::Ghostly, k.ghostly_cd), (A::Shank, k.shank_cd - rank(&k.steel_cd, t.c(17))), (A::Mark, k.mark_cd), (A::Cold, k.cold_cd), (A::Flurry, k.flurry_cd), (A::Rush, k.rush_cd), (A::Premeditation, k.premed_cd), (A::Vanish, k.vanish_cd - rank(&k.elusive, t.s(10))), (A::Preparation, k.prep_cd)] { cd[a as usize] = us(c) }
 
@@ -354,7 +365,7 @@ impl Fighter {
         let delta = |st: &St, dur: f64, max: u32| -> BuffDelta {
             let mut r2 = flat.raw; r2.add(st);
             let g = Flat { raw: r2, kings: flat.kings }.finish();
-            BuffDelta { ap: (g.ap - f.ap) as f32, apx: 0.0, crit: ((g.crit - f.crit) / 100.0) as f32, aura: ((g.aura - f.aura) / 100.0) as f32, hit: ((g.hit - f.hit) / 100.0) as f32, exp: ((g.exp - f.exp) / 100.0) as f32, haste: (g.haste / f.haste) as f32, arp: (g.arp - f.arp) as f32, phys: (g.phys - f.phys) as f32, armor: 0.0, dur: us(dur), max }
+            BuffDelta { ap: (g.ap - f.ap) as f32, apx: 0.0, crit: ((g.crit - f.crit) / 100.0) as f32, aura: ((g.aura - f.aura) / 100.0) as f32, hit: ((g.hit - f.hit) / 100.0) as f32, exp: ((g.exp - f.exp) / 100.0) as f32, haste: (g.haste / f.haste) as f32, arp: (g.arp - f.arp) as f32, phys: (g.phys - f.phys) as f32, armor: 0.0, poison: (st.psn / 100.0) as f32, dur: us(dur), max }
         };
         // an item's bleed: rolls to land like a special, and its ticks can crit
         let bleed = (1.0 - (0.08 - f.hit / 100.0).max(0.0) - (0.065 - f.exp / 100.0).max(0.0)) * (1.0 + (f.crit / 100.0 - 0.03).max(0.0));
@@ -385,6 +396,8 @@ impl Fighter {
                     uses.push(Use { cd: us(*cd), cat: *cat, catcd: us(*catcd), buff, act: a, stack, name: name.clone() });
                 }
                 Fx::HeadRush => head_rush = true,
+                Fx::Cost { spells, amt } => for a in spells.iter().filter_map(|n| apl::Action::parse(n)) { cost[a as usize] = (cost[a as usize] - amt).max(0.0) },
+                Fx::Harder { spells, pct } => for a in spells.iter().filter_map(|n| apl::Action::parse(n)) { hard[a as usize] *= 1.0 + pct / 100.0 },
                 Fx::Again { ch, icd } => if *hand > 0 { hands[hand - 1].again = (ch * 65536.0) as u32; again_icd = us(*icd) },
                 Fx::RevealedFlaw => flaw = 0.05,
                 _ => {}
@@ -428,14 +441,16 @@ impl Fighter {
         let ap = |h: &Hand, x: f64| x * h.speed as f64 * f.ap / 14.0;
         let show = |h: &Hand, x: f64| ((h.min as f64 * x + ap(h, x)).round(), (h.max as f64 * x + ap(h, x)).round());
         let ((m0, m1), (o0, o1)) = (show(&hands[0], 1.0), show(&hands[1], 0.5 * off));
-        let health = 1523.0 + f.sta.min(20.0) + 10.0 * (f.sta - 20.0).max(0.0);
+        // 15 health per stamina, the first 20 points 1 each; every raid has a priest for Power Word: Fortitude
+        let health = 1543.0 + 15.0 * (f.sta + 70.0 * if b.kings { 1.1 } else { 1.0 } - 20.0);
         let kn = |x: f64| x as f32;
         Ok(Fighter {
             env, k: k.clone(), sheet: Sheet { str: f.str, agi: f.agi, sta: f.sta, ap: f.ap, crit: f.crit, hit: f.hit, exp: f.exp, haste: (f.haste - 1.0) * 100.0, arp: f.arp, phys: f.phys, energy: max_energy, mh_min: m0, mh_max: m1, mh_speed: hands[0].speed as f64, mh_skill: hands[0].skill as f64, oh_min: o0, oh_max: o1, oh_speed: hands[1].speed as f64, oh_skill: hands[1].skill as f64, mana: 0.0 },
             ap: kn(f.ap), crit: kn(f.crit / 100.0), crit_sheet: kn((f.crit + stone_crit[0]) / 100.0), crit_aura: kn(f.aura / 100.0), hit: kn(f.hit / 100.0), exp: kn(f.exp / 100.0), haste: kn(f.haste), arp: kn(f.arp), phys: kn(f.phys),
             mh: hands[0], oh: hands[1], dual,
             dmg: kn(versus), ignore: kn(1.0 - ignore),
-            ss: kn(agg), bs: kn(k.bs_x * opp), ambush: kn(k.ambush_x * opp), muti: kn(k.muti_x * opp), hemo: kn(if hands[0].dagger { k.hemo_dagger } else { k.hemo_x }), ghostly: kn(if hands[0].dagger { k.ghostly_dagger } else { k.ghostly_x }), shank: kn(k.shank_x * off), evis: kn(agg * (1.0 + rank(&k.coup, t.c(0)))),
+            ss: kn(agg * hard[A::Sinister as usize]), bs: kn(k.bs_x * opp * hard[A::Backstab as usize]), ambush: kn(k.ambush_x * opp * hard[A::Ambush as usize]), muti: kn(k.muti_x * opp * hard[A::Mutilate as usize]), hemo: kn(if hands[0].dagger { k.hemo_dagger } else { k.hemo_x } * hard[A::Hemorrhage as usize]),
+            ghostly: kn(if hands[0].dagger { k.ghostly_dagger } else { k.ghostly_x } * hard[A::Ghostly as usize]), shank: kn(k.shank_x * off * hard[A::Shank as usize]), evis: kn(agg * (1.0 + rank(&k.coup, t.c(0))) * hard[A::Eviscerate as usize]),
             off: kn(off), garrote: kn(1.0 + rank(&k.opportunity_dot, t.s(2))), rupture: kn(1.0 + rank(&k.serrated_rupture, t.s(9))), instant: kn(1.0 + rank(&k.vile_instant, t.a(9))), deadly: kn(1.0 + rank(&k.vile_deadly, t.a(9))), mark: kn(coup),
             lethal: kn(2.0 + rank(&k.lethality, t.a(8))), bs_crit: kn(rank(&k.wounds_bs, t.c(3))), muti_crit: kn(rank(&k.wounds_muti, t.c(3))), ambush_crit: kn(rank(&k.better_ambush, t.s(5))),
             bs_add: kn(if s.backstab_book { k.bs9_add } else { k.bs_add }), evis_lo: kn(ev * (1.0 - k.evis_var / 2.0)), evis_hi: kn(ev * (1.0 + k.evis_var / 2.0)), evis_cp: kn(ecp), deadly_tick: kn(if s.poisons.contains(&DEADLY_5) { k.deadly5_tick } else { k.deadly4_tick }),

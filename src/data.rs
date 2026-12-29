@@ -27,9 +27,11 @@ pub struct St {
     pub hastep: f64,
     pub expp: f64,
     pub wskill: f64,
+    /// chance of a poison, in percent
+    pub psn: f64,
     pub armor: f64,
 }
-macro_rules! each_stat { ($m:ident, $a:expr, $b:expr) => { $m!($a,$b; str agi sta int spi ap hit crit haste exp arp phys mp5 hitp critp expp wskill armor) } }
+macro_rules! each_stat { ($m:ident, $a:expr, $b:expr) => { $m!($a,$b; str agi sta int spi ap hit crit haste exp arp phys mp5 hitp critp expp wskill armor psn) } }
 macro_rules! add_fields { ($a:expr,$b:expr; $($f:ident)*) => { $( $a.$f += $b.$f; )* } }
 impl St {
     pub fn add(&mut self, o: &St) {
@@ -74,6 +76,8 @@ pub enum Fx {
     FinisherRefund { amt: f64 },
     HeadRush,
     RevealedFlaw,
+    /// Abilities that do more damage.
+    Harder { spells: Vec<String>, pct: f64 },
     /// A white swing that misses strikes again.
     Again { ch: f64, icd: f64 },
     #[serde(other)] Unknown,
