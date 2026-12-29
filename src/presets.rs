@@ -11,9 +11,27 @@ pub const ROTATIONS: [(&str, &str, &str); 8] = [
     ("wowtbc.gg", "wowtbc.gg's guide", include_str!("../data/rotations/wowtbc.apl")),
     ("Simple", "a baseline", include_str!("../data/rotations/simple.apl")),
 ];
-use crate::stats::{Gear, Setup};
+use crate::stats::{Encounter, Gear, Setup, Slips};
 fn gear(v: &[(u32, u32)]) -> Vec<Gear> { v.iter().map(|&(id, ench)| Gear { id, ench, sfx: 0 }).collect() }
 /// wowsims/forever's default cat set
 pub fn cat_gear() -> Vec<Gear> { gear(&[(226792, 1508), (19491, 904), (226790, 2488), (13340, 7667), (252484, 1891), (226788, 7656), (19049, 8206), (272396, 0), (15065, 1508), (226794, 1887), (19325, 0), (272408, 0), (13965, 0), (280065, 0), (19323, 1896), (0, 0), (220606, 0)]) }
 /// Items the game no longer has are left out.
 pub fn default_setup() -> Setup { Setup { gear: cat_gear().into_iter().map(|g| if crate::data::db().item(g.id).is_some() { g } else { Gear::default() }).collect(), apl: ADAPTIVE.into(), prowl: true, ..Default::default() } }
+
+/// How well someone plays: name, reaction time from and to (ms), and what goes wrong. The first is the default.
+pub const LEVELS: &[(&str, f64, f64, Slips)] = &[
+    ("Flawless", 150.0, 350.0, Slips { gap_ms: 0.0, shift_ms: 0.0, bleed_ms: 0.0, early: 0.0, wrong: 0.0 }),
+    ("Good", 200.0, 450.0, Slips { gap_ms: 100.0, shift_ms: 300.0, bleed_ms: 500.0, early: 0.05, wrong: 0.01 }),
+    ("Average", 250.0, 600.0, Slips { gap_ms: 250.0, shift_ms: 700.0, bleed_ms: 1000.0, early: 0.1, wrong: 0.03 }),
+    ("Sloppy", 400.0, 900.0, Slips { gap_ms: 500.0, shift_ms: 1500.0, bleed_ms: 2000.0, early: 0.2, wrong: 0.08 }),
+];
+pub const MISTAKES: &[&str] = &["Slow reactions", "Dead time after a button", "Shifting Power late", "Bleeds noticed late", "Bleeds refreshed too early", "Wrong button"];
+/// Mistake `k` as someone of level `l` makes it, the rest as it was.
+pub fn mistake(e: &mut Encounter, k: usize, l: usize) {
+    let (_, lo, hi, x) = LEVELS[l];
+    match k {
+        0 => { e.react_min_ms = lo; e.react_max_ms = hi }
+        1 => e.slips.gap_ms = x.gap_ms, 2 => e.slips.shift_ms = x.shift_ms, 3 => e.slips.bleed_ms = x.bleed_ms, 4 => e.slips.early = x.early,
+        _ => e.slips.wrong = x.wrong,
+    }
+}

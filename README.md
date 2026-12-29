@@ -22,6 +22,7 @@ Needs Rust 1.90 or newer ([rustup.rs](https://rustup.rs)). The build targets the
 - **Real logs**: feral rankings from Warcraft Logs, matched to your gear: how their DPS is spread, which talents they ran, and how much of the simulated DPS they reached.
 - **Head to head**: your cat and a rival fight the same boss with the same luck, in 3D. See below.
 - **Watch it think**, beside a running search: every character it tries as a dot, the best one in the middle.
+- **How well do you play?** Flawless, good, average or sloppy, or each mistake by itself: slow reactions, dead time after a button, Shifting Power late, bleeds noticed late or refreshed too early, wrong buttons. Every result, *Find the best* included, is then for a player like that. *What mistakes cost* shows what to practise first. The levels are estimates, not measured from players; flawless is the default.
 - **Stat weights, breakdown, fight log.**
 - Hover an item for its tooltip and what it does for you, or a talent for what one point more or less is worth.
 
@@ -41,7 +42,7 @@ One core of a 2.1 GHz Xeon, wowsims' default cat, 180 s fight:
 | wowsims/forever, native Go | 1,015 | 29 DPS |
 | WarlockSIM, Node, its own warlock builds | 1,350 | not comparable |
 
-That is 180 times the fights, and each fight says 3.5 times as much, because hits that do not change the course of the fight count with their expected damage. For the same error bar it is about 640 times faster than wowsims.
+That is 180 times the fights, and each fight says 3.5 times as much, because hits that do not change the course of the fight (white crits, bleed ticks that crit, high or low damage rolls) count with their expected damage. For the same error bar it is about 640 times faster than wowsims.
 
 On the two cores of that machine, 59,049 gear combinations are ranked in 2.7 s, and the search over the whole phase 1 item list with talents and rotations takes about 20 s, 45 s when it also tunes the rotation's numbers.
 

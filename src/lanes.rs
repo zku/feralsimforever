@@ -120,6 +120,7 @@ pub struct Lanes<'a> {
     rip_cpt: A<f32>, rip_next: A<i32>, rake_next: A<i32>, cc: A<i32>, omen: A<i32>, wf: A<i32>,
     poised: A<i32>, stealth: A<i32>, q_at: A<i32>, q_act: A<i32>,
     slow_at: A<i32>, u_next: A<i32>, p_ready: Vec<A<i32>>,
+    late_rip: A<i32>, late_rake: A<i32>, early_rip: A<i32>, early_rake: A<i32>,
     key: A<u32>, rw: A<u32>, rc: A<u32>, rr: A<u32>, rx: A<u32>,
     dmg: A<f32>,
 }
@@ -137,11 +138,23 @@ fn draw(s: &mut A<u32>, m: I, key: U) -> U {
 #[inline(always)] fn hi(z: U) -> I { cast(z >> 16u32) }
 #[inline(always)] fn lo(z: U) -> I { cast(z & U::splat(0xffff)) }
 
+/// A mistake's delay of up to `most`, in the lanes of `m`; as in engine.rs.
+#[inline(always)]
+fn delay(rr: &mut A<u32>, m: I, key: U, most: i32) -> I {
+    if most == 0 { return i(0) }
+    (hi(draw(rr, m, key)).round_float() * f(most as f32 / 65536.0)).fast_trunc_int()
+}
+/// How the end of a bleed that was just put up will be noticed: how late, or too early.
+#[inline(always)]
+fn notice(rr: &mut A<u32>, m: I, key: U, fi: &Fighter) -> (I, I) {
+    (delay(rr, m, key, fi.late_bleed), if fi.early == 0 { i(0) } else { hi(draw(rr, m, key)).simd_lt(i(fi.early as i32)) })
+}
+
 impl<'a> Lanes<'a> {
     pub fn new(r: &'a Ready<'a>) -> Lanes<'a> {
         let f = r.f;
         let s = Slow { dy: Dyn { haste: 1.0, ..Default::default() }, b_exp: [NEVER; NBUF], b_n: [0; NBUF], u_ready: [0; NBUF], stack_next: NEVER, pdot: [(NEVER, 0, 0.0, 0, S1); 8], bounty: 0, bounty_tick: NEVER, aux: NEVER, stacks: 0, armor_next: NEVER, ff_on: 0, rng: Rng(0) };
-        Lanes { r, f, d: Cols::new(), s: [s; N], swing: ZI, look: ZI, end: ZI, gcd: ZI, energy: Z, e_at: ZI, cp: Z, mana: Z, m_at: ZI, fsr: ZI, inn_until: ZI, blocked: ZI, t: [ZI; NT], rip_cpt: Z, rip_next: ZI, rake_next: ZI, cc: ZI, omen: ZI, wf: ZI, poised: ZI, stealth: ZI, q_at: ZI, q_act: ZI, slow_at: ZI, u_next: ZI, p_ready: vec![ZI; f.procs.len()], key: A([0; N]), rw: A([0; N]), rc: A([0; N]), rr: A([0; N]), rx: A([0; N]), dmg: Z }
+        Lanes { r, f, d: Cols::new(), s: [s; N], swing: ZI, look: ZI, end: ZI, gcd: ZI, energy: Z, e_at: ZI, cp: Z, mana: Z, m_at: ZI, fsr: ZI, inn_until: ZI, blocked: ZI, t: [ZI; NT], rip_cpt: Z, rip_next: ZI, rake_next: ZI, cc: ZI, omen: ZI, wf: ZI, poised: ZI, stealth: ZI, q_at: ZI, q_act: ZI, slow_at: ZI, u_next: ZI, p_ready: vec![ZI; f.procs.len()], late_rip: ZI, late_rake: ZI, early_rip: ZI, early_rake: ZI, key: A([0; N]), rw: A([0; N]), rc: A([0; N]), rr: A([0; N]), rx: A([0; N]), dmg: Z }
     }
 
     fn reset(&mut self, seed: u64, batch: u64) {
@@ -173,6 +186,7 @@ impl<'a> Lanes<'a> {
         self.poised = zi(-1); self.stealth = zi(-(f.prowl as i32)); self.q_at = zi(NEVER); self.q_act = ZI;
         self.slow_at = zi(self.s[0].armor_next); self.u_next = zi(if f.uses.is_empty() { NEVER } else { 0 });
         for p in self.p_ready.iter_mut() { *p = ZI }
+        self.late_rip = ZI; self.late_rake = ZI; self.early_rip = ZI; self.early_rake = ZI;
         self.dmg = Z;
     }
 
@@ -325,8 +339,8 @@ impl<'a> Lanes<'a> {
         for &k in &prog.timers {
             let k = k as usize;
             x[k] = match k {
-                F_RIPDOWN => (self.t[F_RIP].v() - now + react).round_float() * ms,
-                F_RAKEDOWN => (self.t[F_RAKE].v() - now + react).round_float() * ms,
+                F_RIPDOWN => (self.t[F_RIP].v() - now + react + self.late_rip.v()).round_float() * ms,
+                F_RAKEDOWN => (self.t[F_RAKE].v() - now + react + self.late_rake.v()).round_float() * ms,
                 _ => (self.t[k].v() - now).round_float() * ms,
             };
         }
@@ -360,6 +374,7 @@ impl<'a> Lanes<'a> {
         let fire = q.simd_le(now);
         act = si(fire, self.q_act.v(), act);
         let go = m & (found | fire);
+        if fi.slips { act = self.slip(act, go, x[F_EPAY], now) }
         let is = |a: Action| act.simd_eq(i(a as i32)) & go;
 
         // ---- nothing to press: sleep until just after a line opens
@@ -387,7 +402,8 @@ impl<'a> Lanes<'a> {
         mana -= and(shift, f(fi.c_shift));
         energy = sf(shift, (energy + f(fi.shift_energy)).min(f(100.0)), energy);
         self.fsr.set(si(shift, now + i(5 * S1), self.fsr.v()));
-        self.t[F_SHIFT].set(si(shift, now + i(fi.shift_cd), ts));
+        let late = if fi.slips { delay(&mut self.rr, shift, key, fi.late_shift) } else { i(0) };
+        self.t[F_SHIFT].set(si(shift, now + i(fi.shift_cd) + late, ts));
 
         // ---- the energy abilities, all at once
         let (shred, claw, rake, rav, rip, bite) = (is(Action::Shred), is(Action::Claw), is(Action::Rake), is(Action::Ravage), is(Action::Rip), is(Action::Bite));
@@ -436,6 +452,7 @@ impl<'a> Lanes<'a> {
             dmg += and(g & nx.simd_le(last), k.round_float() * d.rake_t.v());
             self.rake_next.set(si(g, now + i(3 * S1), nx));
             self.t[F_RAKE].set(si(g, now + i(9 * S1), te));
+            if fi.slips { let (l, e) = notice(&mut self.rr, g, key, fi); self.late_rake.set(si(g, l, self.late_rake.v())); self.early_rake.set(si(g, e, self.early_rake.v())) }
         }
         {
             let g = rip & landed;
@@ -448,6 +465,7 @@ impl<'a> Lanes<'a> {
             self.rip_next.set(si(g, now + i(2 * S1), nx));
             self.t[F_RIP].set(si(g, now + i(2 * S1 * fi.rip_ticks), te));
             self.rip_cpt.set(sf(g, cp, rc));
+            if fi.slips { let (l, e) = notice(&mut self.rr, g, key, fi); self.late_rip.set(si(g, l, self.late_rip.v())); self.early_rip.set(si(g, e, self.early_rip.v())) }
         }
         if DYN && fi.primal > 0 {
             let te = self.t[F_RAKE].v();
@@ -469,7 +487,8 @@ impl<'a> Lanes<'a> {
         mana += and(jow, f(fi.k.judgement)) + and(jow2, f(fi.k.judgement));
 
         // ---- the next look is at the end of the global cooldown
-        let gcd = si(done, now + i(GCD), self.gcd.v());
+        let gap = if fi.slips { delay(&mut self.rr, done, key, fi.gap) } else { i(0) };
+        let gcd = si(done, now + i(GCD) + gap, self.gcd.v());
         self.gcd.set(gcd);
         look = si(done, gcd, look);
         self.look.set(look);
@@ -485,6 +504,27 @@ impl<'a> Lanes<'a> {
         // ---- the rare rest, a lane at a time
         let odd = bits(ff) | if prog.slow { bits(go & !(hit | shift | ff | wait)) } else { 0 };
         if odd != 0 { let (t, ac, h, z) = (now.to_array(), act.to_array(), ha.to_array(), lb.to_array()); for l in each(odd) { self.odd(l, t[l], ac[l], h[l], z[l]) } }
+    }
+
+    // -------------------------------------------------------------------------------------------- mistakes, as in engine.rs
+    /// The buttons the players hit when the rotation says `act`. `have` is the energy, Clearcasting included.
+    #[inline(never)]
+    fn slip(&mut self, act: I, go: I, have: F, now: I) -> I {
+        let fi = self.f;
+        let is = |a: Action| act.simd_eq(i(a as i32)) & go;
+        let to = |m: I, a: Action, o: I| si(m, i(a as i32), o);
+        let can = |c: f32| mf(have.simd_ge(f(c)));
+        let soon = |t: I| t.simd_gt(now) & (t - now).simd_le(i(3 * S1));
+        let (filler, rake, rip, bite) = (is(Action::Shred) | is(Action::Claw), is(Action::Rake), is(Action::Rip), is(Action::Bite));
+        let er = (filler | bite) & self.early_rip.v() & mf(self.cp.v().simd_ge(f(5.0))) & soon(self.t[F_RIP].v()) & can(fi.c_rip);
+        let ek = filler & !er & self.early_rake.v() & soon(self.t[F_RAKE].v()) & can(fi.c_rake);
+        let o = to(er, Action::Rip, to(ek, Action::Rake, act));
+        if fi.wrong == 0 { return o }
+        let m = (filler | rake | rip | bite) & !(er | ek);
+        let u = draw(&mut self.rr, m, self.key.v());
+        let w = m & hi(u).simd_lt(i(fi.wrong as i32));
+        let (b, cost) = if fi.behind { (Action::Shred, fi.c_shred) } else { (Action::Claw, fi.c_claw) };
+        to(w & filler & can(fi.c_rake), Action::Rake, to(w & rake & can(cost), b, to(w & rip & can(fi.c_bite), Action::Bite, to(w & bite & can(fi.c_rip), Action::Rip, o))))
     }
 
     // -------------------------------------------------------------------------------------------- slow path
@@ -524,7 +564,7 @@ impl<'a> Lanes<'a> {
             self.fsr[l] = back + 5 * S1;
             self.energy[l] = (self.energy[l] + 15.0).min(100.0) * f.furor;
             self.e_at[l] += 1_500_000;
-            self.gcd[l] = now + 3 * S1;
+            self.gcd[l] = now + 3 * S1 + if f.gap > 0 { (self.s[l].rng.f() * f.gap as f32) as i32 } else { 0 };
             self.look[l] = self.gcd[l];
         } else {
             let u = self.s[l].rng.f();

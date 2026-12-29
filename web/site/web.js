@@ -4,7 +4,7 @@
   const v = new URL(document.currentScript.src).search // the version, so that all files belong together
   const cores = Math.max(1, Math.min(16, navigator.hardwareConcurrency || 4))
   // requests worth splitting, the most urgent first; a newer one replaces an older one of its kind
-  const RANK = { sim: 0, rank: 1, duel: 2, points: 3, weights: 3, variants: 4 }, SEARCH = 5
+  const RANK = { sim: 0, rank: 1, duel: 2, points: 3, weights: 3, mistakes: 3, variants: 4 }, SEARCH = 5
   let lead, crew = [], queue = [], next = 1, module
 
   class Copy {
@@ -48,7 +48,7 @@
   let info
   function split(path, body, b) {
     running[path]?.(Error('superseded'))
-    if (path == 'sim' && !b.show) for (const p of ['variants', 'weights']) running[p]?.(Error('superseded')) // another character
+    if (path == 'sim' && !b.show) for (const p of ['variants', 'weights', 'mistakes']) running[p]?.(Error('superseded')) // another character
     // a long simulation gives way to everything else, and comes in small shares, so that there is something to see
     const long = path == 'sim' && !!b.show, of = Math.max(cores * 3, !b.show ? 0 : long ? Math.ceil(b.fights / 8000) : 100), shares = [], from = performance.now()
     const live = !b.show ? null : !long ? { id: b.show, cells: [] } : { of: b.fights * 1.33, done: 0, n: 0, sum: 0, squares: 0, bins: Array(80).fill(0) }

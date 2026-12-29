@@ -32,7 +32,7 @@ try {
   need(await page.evaluate('!J.v.error&&J.v.rows.length>1&&J.v.rows[0].dps>300'), 'a search ends with a ranking')
   await page.evaluate('simulate(2e5,rain(2e5))')
   need(await page.evaluate('last.fights==2e5&&Math.abs(last.dps/last.exact.dps-1)<.002'), 'a long simulation ends')
-  for (const [b, rows, what] of [['weights', '.climb.over [role=row]', 'stat weights'], ['worth', '.pot~table tr', 'buff values']]) {
+  for (const [b, rows, what] of [['weights', '.climb.over [role=row]', 'stat weights'], ['worth', '.pot~table tr', 'buff values'], ['slips', '.slips.over [role=cell]', 'what mistakes cost']]) {
     await page.click(`[data-a=${b}]`)
     await page.waitForFunction(q => document.querySelectorAll(q).length > 9, rows, { timeout: 60000 })
     need(!await page.evaluate("$('#dlg').open"), `${what} end with a list`)

@@ -166,6 +166,43 @@ fn weights(b: &str) -> Result<Value, String> {
     }).collect();
     Ok(json!({"rows": rows}))
 }
+/// What mistakes cost this character: each kind on its own at every level, everything at once, and, if the character is not
+/// played flawlessly now, what it would win by getting one thing right.
+fn mistakes(b: &str) -> Result<Value, String> {
+    #[derive(Deserialize)] struct Q { setup: Setup, #[serde(default)] show: Option<u64> }
+    let q: Q = serde_json::from_str(b).map_err(|e| e.to_string())?;
+    fighter(&q.setup)?;
+    let (levels, kinds) = (presets::LEVELS.len(), presets::MISTAKES.len());
+    let you = q.setup.encounter.clone();
+    let mut clean = you.clone();
+    for k in 0..kinds { presets::mistake(&mut clean, k, 0) }
+    // flawless; kind by kind, level by level; everything, level by level; the player; the player with one thing right
+    let with = |e: &Encounter, l: usize, ks: std::ops::Range<usize>| { let mut e = e.clone(); for k in ks { presets::mistake(&mut e, k, l) } e };
+    let mut list = vec![clean.clone()];
+    for k in 0..kinds { for l in 1..levels { list.push(with(&clean, l, k..k + 1)) } }
+    for l in 1..levels { list.push(with(&clean, l, 0..kinds)) }
+    let own = list.len();
+    if (you.react_min_ms, you.react_max_ms, you.slips) != (clean.react_min_ms, clean.react_max_ms, clean.slips) {
+        list.push(you.clone());
+        for k in 0..kinds { list.push(with(&you, 0, k..k + 1)) }
+    }
+    let all: Vec<Fighter> = list.into_iter().map(|e| { let mut s = q.setup.clone(); s.encounter = e; Fighter::new(&s) }).collect::<Result<_, _>>()?;
+    let all: Vec<Ready> = all.iter().map(Ready::new).collect();
+    const G: usize = 32;
+    let v = compare("mistakes", q.show, 256, json!(own), all.len(), G, |o, g| { let mut m = 0.0; all[o].batches(6, g * 16, (g + 1) * 16, |_, x| m += x as f64); Some(m / 16.0) });
+    let v: Vec<&[f64]> = v.chunks(G).collect();
+    // what `a` has more than `b`, and its standard error
+    let less = |a: usize, b: usize| {
+        let d: Vec<f64> = v[a].iter().zip(v[b]).map(|(a, b)| a - b).collect();
+        let m = d.iter().sum::<f64>() / G as f64;
+        json!([m, (d.iter().map(|x| (x - m).powi(2)).sum::<f64>() / ((G - 1) * G) as f64).sqrt()])
+    };
+    let mean = |o: usize| v[o].iter().sum::<f64>() / G as f64;
+    let n = levels - 1;
+    let fixed = own + 1 < all.len();
+    Ok(json!({"dps": mean(0), "costs": (0..kinds).map(|k| json!({"name": presets::MISTAKES[k], "by": (0..n).map(|l| less(0, 1 + k * n + l)).collect::<Vec<_>>(), "fixed": if fixed { less(own + 1 + k, own) } else { Value::Null }})).collect::<Vec<_>>(),
+        "all": (0..n).map(|l| less(0, 1 + kinds * n + l)).collect::<Vec<_>>(), "you": if fixed { json!({"dps": mean(own), "cost": less(0, own)}) } else { Value::Null }}))
+}
 /// DPS of many options for the current character, in one go: what the item picker shows next to every item.
 fn rank(b: &str) -> Result<Value, String> {
     #[derive(Deserialize)] struct Q { setup: Setup, slot: usize, options: Vec<Gear> }
@@ -306,14 +343,15 @@ fn swarm(id: Option<&str>, from: Option<&str>) -> Result<Value, String> {
 fn info() -> Value {
     json!({"slots": SLOTS, "races": RACES, "talents": presets::TALENTS.iter().map(|(n, t)| json!({"name": n, "talents": t})).collect::<Vec<_>>(),
         "rotations": presets::ROTATIONS.iter().map(|(n, s, t)| json!({"name": n, "source": s, "text": t})).collect::<Vec<_>>(),
-        "features": crate::apl::FEATURES.iter().map(|f| f.0).collect::<Vec<_>>(), "setup": presets::default_setup(), "useful": USEFUL, "made": data().meta.made, "cores": crate::work::cores()})
+        "features": crate::apl::FEATURES.iter().map(|f| f.0).collect::<Vec<_>>(), "setup": presets::default_setup(), "useful": USEFUL, "mistakes": presets::MISTAKES,
+        "levels": presets::LEVELS.iter().map(|(n, lo, hi, s)| json!({"name": n, "react_min_ms": lo, "react_max_ms": hi, "slips": s})).collect::<Vec<_>>(), "made": data().meta.made, "cores": crate::work::cores()})
 }
 
 /// Answers one request of the page; None if it is not one of these.
 pub fn call(path: &str, b: &str) -> Option<Result<Value, String>> {
     let mut p = path.split('/');
     Some(match p.next().unwrap_or("") {
-        "sim" => sim(b), "pulse" => Ok(pulse(b)), "log" => log(b), "weights" => weights(b), "rank" => rank(b), "points" => points(b), "variants" => variants(b), "duel" => duel(b), "check" => check(b), "count" => count(b), "info" => Ok(info()),
+        "sim" => sim(b), "pulse" => Ok(pulse(b)), "log" => log(b), "weights" => weights(b), "mistakes" => mistakes(b), "rank" => rank(b), "points" => points(b), "variants" => variants(b), "duel" => duel(b), "check" => check(b), "count" => count(b), "info" => Ok(info()),
         "bulk" => match p.next() { None => start(b), id => progress(id) },
         "swarm" => swarm(p.next(), p.next()),
         "stop" => job(p.next()).map(|j| { j.stop.store(true, Relaxed); json!({}) }),

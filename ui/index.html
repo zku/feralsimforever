@@ -121,6 +121,11 @@ textarea{width:100%;resize:vertical}
 .pot{position:relative;height:250px;overflow:hidden;touch-action:pan-y;margin:12px 0 4px} .pot>span{position:absolute;left:0;top:0;border-radius:50%;overflow:hidden;cursor:grab;touch-action:none;user-select:none;background:#0c1314;box-shadow:0 0 0 2px var(--c),0 3px 10px #0009;will-change:transform} .pot>span:active{cursor:grabbing}
 .pot img{width:100%;height:100%;display:block;transform:scale(1.12);pointer-events:none} .pot img.x{visibility:hidden} .pot b{position:absolute;inset:auto 0 6%;text-align:center;font-weight:600;line-height:1.1;color:#fff;text-shadow:0 0 4px #000,0 1px 2px #000,0 0 7px #000} .pot .no img{filter:grayscale(1) brightness(.55)}
 .potkey i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 6px 0 0} .potkey span{margin-right:14px}
+.slips{position:relative;font-variant-numeric:tabular-nums} .slips>div{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,56px);gap:0 6px;padding:7px 0 11px;position:relative;line-height:1.3} .slips span{text-align:right} .slips span:first-child{text-align:left} .slips small{display:block;color:var(--dim)} .slips .hd span+span{font-size:14px;border-bottom:3px solid var(--c)} .slips .hd,.slips .sum{padding:4px 0;color:var(--dim)} .slips .sum{color:var(--text);border-top:1px solid var(--line);padding:8px 0}
+.slips i{position:absolute;left:0;bottom:4px;height:4px;border-radius:2px;width:0;transition:width .25s linear} .slips i:nth-of-type(1){background:#7c3a35} .slips i:nth-of-type(2){background:#b04a41} .slips i:nth-of-type(3){background:#e2665a}
+#skill{scroll-margin-top:70px} .modes.levels{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:1100px} .sliders{display:grid;grid-template-columns:minmax(0,230px) minmax(120px,300px) 80px;gap:10px 14px;align-items:center;margin:12px 0} .sliders input[type=range]{width:100%;accent-color:var(--druid)}
+@media(max-width:560px){.sliders{grid-template-columns:minmax(0,1fr) 70px} .sliders label{grid-column:1/-1;margin-bottom:-8px}}
+.link{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
 .prog{height:7px;background:var(--deep);border-radius:4px;overflow:hidden;margin:8px 0} .prog i{display:block;height:100%;background:linear-gradient(90deg,#c8610a,#ff9a3f);transition:width .2s}
 .rank td:first-child{width:30px;color:var(--dim)} .rank td.l,.rank th.l{text-align:left} .rank td{padding-top:7px;padding-bottom:7px} .rank .cur td{background:#2a3a3e} .rank tr:nth-child(2) td:nth-child(2){color:var(--druid);font-weight:600}
 summary{cursor:pointer;margin-bottom:8px;color:var(--dim)} details{margin-bottom:12px} code{color:#ffab5e}
@@ -231,10 +236,10 @@ function side(){
   const r=last;if(!r)return
   const d=prev?r.dps-prev.dps:0, m=Math.max(...r.rows.map(x=>x.dps)), x=r.exact, i=r.info, s=r.sheet
   $('#side').innerHTML=`<div class="dps">${r.dps.toFixed(1)}<small>DPS</small></div>
-  <p class="small dim" style="margin-top:6px">${Math.abs(d)>.05?`<span class="${d>0?'good':'bad'}">${sign(d)} from the last change</span><br>`:''}±${(r.se*1.96).toFixed(2)} from ${big(r.fights)} fights at ${big(r.speed)} a second. A single fight lands between ${(x.dps-1.96*x.sd).toFixed(0)} and ${(x.dps+1.96*x.sd).toFixed(0)}.</p>
+  <p class="small dim" style="margin-top:6px">${Math.abs(d)>.05?`<span class="${d>0?'good':'bad'}">${sign(d)} from the last change</span><br>`:''}±${(r.se*1.96).toFixed(2)} from ${big(r.fights)} fights at ${big(r.speed)} a second. A single fight lands between ${(x.dps-1.96*x.sd).toFixed(0)} and ${(x.dps+1.96*x.sd).toFixed(0)}.${levelOf()=='Flawless'?'':`<br>With the mistakes of ${levelOf()?`${/^A/.test(levelOf())?'an':'a'} ${levelOf().toLowerCase()} player`:'your own setting'}. <button class="link" data-a="skill">Change</button>`}</p>
   <canvas id="hist" height="54" role="img" aria-label="Distribution of DPS over single fights"></canvas>
   <table class="src" style="margin-top:10px"><tr><th>Source</th><th>DPS</th><th>Share</th><th>Uses</th><th>Crit</th></tr>${r.rows.slice().sort((a,b)=>b.dps-a.dps).map(q=>{const h=q.hits+q.crits+q.glances;return`<tr><td>${icon(TIP.icons.ability[q.name],'m')}<span class="w">${esc(q.name.replace(' Totem',''))}<div class="bar ${/Rip|bleed/.test(q.name)?'b':''}" style="width:${100*q.dps/m}%"></div></span></td><td>${q.dps.toFixed(1)}</td><td>${(100*q.dps/x.dps).toFixed(0)}%</td><td>${(q.casts||h).toFixed(1)}</td><td>${h?(100*q.crits/h).toFixed(0)+'%':''}</td></tr>`}).join('')}</table>
-  <div class="row" style="margin-top:12px"><button data-a="weights">Stat weights</button><button data-a="worth">Buff values</button><button data-a="log">Watch one fight</button><button data-a="more">1 million fights</button></div>
+  <div class="row" style="margin-top:12px"><button data-a="weights">Stat weights</button><button data-a="worth">Buff values</button><button data-a="slips">What mistakes cost</button><button data-a="log">Watch one fight</button><button data-a="more">1 million fights</button></div>
   <div id="extra"></div>
   <h3>Uptime and resources</h3><table>${[['Rip on the boss',pc(i.rip_up)],['Rake on the boss',pc(i.rake_up)],['Shifting Power',i.shifts.toFixed(1)],['Clearcasting procs',i.omen.toFixed(1)],['Innervates',i.innervates.toFixed(2)],['Mana at the end',i.mana_end.toFixed(0)],...r.buffs.map(b=>[b.name,pc(b.up)]),...r.procs.map(b=>[b.name+' procs',b.n.toFixed(1)])].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join('')}</table>
   <h3>In Cat Form</h3><table>${[['Strength',s.str],['Agility',s.agi],['Intellect',s.int],['Spirit',s.spi],['Attack power',s.ap],['Crit',s.crit.toFixed(2)+'%'],['Hit',s.hit.toFixed(2)+'%'],['Expertise',s.exp.toFixed(2)+'%'],['Haste',s.haste.toFixed(1)+'%'],['Armor penetration',s.arp],['Paw damage',`${s.weapon_min} to ${s.weapon_max}`],['Mana',s.mana]].map(([a,b])=>`<tr><td>${a}</td><td>${typeof b=='number'?+b.toFixed(1):b}</td></tr>`).join('')}</table>`
@@ -289,7 +294,7 @@ function soFar(path,id,box){
     if(f.over||!box.isConnected)return
     try{const p=await api('pulse',path)
       if(p.id==id&&p.cells?.length&&!f.over){
-        const c=p.cells,G=path=='weights'?32:16,n=f.n=c.length/G,sum=new Float64Array(n),k=new Float64Array(n);let done=0
+        const c=p.cells,G=path=='variants'?16:32,n=f.n=c.length/G,sum=new Float64Array(n),k=new Float64Array(n);let done=0
         for(let g=0;g<G;g++)for(let o=0;o<n;o++){const x=c[g*n+o],b=c[g*n];if(x==null)continue;done++;if(b!=null){sum[o]+=x-b;k[o]++}}
         f.about=p.about;f.part=done/c.length;f.got=o=>sum[o]/G;f.mean=o=>k[o]?sum[o]/k[o]:0
         $('i',bar).style.width=`${100*f.part}%`;$('p',bar).textContent=`${big(done*p.fights)} of ${big(c.length*p.fights)} fights`
@@ -336,6 +341,39 @@ function pullAhead(el,box){
     finish=()=>{finish=()=>{};const m=Math.max(...list.map(x=>x.dps));rows.sort((a,b)=>end.get(b.name).dps-end.get(a.name).dps).forEach((r,k)=>{const x=end.get(r.name);r.d.style.transform=`translateY(${k*H}px)`;r.bar.style.width=Math.max(0,100*x.dps/m)+'%';r.num.textContent=x.dps.toFixed(3);r.d.children[2].textContent='±'+(1.96*x.se).toFixed(3);el.append(r.d)});cv.remove();el.classList.add('over');yes()}
     setTimeout(()=>finish(),2500) // a hidden page draws nothing
   })}
+}
+// ---- how well the player plays
+const slipsOf=e=>({...INFO.levels[0].slips,...e.slips})
+/// The name of the level that is set; empty for a mix of one's own.
+const levelOf=(e=S.setup.encounter)=>{const p=slipsOf(e);return INFO.levels.find(l=>l.react_min_ms==e.react_min_ms&&l.react_max_ms==e.react_max_ms&&Object.keys(l.slips).every(k=>l.slips[k]==p[k]))?.name||''}
+const inSecs=ms=>secs(ms/1000),share=x=>+(100*x).toFixed(1)+'%'
+const SLIDE=[['gap_ms','Dead time after a button',1500,50,inSecs],['shift_ms','Shifting Power late',5000,100,inSecs],['bleed_ms','Bleeds noticed late',5000,100,inSecs],['early','Bleeds refreshed too early',1,.01,share],['wrong','Wrong button',.3,.01,share]]
+/// The size of mistake `k` at a level.
+const slipSize=(k,l)=>k?SLIDE[k-1][4](l.slips[SLIDE[k-1][0]]):inSecs((l.react_min_ms+l.react_max_ms)/2)
+function skillHtml(){
+  const e=S.setup.encounter,p=slipsOf(e),now=levelOf(),say={Flawless:'Every button on time, never a wrong one.',Good:'Short delays and a rare slip.',Average:'Loses a quarter of a second per button and sees a dropped bleed a second late.',Sloppy:'Long pauses, late bleeds and shifts, and a wrong button now and then.'}
+  return`<h3 id="skill">How well do you play?</h3><p class="small dim">The whole simulator then plays like this, Find the best included.</p><div class="modes levels" role="radiogroup" aria-label="How well you play">${INFO.levels.map(l=>`<label class="mode"><input type="radio" name="lvl" value="${l.name}" ${l.name==now?'checked':''}><span><b>${l.name}</b><small>${say[l.name]||''}</small></span></label>`).join('')}</div>
+  <details ${now?'':'open'}><summary>Set each mistake yourself</summary><div class="sliders"><label>Reaction time</label><span><input type="number" aria-label="Fastest reaction in ms" data-n="react_min_ms" value="${e.react_min_ms}" step="10" min="0"> to <input type="number" aria-label="Slowest reaction in ms" data-n="react_max_ms" value="${e.react_max_ms}" step="10" min="0"></span><span>ms</span>${SLIDE.map(([k,n,max,step,f])=>`<label for="sl-${k}">${n}</label><input type="range" id="sl-${k}" data-slip="${k}" min="0" max="${max}" step="${step}" value="${p[k]}"><output>${f(p[k])}</output>`).join('')}</div>
+  <p class="small dim">Times are averages: each time it is anything from nothing to twice that. Too early means that a bleed is put up again in its last 3 seconds, which loses a tick. A wrong button is Rake for Shred or Claw, Bite for Rip, or the other way round.</p></details><p class="small dim">What counts as good, average or sloppy is an estimate, not measured from real players.</p>`
+}
+function skillWire(){
+  const e=S.setup.encounter
+  $$('[name=lvl]').forEach(x=>x.onchange=()=>{const l=INFO.levels.find(l=>l.name==x.value);e.react_min_ms=l.react_min_ms;e.react_max_ms=l.react_max_ms;e.slips={...l.slips};changed();$(`[name=lvl][value="${x.value}"]`)?.focus({preventScroll:true})})
+  $$('[data-slip]').forEach(x=>{const k=x.dataset.slip,f=SLIDE.find(s=>s[0]==k)[4];x.oninput=()=>x.nextElementSibling.textContent=f(+x.value);x.onchange=()=>{e.slips={...slipsOf(e),[k]:+x.value};const now=levelOf();$$('[name=lvl]').forEach(r=>r.checked=r.value==now);changed(false)}})
+}
+/// What each mistake costs: three bars in one, for a good, an average and a sloppy player, growing with the fights that are done.
+function slipBars(el,box){
+  const L=INFO.levels.slice(1),n=L.length,f=soFar('mistakes',token(),box),minus=x=>x<.05?'0':'−'+x.toFixed(1)
+  el.innerHTML=`<div class="hd" role="row"><span role="columnheader">One at a time</span>${L.map((l,k)=>`<span role="columnheader" style="--c:${['#e2665a','#b04a41','#7c3a35'][k]}">${l.name}</span>`).join('')}</div>${INFO.mistakes.map((m,k)=>`<div role="row"><span role="cell">${esc(m)}</span>${L.map(l=>`<span role="cell"><b>0</b><small>${slipSize(k,l)}</small></span>`).join('')}${L.map(()=>'<i></i>').reverse().join('')}</div>`).join('')}<div class="sum" role="row"><span role="cell">All together</span>${L.map(()=>'<span role="cell"><b>0</b></span>').join('')}</div>`
+  const rows=[...el.children].slice(1),paint=(cost,most)=>rows.forEach((r,k)=>{const c=L.map((_,l)=>Math.max(0,cost(k,l)));$$('b',r).forEach((b,l)=>b.textContent=minus(c[l]));$$('i',r).forEach((i,j)=>i.style.width=Math.min(100,100*c[n-1-j]/most)+'%')})
+  const K=INFO.mistakes.length,tick=()=>{if(f.over||!el.isConnected)return;if(f.n)paint((k,l)=>-f.got(1+k*n+l),Math.max(1e-9,...INFO.mistakes.flatMap((_,k)=>L.map((_,l)=>-f.mean(1+k*n+l)))));setTimeout(tick,100)};tick()
+  return{id:f.id,end:async r=>{
+    f.full();paint((k,l)=>(k<K?r.costs[k].by:r.all)[l][0],Math.max(...r.costs.flatMap(c=>c.by.map(x=>x[0]))));if(!calm())await new Promise(y=>setTimeout(y,350))
+    // the dearest first, each row gliding to its place
+    const was=rows.map(x=>x.offsetTop),mid=Math.min(1,n-1);INFO.mistakes.map((_,k)=>k).sort((a,b)=>r.costs[b].by[mid][0]-r.costs[a].by[mid][0]).forEach(k=>el.insertBefore(rows[k],rows[K]))
+    if(!calm())rows.forEach((x,k)=>{const d=was[k]-x.offsetTop;if(d)x.animate([{transform:`translateY(${d}px)`},{transform:'none'}],{duration:450,easing:'ease-out'})})
+    el.classList.add('over')
+  }}
 }
 const nameOf=n=>{const id=n.slice(2);return n[0]=='c'?consAll().find(x=>x.id==id)?.n||'':BUFF[id]||DEB[id]||CAMP[id]}
 /// What every buff and consumable in use is worth, as bubbles that grow with every group of fights that is done: twice the
@@ -386,6 +424,17 @@ function bubbles(el,box){
   })}
 }
 const acts={
+  async skill(){U.tab='Fight and buffs';draw();$('#skill')?.scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})},
+  async slips(b){
+    b.disabled=true
+    try{
+      const box=extra('<h3>What mistakes cost</h3><p class="small dim">DPS lost compared to flawless play, at the level of a good, an average and a sloppy player.</p><div class="slips" role="table"></div>'),show=slipBars($('.slips',box),box)
+      const r=await api('mistakes',{setup:S.setup,show:show.id}).catch(e=>{if(box.isConnected){box.innerHTML='';if(e.message!='superseded')throw e}});if(!r||!box.isConnected)return
+      await show.end(r);$('.sofar',box)?.remove();if(!box.isConnected)return
+      const y=r.you,fix=y?r.costs.map(c=>[c.name,...c.fixed]).sort((a,b)=>b[1]-a[1]):[]
+      box.insertAdjacentHTML('beforeend',(y?`<h3>What to practise first</h3><p class="small dim">As you play now you do ${y.dps.toFixed(0)} DPS, ${y.cost[0].toFixed(0)} less than flawless. This is what you win by getting one thing right:</p><table>${fix.map(([n,d,e])=>`<tr><td>${esc(n)}</td><td class="${d>1.96*e?'good':''}">${sign(d)}</td><td class="dim">±${(1.96*e).toFixed(1)}</td></tr>`).join('')}</table>`:'<p class="small dim">Set how well you play under Fight and buffs, and this also tells you what to practise first. <button class="link" data-a="skill">Go there</button></p>')+`<p class="small dim" style="margin-top:8px">Uncertainty about ±${Math.max(...r.costs.flatMap(c=>c.by.map(x=>1.96*x[1]))).toFixed(1)} DPS. All together is not the sum, because some mistakes hide others.</p>`)
+    }finally{b.disabled=false}
+  },
   async weights(b){
     b.disabled=true
     try{
@@ -690,8 +739,9 @@ function fightTab(){
   const chk=(o,k,l)=>`<label><input type="checkbox" data-o="${o}" data-k2="${k}" ${s[o][k]?'checked':''}>${l}</label>`
   const buff=(k,l)=>`<div role="button" tabindex="0" class="tile ${s.buffs[k]?'on':''}" data-b="${k}" data-w="b.${k}" aria-pressed="${!!s.buffs[k]}">${icon(TIP.icons.buff[k],'m')}<span><span class="l">${named('spell',BSPELL[k],l)}</span><small>${BTIP[k]||''}</small></span><i class="v"></i></div>`
   const cons=(x,g)=>`<div role="button" tabindex="0" class="tile ${on(x.id)?'on':''}" data-cn="${x.id}" data-g="${g}" data-w="c.${x.id}" aria-pressed="${on(x.id)}">${icon(TIP.icons.cons[x.id],'m')}<span><span class="l">${named('item',x.id,x.n)}</span><small>${esc(what(x))}</small></span><i class="v"></i></div>`
-  $('#tab').innerHTML=`<h2>Fight</h2><div class="row"><label>Length <input type="number" data-n="duration" value="${e.duration}" min="5" max="900"> s</label><label>give or take <input type="number" data-n="variation" value="${e.variation}" min="0"> s</label><label>Boss armor <input type="number" data-n="armor" value="${e.armor}"></label><label>Boss type <select data-n="mob_type">${['Other','Beast','Demon','Dragonkin','Elemental','Giant','Humanoid','Mechanical','Undead'].map((n,i)=>`<option value="${i}" ${i==e.mob_type?'selected':''}>${n}</option>`).join('')}</select></label><label>Reaction time <input type="number" data-n="react_min_ms" value="${e.react_min_ms}" step="10"> to <input type="number" data-n="react_max_ms" value="${e.react_max_ms}" step="10"> ms</label></div>
+  $('#tab').innerHTML=`<h2>Fight</h2><div class="row"><label>Length <input type="number" data-n="duration" value="${e.duration}" min="5" max="900"> s</label><label>give or take <input type="number" data-n="variation" value="${e.variation}" min="0"> s</label><label>Boss armor <input type="number" data-n="armor" value="${e.armor}"></label><label>Boss type <select data-n="mob_type">${['Other','Beast','Demon','Dragonkin','Elemental','Giant','Humanoid','Mechanical','Undead'].map((n,i)=>`<option value="${i}" ${i==e.mob_type?'selected':''}>${n}</option>`).join('')}</select></label></div>
   <div class="cols">${chk('encounter','behind','You stand behind the boss')}${chk('encounter','bleed_active','Someone else keeps a bleed on the boss')}${chk('encounter','bleed_immune','The boss cannot bleed')}<label><input type="checkbox" data-s1="prowl" ${s.prowl?'checked':''}>Open from Prowl</label><label><input type="checkbox" data-s1="prepull_clearcasting" ${s.prepull_clearcasting?'checked':''}>Start with Clearcasting</label><label><input type="checkbox" data-s1="bite_book" ${s.bite_book?'checked':''}>Ferocious Bite rank from the book</label></div>
+  ${skillHtml()}
   <h3>Raid buffs</h3><p class="small dim">The number on a tile is its DPS on this character: what you would lose without it, or, with a plus, what it would add. <span id="wsum"></span></p><div class="tiles">${Object.entries(BUFF).map(([k,l])=>buff(k,l)).join('')}</div><h3>On the boss</h3><div class="tiles">${Object.entries(DEB).map(([k,l])=>buff(k,l)).join('')}</div>
   <details ${Object.keys(CAMP).some(k=>s.buffs[k])?'open':''}><summary>Campfire buffs, which do not work in raids</summary><div class="tiles">${Object.entries(CAMP).map(([k,l])=>buff(k,l)).join('')}</div></details>
   <h3>Consumables</h3><div class="row"><button id="craid">Full raid set</button><button id="cnone">None</button></div>
@@ -704,7 +754,7 @@ function fightTab(){
   $$('[data-s1]').forEach(x=>x.onchange=()=>{s[x.dataset.s1]=x.checked;changed(false)})
   $$('[data-cn]').forEach(x=>x.onclick=()=>{const i=+x.dataset.cn,was=on(i),g=x.dataset.g;if(g){const ids=c.filter(one.find(o=>o[0]==g)[1]).map(y=>y.id);s.consumes=s.consumes.filter(y=>!ids.includes(y));$$(`[data-g="${g}"]`).forEach(y=>flip(y,false))}else{const kin=sameKind(i);s.consumes=s.consumes.filter(y=>y!=i&&(was||!kin.includes(y)));if(!was)kin.forEach(y=>{const t=$(`[data-cn="${y}"]`);if(t)flip(t,false)})}if(!was)s.consumes.push(i);flip(x,!was);changed(false)})
   $('#craid').onclick=()=>{s.consumes=RAID.slice();changed()};$('#cnone').onclick=()=>{s.consumes=[];changed()}
-  paintWorth();showWorth()
+  skillWire();paintWorth();showWorth()
 }
 const showWorth=()=>worth()?.then(()=>{if(U.tab=='Fight and buffs')paintWorth()})
 

@@ -232,6 +232,8 @@ struct Sim<'a, const EXACT: bool, const DYN: bool, const LOG: bool> {
     bounty: i32, bounty_tick: i32,
     poised: bool, stealth: bool, human: bool,
     react: i32,
+    // mistakes: how late the running bleeds' end is noticed, and whether they are put up again too early
+    late_rip: i32, late_rake: i32, early_rip: bool, early_rake: bool,
     gcd: i32,
     queued: Action, queued_at: i32,
     // armor phase
@@ -267,7 +269,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
             f, r, dv: r.table[start][ff], end, now: 0, swing: 0, look: 0, energy: 100.0, e_tick: 0, e_phase: ph, cp: 0,
             mana: f.max_mana, m_at: 0, fsr: 0, inn_until: 0, mana_blocked: false,
             rip_cp: 0, cc: if f.cc_start { 14_000_000 } else { -1 }, omen: if f.cc_start { 9_000_000 } else { 0 }, wf: 0, t,
-            bounty: 0, bounty_tick: NEVER, poised: true, stealth: f.prowl, human: false, react: 250_000, gcd: 0, queued: Action::Shift, queued_at: NEVER,
+            bounty: 0, bounty_tick: NEVER, poised: true, stealth: f.prowl, human: false, react: 250_000, late_rip: 0, late_rake: 0, early_rip: false, early_rake: false, gcd: 0, queued: Action::Shift, queued_at: NEVER,
             stacks: start, armor_next: if f.sunder { 1_500_000 } else { NEVER }, ff_on: ff,
             rip_next: NEVER, rake_next: NEVER, aux: NEVER, b_exp: [NEVER; NBUF], b_n: [0; NBUF], b_from: [0; NBUF], p_ready: [0; NBUF], u_ready: [0; NBUF], u_next: if DYN && !f.uses.is_empty() { 0 } else { NEVER }, stack_next: NEVER,
             pdot: [(NEVER, 0, 0.0, 0, S1); 8], dy: Dyn { haste: 1.0, ..Default::default() },
@@ -638,6 +640,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
         self.settle(det, log);
         self.rake_next = self.now + 3 * S1;
         self.t[F_RAKE] = self.now + 9 * S1;
+        if self.f.slips { (self.late_rake, self.early_rake) = self.notice() }
     }
     #[inline(always)]
     fn start_rip(&mut self, det: &mut Detail, log: &mut Vec<LogLine>) {
@@ -645,6 +648,34 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
         self.rip_cp = self.cp;
         self.rip_next = self.now + 2 * S1;
         self.t[F_RIP] = self.now + 2 * S1 * self.f.rip_ticks;
+        if self.f.slips { (self.late_rip, self.early_rip) = self.notice() }
+    }
+
+    // ---- mistakes
+    /// A delay of up to `most`.
+    #[inline(always)]
+    fn delay(&mut self, most: i32) -> i32 { if most == 0 { 0 } else { ((self.rr.next() >> 32) * most as u64 >> 32) as i32 } }
+    /// How the end of a bleed that was just put up will be noticed.
+    fn notice(&mut self) -> (i32, bool) { (self.delay(self.f.late_bleed), self.f.early > 0 && ((self.rr.next() >> 48) as u32) < self.f.early) }
+    /// The button the player hits when the rotation says `a`.
+    #[inline(never)]
+    fn slip(&mut self, a: Action) -> Action {
+        let f = self.f;
+        let have = if self.cc > self.now { 999.0 } else if self.poised { self.energy + 10.0 } else { self.energy };
+        let soon = |t: i32| t > self.now && t - self.now <= 3 * S1;
+        let filler = matches!(a, Action::Shred | Action::Claw);
+        if (filler || a == Action::Bite) && self.early_rip && self.cp >= 5 && soon(self.t[F_RIP]) && have >= f.c_rip { return Action::Rip }
+        if filler && self.early_rake && soon(self.t[F_RAKE]) && have >= f.c_rake { return Action::Rake }
+        if f.wrong == 0 { return a }
+        let (b, cost) = match a {
+            Action::Shred | Action::Claw => (Action::Rake, f.c_rake),
+            Action::Rake if f.behind => (Action::Shred, f.c_shred),
+            Action::Rake => (Action::Claw, f.c_claw),
+            Action::Rip => (Action::Bite, f.c_bite),
+            Action::Bite => (Action::Rip, f.c_rip),
+            _ => return a,
+        };
+        if ((self.rr.next() >> 48) as u32) < f.wrong && have >= cost { b } else { a }
     }
 
     // ---- the player
@@ -661,8 +692,8 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
         for i in 0..NX { x[i] = (t[i] - self.now) as f32 * 1e-6 }
         // the player notices a bleed is gone a reaction time after it fell off
         let react = self.react as f32 * 1e-6;
-        x[F_RIPDOWN] = x[F_RIP] + react;
-        x[F_RAKEDOWN] = x[F_RAKE] + react;
+        x[F_RIPDOWN] = x[F_RIP] + react + self.late_rip as f32 * 1e-6;
+        x[F_RAKEDOWN] = x[F_RAKE] + react + self.late_rake as f32 * 1e-6;
         x[F_ENERGY] = self.energy;
         x[F_MANA] = self.mana;
         if DYN { let mut m = 0; for i in 0..self.f.buffs.len().min(NBUF) { if self.b_n[i] > 0 { m = m.max(self.b_exp[i]) } } x[F_BUFF] = (m - self.now) as f32 * 1e-6 }
@@ -708,6 +739,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
                 match self.r.f.prog.split().look(state(self.cp, self.cc > self.now, self.poised, self.stealth), &x) { Ok(a) => a, Err(n) => return self.idle(n, x[F_MANA], det) }
             };
             let f = self.f;
+            let a = if f.slips { self.slip(a) } else { a };
             let mut gcd = GCD;
             match a {
                 Action::Pool => return self.idle(0.0, x[F_MANA], det),
@@ -723,7 +755,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
                     self.credit_mana();
                     self.spend_mana(f.c_shift);
                     self.energy = (self.energy + f.shift_energy).min(100.0);
-                    self.t[F_SHIFT] = self.now + f.shift_cd;
+                    self.t[F_SHIFT] = self.now + f.shift_cd + self.delay(f.late_shift);
                     if EXACT { det.shifts += 1 }
                     if LOG { log.push(LogLine { t: self.now as f32 * 1e-6, msg: format!("Shifting Power  [energy {:.0}, mana {:.0}]", self.energy, self.mana) }) }
                 }
@@ -741,7 +773,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
                 Action::Rune => { self.credit_mana(); let (a, b) = f.rune.unwrap(); self.mana = (self.mana + a + (b - a) * self.rx.f()).min(f.max_mana); self.t[F_RUNE] = self.now + 120 * S1; self.t[F_TEA] = self.t[F_TEA].max(self.now + 120 * S1); if EXACT { det.runes += 1 } if LOG { log.push(LogLine { t: self.now as f32 * 1e-6, msg: "Rune".into() }) } continue }
             }
             self.queued_at = NEVER;
-            self.gcd = self.now + gcd;
+            self.gcd = self.now + gcd + self.delay(f.gap);
             self.look = self.gcd;
             self.mana_blocked = false;
             let _ = CAT_TEA;

@@ -36,6 +36,27 @@ fn engines_agree() {
         assert!((a / b - 1.0).abs() < 0.0025, "{n}: expected {a:.2} rolled {b:.2}");
     } }
 }
+/// The same mistakes in all three, one kind at a time and all together; and every kind costs DPS.
+#[test]
+fn mistakes_agree() {
+    let n = presets::LEVELS.len() - 1;
+    for (k, (_, t)) in presets::TALENTS.iter().enumerate() {
+        let mut s = presets::default_setup(); s.talents = (*t).into(); s.apl = presets::ROTATIONS[k].2.into(); s.encounter.behind = k != 1;
+        let clean = mean(&s, 2000);
+        for m in 0..=presets::MISTAKES.len() {
+            if m < presets::MISTAKES.len() { s.encounter = Encounter { behind: s.encounter.behind, ..Default::default() }; presets::mistake(&mut s.encounter, m, n) } else { for j in 0..m { presets::mistake(&mut s.encounter, j, n) } }
+            let what = presets::MISTAKES.get(m).unwrap_or(&"everything");
+            let f = Fighter::new(&s).unwrap(); let r = Ready::new(&f);
+            let lanes = mean(&s, 2000);
+            let (mut a, mut b) = (0.0, 0.0);
+            r.fast(6, 0, 20_000, |_, x| a += x as f64 / 20_000.0);
+            r.exact(7, 0, 40_000, &mut Detail::default(), &mut [0.0; NA], |x| b += x as f64 / 40_000.0);
+            assert!((lanes / a - 1.0).abs() < 0.0020, "{what}: lanes {lanes:.2} scalar {a:.2}");
+            assert!((a / b - 1.0).abs() < 0.0025, "{what}: expected {a:.2} rolled {b:.2}");
+            assert!(lanes < clean, "{what}: {lanes:.2}, flawless {clean:.2}");
+        }
+    }
+}
 #[test]
 fn rotation_errors_name_the_line() {
     let e = apl::Env::default();

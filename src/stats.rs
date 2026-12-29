@@ -32,9 +32,25 @@ pub struct Encounter {
     /// another player keeps a bleed on the boss, so Rend and Tear is always on
     pub bleed_active: bool, pub bleed_immune: bool,
     pub react_min_ms: f64, pub react_max_ms: f64,
+    pub slips: Slips,
+}
+/// What the player gets wrong. The times are averages; each time is anything from nothing to twice that.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Slips {
+    /// between the end of a global cooldown and the next button
+    pub gap_ms: f64,
+    /// Shifting Power is ready and the player has not seen it
+    pub shift_ms: f64,
+    /// a bleed has run out and the player has not seen it, on top of the reaction time
+    pub bleed_ms: f64,
+    /// share of bleeds that are put up again in their last 3 seconds
+    pub early: f64,
+    /// share of attacks where the neighbouring button is pressed: Rake for Shred or Claw, Bite for Rip, and the other way round
+    pub wrong: f64,
 }
 impl Default for Encounter {
-    fn default() -> Self { Encounter { duration: 180.0, variation: 5.0, armor: 3731.0, mob_type: 0, behind: true, bleed_active: true, bleed_immune: false, react_min_ms: 150.0, react_max_ms: 350.0 } }
+    fn default() -> Self { Encounter { duration: 180.0, variation: 5.0, armor: 3731.0, mob_type: 0, behind: true, bleed_active: true, bleed_immune: false, react_min_ms: 150.0, react_max_ms: 350.0, slips: Slips::default() } }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -123,7 +139,10 @@ pub struct Fighter {
     pub wf: bool, pub ff_ext: bool, pub goa: f32, pub sunder: bool,
     pub armor: f32, pub armor_static: f32,
     pub behind: bool, pub bleed_active: bool, pub bleed_immune: bool,
-    pub react_lo: i32, pub react_span: u32, pub dur: f64, pub var: f64,
+    pub react_lo: i32, pub react_span: u32,
+    /// mistakes: the longest delays in microseconds, and chances out of 65536
+    pub slips: bool, pub gap: i32, pub late_shift: i32, pub late_bleed: i32, pub early: u32, pub wrong: u32,
+    pub dur: f64, pub var: f64,
     pub tea: bool, pub potion: Option<(f32, f32)>, pub rune: Option<(f32, f32)>,
     pub prowl: bool, pub cc_start: bool,
     // --- temporary effects
@@ -344,6 +363,8 @@ impl Fighter {
         let dynamic = !buffs.is_empty() || !procs.is_empty() || !uses.is_empty() || primal != 0 || bounty || (!e.bleed_active && t.f(16) > 0.0);
         let hum = f.ap - cat_ap - f.agi; // attack power outside Cat Form
         let hum_str = (flat.raw.str * kings + 1e-9).floor();
+        let longest = |ms: f64| us(ms.clamp(0.0, 10_000.0) * 2e-3);
+        let chance = |p: f64| (p.clamp(0.0, 1.0) * 65536.0) as u32;
         let bite = if s.bite_book { (k.bite6_dmg, k.bite6_var, k.bite6_cp as f32, k.bite6_energy) } else { (k.bite5_dmg, k.bite5_var, k.bite5_cp as f32, k.bite5_energy) };
         Ok(Fighter {
             env, sheet: Sheet { str: f.str, agi: f.agi, sta: f.sta, int: f.int, spi: f.spi, ap: f.ap, crit: f.crit, hit: f.hit, exp: f.exp, haste: (f.haste - 1.0) * 100.0, arp: f.arp, phys: f.phys, mana: max_mana, mp5, weapon_min: wmin, weapon_max: wmax, skill: f.skill },
@@ -359,7 +380,9 @@ impl Fighter {
             wf: b.windfury_totem, ff_ext: minor, goa: if b.gift_of_arthas { k.arthas as f32 } else { 0.0 }, sunder: b.sunder, armor: e.armor as f32, armor_static: armor_static as f32,
             behind: e.behind, bleed_active: e.bleed_active, bleed_immune: e.bleed_immune,
             // never quite 0: a player who looks again at the same instant would look forever
-            react_lo: us(e.react_min_ms.clamp(10.0, 5000.0) / 1000.0), react_span: us((e.react_max_ms - e.react_min_ms).clamp(10.0, 5000.0) / 1000.0) as u32, dur: e.duration, var: e.variation,
+            react_lo: us(e.react_min_ms.clamp(10.0, 5000.0) / 1000.0), react_span: us((e.react_max_ms - e.react_min_ms).clamp(10.0, 5000.0) / 1000.0) as u32,
+            slips: e.slips != Slips::default(), gap: longest(e.slips.gap_ms), late_shift: longest(e.slips.shift_ms), late_bleed: longest(e.slips.bleed_ms), early: chance(e.slips.early), wrong: chance(e.slips.wrong),
+            dur: e.duration, var: e.variation,
             tea, potion, rune, prowl: s.prowl, cc_start: s.prepull_clearcasting,
             buffs, buff_names, procs, uses, proc_names, spell_crit: spell_crit as f32, prog, dynamic,
         })
