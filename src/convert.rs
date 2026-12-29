@@ -154,6 +154,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
 
     // ---- enchants
     let mut ench = vec![];
+    let speed = Regex::new(r"movement speed by (\d+)%").unwrap();
     let mut seen = HashSet::new();
     for e in list(&db["enchants"]) {
         let id = u(&e["effectId"]);
@@ -172,6 +173,8 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         let raw: Vec<f64> = list(&e["unitStats"]["stats"]).map(f).collect();
         let other = [(29, "health"), (30, "mana"), (32, "Arcane Resistance"), (33, "Fire Resistance"), (34, "Frost Resistance"), (35, "Nature Resistance"), (36, "Shadow Resistance"), (38, "armor")];
         let mut what: Vec<String> = other.iter().filter_map(|&(k, n)| raw.get(k).filter(|x| **x != 0.0).map(|x| format!("{x} {n}"))).collect();
+        let says = |id: &Value| list(&tt["spells"][u(id).to_string()]["d"]).map(text).collect::<String>();
+        if let Some(c) = speed.captures(&list(&e["applySpellIds"]).map(says).collect::<String>()) { what.push(format!("{}% movement speed", &c[1])) }
         if what.len() == 5 { what = vec![format!("{} to all resistances", raw[32])] }
         for ty in std::iter::once(&e["type"]).chain(list(&e["extraTypes"])) {
             let ty = u(ty) as usize;
