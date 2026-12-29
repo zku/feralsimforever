@@ -2,6 +2,8 @@ name: Game data
 
 # Looks for new game data in wowsims/forever. If there is any, it is tried out, committed and published.
 on:
+  push: # because GitHub leaves out many of the runs below. The commit of this workflow itself starts nothing
+    branches: [main]
   schedule:
     - cron: '23 * * * *' # GitHub starts these late or leaves some out, so more often than needed
   workflow_dispatch:
@@ -69,10 +71,10 @@ jobs:
           gh workflow run tests.yml --ref main
           gh issue list --state open --search "in:title \"$PROBLEM\"" --json number --jq '.[].number' | while read -r n; do gh issue close "$n" --comment "The newest data passes."; done
       - name: Report data that does not work
-        if: failure()
+        if: failure() && steps.look.conclusion != 'skipped' # not when the program does not build: the tests say that
         run: |
           if [ -z "$(gh issue list --state open --search "in:title \"$PROBLEM\"" --json number --jq '.[].number')" ]; then
-            { echo "The page and the program keep using the last data that works. The next look is in about an hour; often it is only that wowsims' newest release is behind its data, and this closes by itself."; echo
+            { echo "The page and the program keep using the last data that works. The next look is at the next change or in some hours; often it is only that wowsims' newest release is behind its data, and this closes by itself."; echo
               echo "[The run]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)"; echo
               [ ! -f "$RUNNER_TEMP/changes.txt" ] || head -c 20000 "$RUNNER_TEMP/changes.txt"; } > "$RUNNER_TEMP/issue.md"
             gh issue create --title "$PROBLEM" --body-file "$RUNNER_TEMP/issue.md"

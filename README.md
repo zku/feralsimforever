@@ -156,7 +156,7 @@ Enchants that another one beats in every stat are dropped first; about one to tw
 - on Linux and Windows, where the built program is also started once and has to simulate the default cat;
 - for browsers, where `web/check.mjs` compares the results with those of the program. If all is well, the page is published.
 
-`.github/workflows/data.yml` looks for new game data in wowsims every hour (GitHub leaves out some of these runs). What passes the tests is committed and published; if something does not, it opens an issue and the last good data stays. When the DPS of the reference characters changes with the game, the newest wowsims simulates them again and both have to agree.
+`.github/workflows/data.yml` looks for new game data in wowsims at every push and, when GitHub starts it, every hour (it leaves out many of these runs). What passes the tests is committed and published; if something does not, it opens an issue and the last good data stays. When the DPS of the reference characters changes with the game, the newest wowsims simulates them again and both have to agree.
 
 ## The version for browsers
 
