@@ -665,8 +665,8 @@ async function pointValues(){
   if(U.tab=='Talents'&&pvKey!=JSON.stringify(S.setup))pointValues()
   if(U.tab=='Talents'&&tipEl){const e=tipEl;tipEl=null;const b=e.getBoundingClientRect();if(e.isConnected)showTip(e,b.right-10,b.top)}
 }
-/// Mutilate does nothing without a dagger in the main hand.
-const noDagger=n=>ROGUE&&n=='Mutilate'&&I[S.setup.gear[14].id]?.wt!='Dagger'
+/// Mutilate takes a dagger in each hand.
+const noDagger=n=>ROGUE&&n=='Mutilate'&&[14,15].some(k=>I[S.setup.gear[k].id]?.wt!='Dagger')
 /// What to write beside a talent with `n` points: what its last point is worth, or what a first one would add.
 function worthOf(id,n){
   const[i,j]=id.split('.').map(Number),v=PV[id];if(!v||!INFO.useful[i].includes(j)||noDagger(T[i].t[j].n))return null
@@ -682,7 +682,7 @@ function paintTalents(){
   const mine=all.filter(a=>a.n&&a.w).sort((a,b)=>a.w.v-b.w.v),none=all.filter(a=>a.n&&!INFO.useful[a.id.split('.')[0]].includes(+a.id.split('.')[1])).reduce((t,a)=>t+a.n,0)
   $('#weak').innerHTML=pad(mine.slice(0,4).map(a=>row(a)));$('#none').textContent=none?`${none} more add${none==1?'s':''} no DPS`:''
   $('#strong').innerHTML=pad(all.filter(a=>!a.n&&a.w?.v>.05).sort((a,b)=>b.w.v-a.w.v).slice(0,4).map(a=>row(a,1)))
-  $$('[data-p]').forEach(e=>{const no=noDagger(INFO.talents[e.dataset.p].name),o=$('i',e);o.className=no?'dim':'';o.textContent=no?'needs a dagger':BD[e.dataset.p]?BD[e.dataset.p].toFixed(1):''})
+  $$('[data-p]').forEach(e=>{const no=noDagger(INFO.talents[e.dataset.p].name),o=$('i',e);o.className=no?'dim':'';o.textContent=no?'needs two daggers':BD[e.dataset.p]?BD[e.dataset.p].toFixed(1):''})
 }
 function tipTalent(id){
   const[i,j]=id.split('.').map(Number),x=T[i].t[j],b=parseT(S.setup.talents),n=b[i][j],use=INFO.useful[i].includes(j),v=PV[id]||{},L=[]
@@ -831,13 +831,14 @@ function parts(t,by='and'){
   const o=[[]];let d=0;for(const x of t){d+=(x=='(')-(x==')');if(x==by&&!d)o.push([]);else o.at(-1).push(x)}return o
 }
 const FACT={behind:['you have to stand behind the boss','only in front of the boss'],bleed_immune:['only when the boss cannot bleed','only when the boss can bleed'],poison_immune:['only when the boss is immune to poison','only when poison works on the boss'],dagger:['it needs a dagger in the main hand','only without a dagger in the main hand'],deadly_poison:['it needs Deadly Poison on a weapon','only without Deadly Poison'],sundered:['only with Sunder Armor on the boss','only without Sunder Armor on the boss']}
+const SEP='\n' // between reasons that all have to go
 /// What it takes for a condition that is false here, whatever happens in the fight.
 function takes(t,vars,not=false,depth=0){
   const say=x=>`<code>${esc((not?'not ':'')+x.join(' ').replace(/\( /g,'(').replace(/ \)/g,')'))}</code>`,off=p=>{try{return meaning(p,vars,not)===false}catch{return false}}
   if(depth>9)return say(t);if(t[0]=='not'&&parts(t).length==1&&parts(t,'or').length==1)return takes(t.slice(1),vars,!not,depth+1)
   for(const by of not?['and','or']:['or','and']){ // turned round, `and` means `or`
     const p=parts(t,by);if(p.length<2){t=p[0];continue}
-    return by==(not?'or':'and')?p.filter(off).map(x=>takes(x,vars,not,depth+1)).join(' and '):p.map(x=>takes(x,vars,not,depth+1)).join(' or ').replaceAll(' or it needs the talent ',' or ')
+    return by==(not?'or':'and')?p.filter(off).map(x=>takes(x,vars,not,depth+1)).join(SEP):p.map(x=>takes(x,vars,not,depth+1)).join(' or ').replaceAll(' or it needs the talent ',' or ')
   }
   if(t.length==1&&vars[t[0]])return takes(vars[t[0]],vars,not,depth+1)
   const m=/^talent\.(\w+)$/.exec(t[0]),n=m&&T.flatMap(x=>x.t).find(x=>x.n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')==m[1])?.n
@@ -849,8 +850,9 @@ function takes(t,vars,not=false,depth=0){
 function cannot(act){
   const b=parseT(S.setup.talents);let has=null;T.forEach((t,i)=>t.t.forEach((x,j)=>{if(x.n==act)has=b[i][j]>0}))
   if(has===false)return[`it needs the talent ${act}`]
-  const why=/^(Mutilate|Backstab|Ambush)$/.test(act)&&I[S.setup.gear[14].id]?.wt!='Dagger'?[FACT.dagger[0]]:[];if(/^(Backstab|Ambush|Garrote|Shred|Ravage)$/.test(act)&&!S.setup.encounter.behind)why.push(FACT.behind[0])
-  return why.length?why:[{Trinkets:'you wear none with something to use','Racial ability':'your race has none that adds damage','Thistle Tea':'it is not among your consumables',Potion:'it is not among your consumables','Mana Potion':'it is not among your consumables','Demonic Rune':'it is not among your consumables'}[act]||'this character cannot use it in this fight']
+  const why=[],e=S.setup.encounter;if(noDagger(act))why.push('it needs a dagger in each hand');if(/^(Backstab|Ambush)$/.test(act)&&I[S.setup.gear[14].id]?.wt!='Dagger')why.push(FACT.dagger[0])
+  if(/^(Garrote|Rupture|Rake|Rip)$/.test(act)&&e.bleed_immune)why.push('the boss cannot bleed');if(/^(Backstab|Ambush|Garrote|Shred|Ravage)$/.test(act)&&!e.behind)why.push(FACT.behind[0])
+  return why.length?why:[{Trinkets:'you wear none with something to use','Racial ability':'your race has none that adds damage','Thistle Tea':'it is not among your consumables',Potion:'it is not among your consumables','Mana Potion':'it is not among your consumables','Demonic Rune':'it is not among your consumables',Vanish:'there is nothing to open with from Stealth'}[act]||'this character cannot use it in this fight']
 }
 /// The lines of the text that never apply, by number.
 let OFF=new Set()
@@ -863,7 +865,7 @@ function plainList(src){
     const idle=IDLE.includes(AKA[a.trim()]||a.trim())
     if(m===false||idle){ // written like the others, without what is false here; that is the reason below
       const all=c.length?parts(toks(c.join(' if '))):[],is=p=>{try{return meaning(p,vars)}catch{return null}},no=all.filter(p=>is(p)===false),k=all.filter(p=>!no.includes(p)).flatMap((p,i)=>i?['and','(',...p,')']:['(',...p,')']),on=k.length?is(k):true
-      const why=[...idle?cannot(act):[],...no.map(p=>takes(p,vars))];out++;OFF.add(n)
+      const why=[...idle?cannot(act):[],...no.flatMap(p=>takes(p,vars).split(SEP))];out++;OFF.add(n)
       return`<li class="off" data-n="${n}" tabindex="0"><b>${esc(act)}</b>${on===true||!on?'':' when '+words(on)}<small>Not active: ${[...new Set(why)].join(', and ')||'its conditions exclude each other here'}</small></li>`}
     return`<li data-n="${n}" tabindex="0"><b>${esc(act)}</b>${m===true?' whenever nothing above applies':' when '+words(m)}</li>`}).join('')+(out?`<p class="dim small" style="margin:8px 8px 0">${out==1?'The grey line has':`The ${out} grey lines have`} no effect with this character and fight. With other talents, weapons or settings ${out==1?'it':'they'} can.</p>`:'')
 }
