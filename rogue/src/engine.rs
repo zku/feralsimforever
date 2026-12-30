@@ -31,12 +31,12 @@ pub const A_EXTRA: usize = 18;
 pub const NA: usize = 19;
 pub const ANAME: [&str; NA] = ["Main hand", "Off hand", "Windfury Totem", "Sinister Strike", "Backstab", "Hemorrhage", "Mutilate (main hand)", "Mutilate (off hand)", "Ghostly Strike", "Shank", "Ambush", "Garrote", "Eviscerate", "Rupture", "Death Mark", "Instant Poison", "Deadly Poison", "Item procs", "Extra attacks"];
 
-const S1: i32 = 1_000_000;
-const NEVER: i32 = i32::MAX / 2;
+pub const S1: i32 = 1_000_000;
+pub const NEVER: i32 = i32::MAX / 2;
 /// A queued cast lands a hair after the cooldown ends, never at the same instant.
-const GCD: i32 = S1 + 1;
-const T20: f32 = 1048576.0;
-const T16: f32 = 65536.0;
+pub const GCD: i32 = S1 + 1;
+pub const T20: f32 = 1048576.0;
+pub const T16: f32 = 65536.0;
 /// White swing, ability, Windfury strike: what a hit counts as for item effects.
 const W: u32 = 1;
 const SP: u32 = 2;
@@ -47,7 +47,7 @@ const MARKED: u32 = 64;
 
 /// wyrand, one stream per purpose so that two gear sets see the same luck for the same swing or cast number
 #[derive(Clone, Copy)]
-struct Rng(u64);
+pub struct Rng(pub u64);
 impl Rng {
     #[inline(always)]
     fn next(&mut self) -> u64 {
@@ -56,29 +56,38 @@ impl Rng {
         (t >> 64) as u64 ^ t as u64
     }
     #[inline(always)]
-    fn f(&mut self) -> f32 { (self.next() >> 40) as f32 * (1.0 / (1u64 << 24) as f32) }
+    pub fn f(&mut self) -> f32 { (self.next() >> 40) as f32 * (1.0 / (1u64 << 24) as f32) }
     /// Yes with a chance of `p` out of 65536.
     #[inline(always)]
     fn yes(&mut self, p: u32) -> bool { p > 0 && ((self.next() >> 48) as u32) < p }
 }
-fn mix(mut z: u64) -> u64 { z = z.wrapping_add(0x9e37_79b9_7f4a_7c15); z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9); z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb); z ^ (z >> 31) }
+pub fn mix(mut z: u64) -> u64 { z = z.wrapping_add(0x9e37_79b9_7f4a_7c15); z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9); z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb); z ^ (z >> 31) }
 
 /// The rolls of one hand: 20-bit thresholds on the attack roll, 16-bit on crit.
 #[derive(Clone, Copy, Default)]
-struct Table { w_miss: u32, w_avoid: u32, w_glance: u32, w_crit: u32, s_miss: u32, s_avoid: u32, /// share of white damage that lands, with glancing blows and crits
-    white: f32, s_land: f32, crit: f32, glance: (f32, f32), block: f32 }
+pub struct Table { pub w_miss: u32, pub w_avoid: u32, pub w_glance: u32, pub w_crit: u32, pub s_miss: u32, pub s_avoid: u32, /// share of white damage that lands, with glancing blows and crits
+    pub white: f32, pub s_land: f32, pub crit: f32, pub glance: (f32, f32), pub block: f32 }
 /// One kind of hit: its damage before the crit roll (middle and half the spread), its crit chance and what a crit does.
 #[derive(Clone, Copy, Default)]
-struct Hit { mid: f32, half: f32, crit: f32, by: f32 }
-impl Hit { #[inline(always)] fn mean(&self) -> f32 { self.mid * (1.0 + (self.by - 1.0) * self.crit) } }
+pub struct Hit { pub mid: f32, pub half: f32, pub crit: f32, pub by: f32 }
+impl Hit { #[inline(always)] pub fn mean(&self) -> f32 { self.mid * (1.0 + (self.by - 1.0) * self.crit) } }
 
 /// Everything a hit needs, for one combination of armor and temporary effects.
 #[derive(Clone, Copy, Default)]
-struct Derived { /// avoided on the attack roll of Mutilate, which neither weapon skill nor Precision helps
-    muti_avoid: u32, ap: f32, mh: Table, oh: Table, white: [Hit; 2], wf: Hit, hit: [Hit; NA], evis: [f32; 2], tick_crit: f32, instant: f32, deadly: f32, phys_proc: f32, sheet_crit: f32, spell_crit: f32, spell_miss: f32 }
+pub struct Derived { /// avoided on the attack roll of Mutilate, which neither weapon skill nor Precision helps
+    pub muti_avoid: u32, pub ap: f32, pub mh: Table, pub oh: Table, pub white: [Hit; 2], pub wf: Hit, pub hit: [Hit; NA], pub evis: [f32; 2], pub tick_crit: f32, pub instant: f32, pub deadly: f32, pub phys_proc: f32, pub sheet_crit: f32, pub spell_crit: f32, pub spell_miss: f32 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
-struct Dyn { ap: f32, apx: f32, crit: f32, aura: f32, hit: f32, exp: f32, arp: f32, phys: f32, armor: f32, poison: f32 }
+pub struct Dyn { pub ap: f32, pub apx: f32, pub crit: f32, pub aura: f32, pub hit: f32, pub exp: f32, pub arp: f32, pub phys: f32, pub armor: f32, pub poison: f32 }
+impl Dyn {
+    /// `n` stacks of an effect, all but its attack speed.
+    #[inline(always)]
+    pub fn count(&mut self, b: &BuffDelta, n: u32) {
+        if n == 0 { return }
+        let k = n as f32;
+        self.ap += b.ap * k; self.apx += b.apx * k; self.crit += b.crit * k; self.aura += b.aura * k; self.hit += b.hit * k; self.exp += b.exp * k; self.arp += b.arp * k; self.phys += b.phys * k; self.armor += b.armor * k; self.poison += b.poison * k;
+    }
+}
 
 fn table(f: &Fighter, d: &Dyn, h: &Hand) -> Table {
     let sk = 15.0 - h.skill; // the boss's defense above the weapon skill
@@ -101,7 +110,7 @@ fn table(f: &Fighter, d: &Dyn, h: &Hand) -> Table {
     }
 }
 
-fn derive(f: &Fighter, d: &Dyn, boss_armor: f32) -> Derived {
+pub fn derive(f: &Fighter, d: &Dyn, boss_armor: f32) -> Derived {
     let ap = (f.ap + d.ap) * (1.0 + d.apx);
     let a = ((boss_armor - d.armor - f.arp - d.arp) * f.ignore).max(0.0);
     let arm = (1.0 - a / (a + 5500.0)).max(0.25);
@@ -185,9 +194,9 @@ impl Detail {
 
 /// A fighter with its derived tables ready; cheap to build, shared by all threads.
 pub struct Ready<'a> { pub f: &'a Fighter, /// the average damage of all plain spell effects off a hit, by kind of hit (bit number) and hand, before miss and crit; health leeches, which cannot crit, apart
-    flat: [[[f32; 2]; 2]; 8], /// the effects that have to be rolled one by one
-    list: Vec<usize>, /// by stacks of Sunder Armor
-    table: [Derived; 6] }
+    pub flat: [[[f32; 2]; 2]; 8], /// the effects that have to be rolled one by one
+    pub list: Vec<usize>, /// by stacks of Sunder Armor
+    pub table: [Derived; 6] }
 pub const NBUF: usize = 24;
 pub struct LogLine { pub t: f32, pub msg: String }
 
@@ -225,7 +234,8 @@ impl<'a> Ready<'a> {
     }
     /// Expected-damage iterations, in batches of 16 fights. Calls `out` with the mean DPS of each batch.
     pub fn batches(&self, seed: u64, from: u64, to: u64, mut out: impl FnMut(u64, f32)) {
-        for b in from..to { let mut s = 0.0; self.fast(seed, b * 16, b * 16 + 16, |_, x| s += x); out(b, s / 16.0) }
+        let mut l = crate::lanes::Lanes::new(self);
+        for b in from..to { let d = l.run(seed, b); out(b, d.iter().sum::<f32>() / 16.0) }
     }
     pub fn log(&self, seed: u64, i: u64) -> (f32, Vec<LogLine>) {
         let mut d = Detail::new(self.f);
@@ -356,9 +366,7 @@ impl<'a, 'b, const EXACT: bool, const LOG: bool> Sim<'a, 'b, EXACT, LOG> {
         let mut h = 1.0;
         for (i, b) in self.f.buffs.iter().enumerate() {
             let n = self.b_n[i];
-            if n == 0 { continue }
-            let k = n as f32;
-            d.ap += b.ap * k; d.apx += b.apx * k; d.crit += b.crit * k; d.aura += b.aura * k; d.hit += b.hit * k; d.exp += b.exp * k; d.arp += b.arp * k; d.phys += b.phys * k; d.armor += b.armor * k; d.poison += b.poison * k;
+            d.count(b, n);
             for _ in 0..n { h *= b.haste }
         }
         if d != self.dy { self.dy = d; self.refresh() }

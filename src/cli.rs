@@ -61,13 +61,13 @@ pub fn run(a: &[String]) -> bool {
             use std::io::BufRead;
             for l in std::io::stdin().lock().lines() {
                 let l = l.unwrap();
-                #[derive(serde::Deserialize)] struct Q { #[serde(default)] n: u64, setup: Setup, #[serde(default)] log: bool }
+                #[derive(serde::Deserialize)] struct Q { #[serde(default)] n: u64, setup: Setup, #[serde(default)] log: bool, /** without the engine that rolls every hit */ #[serde(default)] quick: bool }
                 let q: Q = match serde_json::from_str(&l) { Ok(q) => q, Err(e) => { println!("{}", serde_json::json!({"error": e.to_string()})); continue } };
                 let f = match Fighter::new(&q.setup) { Ok(f) => f, Err(e) => { println!("{}", serde_json::json!({"error": e})); continue } };
                 let r = Ready::new(&f);
                 let mut d = Detail::default(); let mut by = [0.0; NA]; let (mut m, mut v) = (0f64, 0f64);
                 let (mut fm, mut lm) = (0f64, 0f64);
-                if q.n > 0 { r.exact(7, 0, q.n, &mut d, &mut by, |x| { m += x as f64; v += (x as f64).powi(2) }); r.fast(9, 0, q.n, |_, x| fm += x as f64); r.batches(9, 0, q.n / 16, |_, x| lm += x as f64) }
+                if q.n > 0 { if !q.quick { r.exact(7, 0, q.n, &mut d, &mut by, |x| { m += x as f64; v += (x as f64).powi(2) }) } r.fast(9, 0, q.n, |_, x| fm += x as f64); r.batches(9, 0, q.n / 16, |_, x| lm += x as f64) }
                 let n = q.n.max(1) as f64;
                 let lg: Vec<String> = if q.log { r.log(7, 0).1.iter().map(|x| format!("{:7.2} {}", x.t, x.msg)).collect() } else { vec![] };
                 println!("{}", serde_json::json!({"sheet": f.sheet, "dps": m / n, "fast": fm / n, "lanes": lm / (q.n / 16).max(1) as f64, "sd": (v / n - (m / n).powi(2)).max(0.0).sqrt(), "by": ANAME.iter().zip(by).map(|(a, x)| (a.to_string(), x / n)).collect::<std::collections::BTreeMap<_, _>>(),

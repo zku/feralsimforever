@@ -1,7 +1,7 @@
-# wowsims/forever's own rotation, which picks its lines by talents and weapons.
+# wowsims/forever's own rotation, which picks its lines by talents and weapons. In front of the boss it uses Sinister Strike instead of Backstab.
 
 let use_slice = talent.improved_slice_and_dice = 3
-let use_backstab = dagger and talent.mutilate = 0 and talent.hemorrhage = 0
+let use_backstab = dagger and behind and talent.mutilate = 0 and talent.hemorrhage = 0
 let ending = fight.left <= 6
 let ghostly_away = talent.ghostly_strike = 0 or ghostly.cd > 0
 

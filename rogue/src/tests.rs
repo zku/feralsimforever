@@ -6,6 +6,8 @@ use crate::work::now;
 use std::time::Instant;
 
 fn fast(s: &Setup, n: u64) -> f64 { let f = Fighter::new(s).unwrap(); let mut m = 0.0; Ready::new(&f).fast(5, 0, n, |_, x| m += x as f64); m / n as f64 }
+/// Sixteen fights at a time, as everything but the breakdown and the log uses.
+fn lanes(s: &Setup, n: u64) -> f64 { let f = Fighter::new(s).unwrap(); let mut m = 0.0; Ready::new(&f).batches(5, 0, n / 16, |_, x| m += x as f64); m / (n / 16) as f64 }
 fn exact(s: &Setup, n: u64) -> f64 { let f = Fighter::new(s).unwrap(); let mut m = 0.0; Ready::new(&f).exact(6, 0, n, &mut Detail::default(), &mut [0.0; NA], |x| m += x as f64); m / n as f64 }
 /// A raid's worth of consumables.
 const RAID: [u32; 11] = [13452, 247755, 12451, 12460, 8412, 250072, 12217, 18262, 250943, 274275, 7676];
@@ -32,6 +34,33 @@ fn agrees_with_wowsims() {
         assert!(off.abs() < 0.005 + 3.5 * c.se / c.dps, "{d:.2} here, {:.2} in wowsims: {} {:?}", c.dps, s.talents, s.gear);
     }
     assert!((sum / v.len() as f64).abs() < 0.0025);
+}
+/// Sixteen fights at a time have to come to the same as one by one, whatever the character, the fight and the player.
+#[test]
+fn lanes_agree() {
+    let mut v: Vec<(String, Setup)> = vec![];
+    for (k, (n, t)) in presets::TALENTS.iter().enumerate() {
+        for (r, _, x) in presets::ROTATIONS { let mut s = armed(t); s.apl = x.into(); s.consumes = RAID.into(); s.race = RACES[k % RACES.len()].into(); v.push((format!("{n}, {r}"), s)) }
+        let mut s = armed(t); presets::mistake(&mut s.encounter, 5, 3); for m in 0..5 { presets::mistake(&mut s.encounter, m, 2) } v.push((format!("{n}, played badly"), s));
+        let mut s = armed(t); s.encounter.behind = false; s.buffs.sunder = false; s.stealth = true; s.race = "Gnome".into(); s.apl = format!("expose_armor if expose.remains = 0 and cp >= 3\n{}", presets::ADAPTIVE); v.push((format!("{n}, in front, no Sunder Armor"), s));
+        let mut s = armed(t); s.encounter.bleed_immune = true; s.encounter.duration = 45.0; s.poisons = [DEADLY_4, DEADLY_4]; v.push((format!("{n}, a short fight without bleeds"), s));
+    }
+    #[derive(serde::Deserialize)] struct Case { setup: Setup }
+    for (k, c) in serde_json::from_str::<Vec<Case>>(crate::class::REFERENCE).unwrap().into_iter().enumerate() { let mut s = c.setup; s.apl = presets::ADAPTIVE.into(); v.push((format!("random character {k}"), s)) }
+    for (n, s) in v { let (a, b) = (lanes(&s, 32_000), fast(&s, 32_000)); assert!((a / b - 1.0).abs() < 0.002, "{n}: lanes {a:.2}, one by one {b:.2}") }
+}
+/// Every item and set with an effect of its own.
+#[test]
+fn lanes_agree_on_items() {
+    let d = crate::data::db();
+    let mut s = armed(presets::TALENTS[0].1); s.consumes = RAID.into();
+    for i in d.items.iter().filter(|i| !i.fx.is_empty() && i.il >= 60) {
+        let Some(k) = (0..NSLOT).rev().find(|k| fits(i, *k)) else { continue };
+        let mut x = s.clone(); x.gear[k] = Gear { id: i.id, ench: 0, sfx: 0 };
+        if gear_problem(&x).is_some() || Fighter::new(&x).is_err() { continue }
+        let (a, b) = (lanes(&x, 8000), fast(&x, 8000));
+        assert!((a / b - 1.0).abs() < 0.004, "{}: lanes {a:.2}, one by one {b:.2}", i.n);
+    }
 }
 /// Rolled hits and expected hits are two ways to count the same fight.
 #[test]

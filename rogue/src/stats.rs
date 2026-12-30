@@ -423,7 +423,8 @@ impl Fighter {
             can: {
                 let mut c = [true; apl::NACT];
                 for (a, x) in [(A::Backstab, stab_ok), (A::Hemorrhage, t.s(15) > 0.0), (A::Mutilate, muti_ok), (A::Ghostly, t.s(11) > 0.0), (A::Shank, dual), (A::Ambush, stab_ok), (A::Garrote, !e.bleed_immune && (e.behind || t.s(3) > 0.0)), (A::Rupture, !e.bleed_immune),
-                    (A::Mark, t.s(17) > 0.0), (A::Cold, t.a(10) > 0.0), (A::Flurry, t.c(15) > 0.0), (A::Rush, t.c(18) > 0.0), (A::Premeditation, t.s(8) > 0.0), (A::Preparation, t.s(14) > 0.0), (A::Items, uses.iter().any(|u| u.cat != CAT_POT)), (A::Racial, racial.is_some()), (A::Potion, potion.is_some()), (A::Tea, tea)] { c[a as usize] = x }
+                    (A::Mark, t.s(17) > 0.0), (A::Cold, t.a(10) > 0.0), (A::Flurry, t.c(15) > 0.0), (A::Rush, t.c(18) > 0.0), (A::Premeditation, t.s(8) > 0.0), // nobody vanishes without anything to do from Stealth
+                    (A::Vanish, e.behind || !e.bleed_immune && t.s(3) > 0.0), (A::Preparation, t.s(14) > 0.0), (A::Items, uses.iter().any(|u| u.cat != CAT_POT)), (A::Racial, racial.is_some()), (A::Potion, potion.is_some()), (A::Tea, tea)] { c[a as usize] = x }
                 c
             },
             tal: t.0, duration: e.duration as f32, behind: e.behind, bleed_immune: e.bleed_immune, sundered: b.sunder, dagger: hands[0].dagger, poisoned: hands.iter().any(|h| h.deadly && h.poison > 0.0),

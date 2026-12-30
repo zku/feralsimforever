@@ -39,7 +39,7 @@ Everything above works for the rogue too: both hands with their own weapons and 
 - Poisons are set under *Fight and buffs*. *Automatic* puts Instant and Deadly Poison on the hand where they do more for the build.
 - *Find the best* picks weapons that fit the talents, so that Mutilate is judged with two daggers and not with the swords you wear.
 - The Adaptive rotation is wowsims' own, translated line by line. It picks its lines by your talents and weapons.
-- It has an engine of its own (`rogue/src/engine.rs`), about 33,000 fights a second on one core. That is far faster than wowsims, but a fifth of the cat's speed, because there is no version yet that runs sixteen fights at a time.
+- It has an engine of its own (`rogue/src/engine.rs`), which plays sixteen fights at a time like the cat's (`rogue/src/lanes.rs`): about 100,000 fights a second on one core. The cat does about 175,000, because a rogue has two weapons, poisons and extra attacks to look after. The two rogue engines agree within 0.05% for all builds and within 0.2% for every item, talent and kind of fight that was compared.
 
 How well it agrees with wowsims (version 1.0.167):
 
