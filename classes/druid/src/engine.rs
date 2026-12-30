@@ -20,14 +20,18 @@ pub const A_BITE: usize = 7;
 pub const A_RAVAGE: usize = 8;
 pub const A_PROC: usize = 9;
 pub const A_EXTRA: usize = 10;
-pub const NA: usize = 11;
-pub const ANAME: [&str; NA] = ["Auto attack", "Windfury Totem", "Shred", "Claw", "Rake (hit)", "Rake (bleed)", "Rip", "Ferocious Bite", "Ravage", "Item procs", "Extra attacks"];
+pub const A_BOMB: usize = 11;
+pub const NA: usize = 12;
+pub const ANAME: [&str; NA] = ["Auto attack", "Windfury Totem", "Shred", "Claw", "Rake (hit)", "Rake (bleed)", "Rip", "Ferocious Bite", "Ravage", "Item procs", "Extra attacks", "Explosives"];
+pub const NBOMB: usize = 3;
 
 pub(crate) const S1: i32 = 1_000_000;
 pub(crate) const NEVER: i32 = i32::MAX / 2;
 /// A queued cast lands a hair after the cooldown ends, never at the same instant. Without this, a chain of casts sits
 /// exactly on thresholds such as "4 s of Rip left" and falls on the wrong side of them.
 pub(crate) const GCD: i32 = S1 + 1;
+/// what changing weapons in a fight takes
+pub(crate) const SWAP: i32 = 1_500_000;
 /// Omen of Clarity: 2 procs per minute on the paw's 1.0 s, out of 65536
 pub(crate) const OMEN16: u32 = 2185;
 
@@ -65,7 +69,7 @@ pub(crate) const T20: f32 = 1048576.0;
 pub(crate) const T16: f32 = 65536.0;
 
 #[derive(Clone, Copy, Default)]
-pub(crate) struct Dyn { pub(crate) ap: f32, pub(crate) crit: f32, pub(crate) hit: f32, pub(crate) exp: f32, pub(crate) haste: f32, pub(crate) arp: f32, pub(crate) phys: f32, pub(crate) armor: f32 }
+pub(crate) struct Dyn { pub(crate) ap: f32, pub(crate) paw: f32, pub(crate) crit: f32, pub(crate) hit: f32, pub(crate) exp: f32, pub(crate) haste: f32, pub(crate) arp: f32, pub(crate) phys: f32, pub(crate) armor: f32 }
 
 pub(crate) fn derive(f: &Fighter, d: &Dyn, boss_armor: f32) -> Derived {
     let ap = f.ap + d.ap;
@@ -87,7 +91,7 @@ pub(crate) fn derive(f: &Fighter, d: &Dyn, boss_armor: f32) -> Derived {
     let land = 1.0 - avoid;
     let cm = f.crit_mult;
     let phys = f.phys + d.phys;
-    let wavg = (f.wmin + f.wmax) * 0.5 + ap / 14.0;
+    let wavg = (f.wmin + f.wmax) * 0.5 + d.paw + ap / 14.0;
     let hit = |base: f32, m: f32| (base * m * f.dmg + f.goa) * arm;
     let white = hit(wavg + phys, 1.0) * (land - glance - wcrit + glance * gmul + 2.0 * wcrit);
     let wf_hit = hit(wavg + f.k.windfury_ap / 14.0 + phys, 1.0);
@@ -246,6 +250,8 @@ struct Sim<'a, const EXACT: bool, const DYN: bool, const LOG: bool> {
     rip_next: i32, rake_next: i32, aux: i32,
     b_exp: [i32; NBUF], b_n: [u32; NBUF], b_from: [i32; NBUF],
     p_ready: [i32; NBUF], u_ready: [i32; NBUF], u_next: i32, stack_next: i32,
+    /// when each explosive can be used again, and the first of them
+    bomb: [i32; NBOMB], bomb_at: i32,
     pdot: [(i32, i32, f32, usize, i32); 8], // next tick, ticks left, damage, proc
     dy: Dyn,
     rw: Rng, rs: Rng, rr: Rng, rx: Rng,
@@ -275,7 +281,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
             rip_cp: 0, cc: if f.cc_start { 14_000_000 } else { -1 }, omen: if f.cc_start { 9_000_000 } else { 0 }, wf: 0, t,
             bounty: 0, bounty_tick: NEVER, poised: true, stealth: f.prowl, human: false, react: 250_000, late_rip: 0, late_rake: 0, early_rip: false, early_rake: false, gcd: 0, queued: Action::Shift, queued_at: NEVER,
             stacks: start, armor_next: if f.sunder { 1_500_000 } else { NEVER }, ff_on: ff,
-            rip_next: NEVER, rake_next: NEVER, aux: NEVER, b_exp: [NEVER; NBUF], b_n: [0; NBUF], b_from: [0; NBUF], p_ready: [0; NBUF], u_ready: [0; NBUF], u_next: if DYN && !f.uses.is_empty() { 0 } else { NEVER }, stack_next: NEVER,
+            rip_next: NEVER, rake_next: NEVER, aux: NEVER, b_exp: [NEVER; NBUF], b_n: [0; NBUF], b_from: [0; NBUF], p_ready: [0; NBUF], u_ready: [0; NBUF], u_next: if DYN && !f.uses.is_empty() { 0 } else { NEVER }, stack_next: NEVER, bomb: [0; NBOMB], bomb_at: if f.bombs.is_empty() { NEVER } else { 0 },
             pdot: [(NEVER, 0, 0.0, 0, S1); 8], dy: Dyn { haste: 1.0, ..Default::default() },
             rw: Rng(mix(h ^ 1)), rs: Rng(mix(h ^ 2)), rr, rx: Rng(mix(h ^ 4)), dmg: [0.0; NA],
         }
@@ -321,7 +327,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
         else { self.dv = self.r.table[self.stacks][self.ff_on] }
     }
     #[inline(always)]
-    fn dy_active(&self) -> bool { let d = &self.dy; d.ap != 0.0 || d.crit != 0.0 || d.haste != 1.0 || d.arp != 0.0 || d.armor != 0.0 || d.hit != 0.0 || d.phys != 0.0 || d.exp != 0.0 }
+    fn dy_active(&self) -> bool { let d = &self.dy; d.ap != 0.0 || d.paw != 0.0 || d.crit != 0.0 || d.haste != 1.0 || d.arp != 0.0 || d.armor != 0.0 || d.hit != 0.0 || d.phys != 0.0 || d.exp != 0.0 }
     #[inline(always)]
     fn sync(&mut self) { if self.now >= self.armor_next { self.armor_step() } }
 
@@ -346,7 +352,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
             let n = self.b_n[i];
             if n == 0 { continue }
             let k = n as f32;
-            d.ap += b.ap * k; d.crit += b.crit * k; d.hit += b.hit * k; d.exp += b.exp * k; d.arp += b.arp * k; d.phys += b.phys * k; d.armor += b.armor * k;
+            d.ap += b.ap * k; d.paw += b.paw * k; d.crit += b.crit * k; d.hit += b.hit * k; d.exp += b.exp * k; d.arp += b.arp * k; d.phys += b.phys * k; d.armor += b.armor * k;
             for _ in 0..n { d.haste *= b.haste }
         }
         let old = self.dv.swing;
@@ -357,12 +363,12 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
     }
     fn expire(&mut self, det: &mut Detail, log: &mut Vec<LogLine>) {
         let mut next = NEVER;
-        let mut ch = false;
+        let (mut ch, mut back) = (false, false);
         for i in 0..self.f.buffs.len().min(NBUF) {
             if self.b_n[i] > 0 && self.b_exp[i] <= self.now {
                 if EXACT { det.buff_up[i] += (self.now.min(self.end) - self.b_from[i]) as f64 * 1e-6 }
                 if !ch { self.settle(det, log) }
-                self.b_n[i] = 0; self.b_exp[i] = NEVER; ch = true;
+                self.b_n[i] = 0; self.b_exp[i] = NEVER; ch = true; back |= self.f.swap == Some(i);
                 if LOG { log.push(LogLine { t: self.now as f32 * 1e-6, msg: format!("{} faded", self.f.buff_names[i]) }) }
             }
             next = next.min(self.b_exp[i]);
@@ -394,6 +400,14 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
         next = next.min(self.bounty_tick);
         self.aux = next;
         if ch { self.recalc() }
+        if back {
+            // taking the real weapon costs a global cooldown and starts a new swing
+            self.swing = self.now + self.dv.swing;
+            self.gcd = self.gcd.max(self.now) + SWAP;
+            self.look = self.gcd;
+            self.queued_at = NEVER;
+            if LOG { log.push(LogLine { t: self.now as f32 * 1e-6, msg: "Main weapon back in hand".into() }) }
+        }
     }
     fn add_stack(&mut self, i: usize, exp: i32) { if self.b_n[i] == 0 { self.b_from[i] = self.now } self.b_n[i] = (self.b_n[i] + 1).min(self.f.buffs[i].max); self.b_exp[i] = exp; self.aux = self.aux.min(exp) }
 
@@ -484,7 +498,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
         if EXACT {
             det.casts[A_WF] += 1;
             if roll >= self.dv.s_avoid {
-                let w = self.f.wmin + (self.f.wmax - self.f.wmin) * self.rx.f() + (self.dv.ap + self.f.k.windfury_ap) / 14.0 + self.f.phys + self.dy.phys;
+                let w = self.f.wmin + (self.f.wmax - self.f.wmin) * self.rx.f() + self.dy.paw + (self.dv.ap + self.f.k.windfury_ap) / 14.0 + self.f.phys + self.dy.phys;
                 let c = ((r >> 20) & 0xFFFF) as u32;
                 let crit = c < self.dv.b_crit;
                 let d = (w * self.f.dmg + self.f.goa) * self.dv.armor * if crit { 2.0 } else { 1.0 };
@@ -528,7 +542,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
         else {
             det.casts[slot] += 1;
             if landed {
-                let mut d = ((self.f.wmin + (self.f.wmax - self.f.wmin) * self.rx.f() + self.dv.ap / 14.0 + self.f.phys + self.dy.phys) * self.f.dmg + self.f.goa) * self.dv.armor;
+                let mut d = ((self.f.wmin + (self.f.wmax - self.f.wmin) * self.rx.f() + self.dy.paw + self.dv.ap / 14.0 + self.f.phys + self.dy.phys) * self.f.dmg + self.f.goa) * self.dv.armor;
                 let kind;
                 if roll < self.dv.w_glance {
                     let sk = 15.0 - self.f.skill;
@@ -582,7 +596,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
         if !EXACT { self.dmg[a] += e } else {
             det.casts[a] += 1;
             if landed {
-                let w = self.f.wmin + (self.f.wmax - self.f.wmin) * self.rx.f() + self.dv.ap / 14.0;
+                let w = self.f.wmin + (self.f.wmax - self.f.wmin) * self.rx.f() + self.dy.paw + self.dv.ap / 14.0;
                 let rt = if bl == 1 { self.f.rt } else { 1.0 };
                 let ph = self.f.phys + self.dy.phys;
                 let mut d = match a {
@@ -726,6 +740,34 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
         self.u_next = next;
     }
 
+    /// Nothing to press for the next `n` seconds: time for an explosive. True if the throw takes a moment.
+    #[cold]
+    #[inline(never)]
+    fn throw(&mut self, n: f32, det: &mut Detail, log: &mut Vec<LogLine>) -> bool {
+        let f = self.f;
+        let Some(k) = (0..f.bombs.len()).find(|&k| self.bomb[k] <= self.now) else { return false };
+        let b = f.bombs[k];
+        // at least half of the throw has to fit (a little more, as waiting times come in tenths of a second)
+        if n < b.cast as f32 * 0.55e-6 { return false }
+        for j in 0..f.bombs.len() { self.bomb[j] = if j == k { self.now + b.cd } else { self.bomb[j].max(self.now + b.wait) } }
+        self.bomb_at = (0..f.bombs.len()).map(|j| self.bomb[j]).min().unwrap();
+        let d = if !EXACT { b.e } else {
+            det.casts[A_BOMB] += 1;
+            if self.rx.f() < (0.17 - f.hit).max(0.0) { det.avoided[A_BOMB] += 1; 0.0 } else {
+                let crit = self.rx.f() < f.spell_crit;
+                if crit { det.crits[A_BOMB] += 1 } else { det.hits[A_BOMB] += 1 }
+                (b.min + (b.max - b.min) * self.rx.f()) * if crit { 1.5 } else { 1.0 }
+            }
+        };
+        self.dmg[A_BOMB] += d;
+        if LOG { log.push(LogLine { t: self.now as f32 * 1e-6, msg: format!("Explosive {d:.0}") }) }
+        if b.cast == 0 { return false }
+        self.gcd = self.now + b.cast;
+        self.look = self.gcd;
+        self.mana_blocked = false;
+        true
+    }
+
     /// The rotation's turn, with the global cooldown ready.
     #[inline(always)]
     fn act_now(&mut self, det: &mut Detail, log: &mut Vec<LogLine>) {
@@ -740,7 +782,7 @@ impl<'a, const EXACT: bool, const DYN: bool, const LOG: bool> Sim<'a, EXACT, DYN
             let x = self.features();
             let a = if self.queued_at <= self.now { self.queued } else {
                 if EXACT { det.looks += 1 }
-                match self.r.f.prog.split().look(state(self.cp, self.cc > self.now, self.poised, self.stealth), &x) { Ok(a) => a, Err(n) => return self.idle(n, x[F_MANA], det) }
+                match self.r.f.prog.split().look(state(self.cp, self.cc > self.now, self.poised, self.stealth), &x) { Ok(a) => a, Err(n) => { if self.now >= self.bomb_at && !self.stealth && self.throw(n, det, log) { return } return self.idle(n, x[F_MANA], det) } }
             };
             let f = self.f;
             let a = if f.slips { self.slip(a) } else { a };

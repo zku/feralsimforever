@@ -87,11 +87,12 @@ pub fn read_gear(v: &Value) -> (Vec<Gear>, f64, u32) {
     let d = db();
     let mut g = vec![Gear::default(); NSLOT];
     let (mut sum, mut n, mut odd) = (0.0, 0, 0);
-    for x in v.as_array().into_iter().flatten() {
+    let list = v.as_array().map_or(&[][..], |a| a);
+    for (k, x) in list.iter().enumerate() {
         let id = int(&x["id"]);
-        if id == 0 { continue }
+        // a full list has the shirt and the tabard at these places
+        if id == 0 || list.len() >= 18 && (k == 3 || k == 18) { continue }
         let il = x["itemLevel"].as_f64().or_else(|| x["itemLevel"].as_str().and_then(|s| s.parse().ok())).unwrap_or(0.0);
-        // shirts and tabards are level 1
         if il > 5.0 { sum += il; n += 1 }
         let Some(i) = d.item(id) else { if il > 5.0 { odd += 1 } continue };
         let ench = int(&x["permanentEnchant"]);
@@ -269,6 +270,7 @@ pub fn simulate(b: &str) -> Result<Value, String> {
         if p.gear.is_empty() { return None }
         let mut s = q.setup.clone();
         s.gear = p.gear.clone();
+        crate::class::as_logged(&mut s, &q.setup);
         if !p.talents.is_empty() { if talent_problem(&p.talents).is_some() { return None } s.talents = p.talents.clone() }
         s.encounter.duration = p.len.clamp(10.0, 900.0);
         s.encounter.variation = 0.0;

@@ -36,6 +36,27 @@ fn engines_agree() {
         assert!((a / b - 1.0).abs() < 0.0025, "{n}: expected {a:.2} rolled {b:.2}");
     } }
 }
+/// Explosives and the Manual Crowd Pummeler at the pull: the same in all three engines, and worth what wowsims 1.0.167 gives.
+#[test]
+fn explosives_and_the_pummeler() {
+    let run = |bombs: &[u32], pummeler: bool, d: f64| {
+        let mut s: Setup = serde_json::from_str::<serde_json::Value>(crate::class::REFERENCE).unwrap().as_array().unwrap().iter().map(|c| serde_json::from_value::<Setup>(c["setup"].clone()).unwrap()).find(|s| s.gear[14].id == 19323 && s.gear[0].id == 226792).unwrap();
+        s.apl = presets::ADAPTIVE.into(); s.encounter.duration = d; s.consumes = bombs.to_vec(); s.pummeler = pummeler;
+        let f = Fighter::new(&s).unwrap(); let r = Ready::new(&f);
+        let lanes = mean(&s, 4000);
+        let (mut a, mut b) = (0.0, 0.0);
+        r.fast(6, 0, 40_000, |_, x| a += x as f64 / 40_000.0);
+        r.exact(7, 0, 40_000, &mut Detail::default(), &mut [0.0; NA], |x| b += x as f64 / 40_000.0);
+        assert!((lanes / a - 1.0).abs() < 0.0015 && (a / b - 1.0).abs() < 0.0025, "lanes {lanes:.2} scalar {a:.2} rolled {b:.2}");
+        lanes
+    };
+    for (d, sapper, dynamite, pummeler) in [(60.0, 10.1, 8.2, 15.7), (180.0, 3.2, 7.1, 6.7)] {
+        let base = run(&[], false, d);
+        for (what, got, there) in [("sapper", run(&[10646], false, d), sapper), ("dynamite", run(&[260814], false, d), dynamite), ("pummeler", run(&[], true, d), pummeler)] {
+            assert!((got - base - there).abs() < 2.0, "{what} over {d} s: {:.1}, wowsims {there}", got - base);
+        }
+    }
+}
 /// The same mistakes in all three, one kind at a time and all together; and every kind costs DPS.
 #[test]
 fn mistakes_agree() {

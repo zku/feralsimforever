@@ -1,6 +1,6 @@
 // What the page says about the feral druid, and what is particular to it there. Goes into ui/index.html.
 PAGES.druid={title:'Feral druid',one:'cat',cls:'druid',spec:'feral',icon:'ability_druid_catform',accent:'#ff8a24',slot16:'Idol',off:'Held in off-hand',store:'feralsim',fights:65536,
-  raid:[13452,247755,12451,12460,8412,250072,12217,12643,250943,7676,12662],
+  raid:[13452,247755,12451,12460,8412,250072,12217,12643,274274,13442,7676,12662],
   extra:[{id:7676,n:'Thistle Tea',type:90,d:'fills energy'},{id:13444,n:'Major Mana Potion',type:1,d:'1350 to 2250 mana when low'},{id:12662,n:'Demonic Rune',type:91,d:'900 to 1500 mana when low'}],
   trees:['spell_nature_starfall','ability_racial_bearform','spell_nature_healingtouch'],
   up:i=>[['Rip on the boss',pc(i.rip_up)],['Rake on the boss',pc(i.rake_up)],['Shifting Power',i.shifts.toFixed(1)],['Clearcasting procs',i.omen.toFixed(1)],['Innervates',i.innervates.toFixed(2)],['Mana at the end',i.mana_end.toFixed(0)]],
@@ -9,7 +9,7 @@ PAGES.druid={title:'Feral druid',one:'cat',cls:'druid',spec:'feral',icon:'abilit
   sloppy:['Loses a quarter of a second per button and sees a dropped bleed a second late.','Long pauses, late bleeds and shifts, and a wrong button now and then.'],
   early:'Too early means that a bleed is put up again in its last 3 seconds, which loses a tick. A wrong button is Rake for Shred or Claw, Bite for Rip, or the other way round.',
   options:[['behind','You stand behind the boss'],['bleed_active','Someone else keeps a bleed on the boss'],['bleed_immune','The boss cannot bleed']],
-  own:[['prowl','Open from Prowl'],['prepull_clearcasting','Start with Clearcasting'],['bite_book','Ferocious Bite rank from the book']],
+  own:[['prowl','Open from Prowl'],['pummeler','Open with the Manual Crowd Pummeler, then change weapons'],['prepull_clearcasting','Start with Clearcasting'],['bite_book','Ferocious Bite rank from the book']],
   // lanes of the strip of one fight
   lanes:[['Rip','#d8574b',/^Rip (applied|avoided)/],['Rake','#e08a80',/^Rake \(hit\)/],['Shred','#ff8a24',/^Shred/],['Claw','#ffb872',/^Claw/],['Bite','#f4e3b2',/^Ferocious/],['Shift','#6fb7e0',/^Shifting/],['Omen','#8fd6a8',/Clearcasting/]],
   // head to head: what is kept up, the marked button, what is counted
@@ -23,4 +23,4 @@ PAGES.druid={title:'Feral druid',one:'cat',cls:'druid',spec:'feral',icon:'abilit
   hot:['rip','Rip','rake','Rake','ff','Faerie Fire'],cds:{shift:'Shifting Power',innervate:'Innervate',tea:'Thistle Tea',potion:'Mana Potion',rune:'Demonic Rune',ff:'Faerie Fire'},
   yes:{clearcasting:['Clearcasting is up','Clearcasting is not up'],stealth:['you are in Prowl','you are not in Prowl']},
   short:{'rip.missing':'(rip.down>=0)','rake.missing':'(rake.down>=0)','ff.missing':'(ff.remains<=0)'},
-  fight:['encounter','prowl','prepull_clearcasting','bite_book','extra','extra_dps']}
+  fight:['encounter','prowl','pummeler','prepull_clearcasting','bite_book','extra','extra_dps']}

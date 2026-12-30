@@ -891,7 +891,7 @@ function fightTab(){
   <section><h3 class="head">Consumables<span id="wsc"></span></h3><div class="row"><button id="craid">Full raid set</button><button id="cnone">None</button></div>
   ${one.map(([n,f])=>say(`${n}, one at a time`)+grid(c.filter(f).filter(good).map(x=>cons(x,n)).join(''))).join('')}
   ${say('Elixirs, scrolls and the rest. For each stat only the strongest elixir, scroll or Juju counts, and only one elixir with crit. Ground Scorpok Assay and R.O.I.D.S. stack with those, but not with each other.')}${grid(c.filter(x=>!one.some(([,f])=>f(x))&&x.type!=5).map(x=>cons(x,'')).join(''))}
-  ${ROGUE?say('Explosives, thrown when nothing else can be pressed. After any of them the others wait a minute. The first two need Engineering.')+grid(c.filter(x=>x.type==5).map(x=>cons(x,'')).join('')):''}</section></div>`
+  ${say('Explosives, thrown when nothing else can be pressed. After any of them the others wait a minute. The first two need Engineering.')+grid(c.filter(x=>x.type==5).map(x=>cons(x,'')).join(''))}</section></div>`
   const flip=(b,v)=>{b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}
   $$('[data-o]').forEach(x=>x.onchange=()=>{s[x.dataset.o][x.dataset.k2]=x.checked;changed(false)})
   $$('[data-b]').forEach(x=>x.onclick=()=>{const k=x.dataset.b;s.buffs[k]=!s.buffs[k];flip(x,s.buffs[k]);changed(false)})
@@ -1095,7 +1095,7 @@ function follow(x){
     else if(q=/^(Rip|Rake \(bleed\)) tick (crit )?(\d+)/.exec(m))e={t,k:q[1].slice(0,4).trim()+' tick',crit:!!q[2],dmg:+q[3]}
     else if(q=/^Rip applied  \[(\d)/.exec(m))e={t,k:'Rip',cp:+q[1],dmg:0}
     else if(/^Shifting Power/.test(m))e.k='Shifting Power';else if(/Clearcasting/.test(m))e.k='Clearcasting';else if(/^Innervate/.test(m)){e.k='Innervate'}else if(/^Faerie Fire/.test(m))e.k='Faerie Fire'
-    else if(q=/^(.*) gained$/.exec(m)){e.k='gain';e.n=q[1]}else if(/ faded$|^Used /.test(m))continue
+    else if(q=/^(.*) gained$/.exec(m)){e.k='gain';e.n=q[1]}else if(/ faded$|^Used |^Main weapon/.test(m))continue
     else if(/^(Thistle Tea|Mana potion|Rune)$/.test(m)){e.k='drink';e.n=m;if(m=='Thistle Tea'){const l=en.at(-1);en.push([t,Math.min(100,l[1]+10*(t-l[0]))],[t,100])}}
     else if(q=/^(.*?)( tick)? (\d+)$/.exec(m)){e.k='proc';e.n=q[1];e.dmg=+q[3]}
     pt(m,t);const c=/, cp (\d)/.exec(m);if(c)cp.push([t,+c[1]]);if((e.k=='Rip'||e.k=='Ferocious Bite')&&!e.miss)cp.push([t,0])
@@ -1419,7 +1419,7 @@ $('#io').onclick=()=>{
 ;(async()=>{
   if(WEB)$('#tab').innerHTML='<p class="dim">Loading the simulator. It is about 3 MB and runs entirely in your browser.</p>';
   [DB,T,INFO,TIP]=await Promise.all([api('db'),api('talents'),api('info'),api('tips')]);U.made=INFO.made;DB.items.forEach(i=>I[i.id]=i)
-  if(ROGUE)Object.assign(TIP.icons.ability,{'Main hand':'inv_sword_04','Off hand':'inv_weapon_shortblade_05','Extra attacks':'inv_sword_27',Explosives:'inv_misc_bomb_06'})
+  Object.assign(TIP.icons.ability,{Explosives:'inv_misc_bomb_06'},ROGUE&&{'Main hand':'inv_sword_04','Off hand':'inv_weapon_shortblade_05','Extra attacks':'inv_sword_27'})
   // every cat weapon takes one of the two stones, for the same damage: one tile stands for whichever fits
   if(!ROGUE){DB.consumables=DB.consumables.filter(c=>c.id!=12404);const w=DB.consumables.find(c=>c.id==12643);w.n='Dense Weightstone or Sharpening Stone';w.d='8 weapon damage, whichever fits your weapon'}
   if(WEB)$('#cores').title='The simulation runs in your browser, on this many cores';$('#cores').textContent=WEB?`${INFO.cores} core${INFO.cores>1?'s':''}`:`${INFO.cores} threads`

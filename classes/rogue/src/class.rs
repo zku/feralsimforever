@@ -146,4 +146,6 @@ pub fn dress(p: &mut serde_json::Value, s: &crate::stats::Setup) {
         v["value"] = serde_json::json!({"const": {"val": on.to_string()}});
     }
 }
+/// What a log leaves out about a character: nothing for a rogue.
+pub fn as_logged(_: &mut crate::stats::Setup, _: &crate::stats::Setup) {}
 pub fn as_wowsims(s: &mut crate::stats::Setup) { s.prepull = true; s.stealth = false }

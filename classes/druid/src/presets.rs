@@ -1,4 +1,5 @@
-pub const TALENTS: [(&str, &str); 2] = [("Cat (Shred)", "050021-53200032123012125001-055"), ("Hybrid (Claw)", "050012-50230302123110125011-055")];
+/// The third is the first with a second point in Nature's Reach instead of Feral Charge: seen in a third of the ranked kills.
+pub const TALENTS: [(&str, &str); 3] = [("Cat (Shred)", "050021-53200032123012125001-055"), ("Hybrid (Claw)", "050012-50230302123110125011-055"), ("Cat (Shred, more hit)", "050022-53200032023012125001-055")];
 pub const ADAPTIVE: &str = include_str!("../data/rotations/adaptive.apl");
 /// name, where it comes from, source text
 pub const ROTATIONS: [(&str, &str, &str); 8] = [

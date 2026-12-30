@@ -61,11 +61,13 @@ pub struct Setup {
     /// open from Prowl (makes the `ravage` action usable once)
     pub prowl: bool,
     pub prepull_clearcasting: bool, pub bite_book: bool,
+    /// start with the Manual Crowd Pummeler, use it at once and take the real weapon when its haste ends
+    pub pummeler: bool,
     /// stats on top of the gear, for stat weights and what-ifs
     pub extra: St, pub extra_dps: f64,
 }
 impl Default for Setup {
-    fn default() -> Self { Setup { race: "Tauren".into(), talents: crate::presets::TALENTS[0].1.into(), gear: vec![Gear::default(); NSLOT], consumes: vec![], buffs: Buffs::default(), encounter: Encounter::default(), apl: String::new(), prowl: false, prepull_clearcasting: false, bite_book: false, extra: St::default(), extra_dps: 0.0 } }
+    fn default() -> Self { Setup { race: "Tauren".into(), talents: crate::presets::TALENTS[0].1.into(), gear: vec![Gear::default(); NSLOT], consumes: vec![], buffs: Buffs::default(), encounter: Encounter::default(), apl: String::new(), prowl: false, prepull_clearcasting: false, bite_book: false, pummeler: false, extra: St::default(), extra_dps: 0.0 } }
 }
 
 pub const TREES: [usize; 3] = [16, 20, 16];
@@ -104,7 +106,8 @@ pub struct Sheet {
 
 /// A temporary effect in its final units.
 #[derive(Clone, Copy, Debug, Default)]
-pub struct BuffDelta { pub ap: f32, pub crit: f32, pub hit: f32, pub exp: f32, pub haste: f32, pub arp: f32, pub phys: f32, pub armor: f32, pub dur: i32, pub max: u32 }
+pub struct BuffDelta { pub ap: f32, /// on the paw's own damage
+    pub paw: f32, pub crit: f32, pub hit: f32, pub exp: f32, pub haste: f32, pub arp: f32, pub phys: f32, pub armor: f32, pub dur: i32, pub max: u32 }
 #[derive(Clone, Copy, Debug)]
 pub enum PAct { Dmg { e: f32, min: f32, max: f32, apc: f32, phys: bool }, Dot { tick: f32, n: i32, per: i32 }, Buff(usize), Extra(u32), Mana(f32), Energy(f32) }
 #[derive(Clone, Debug)]
@@ -113,6 +116,14 @@ pub struct Proc { pub mask: u32, pub p: f32, pub icd: i32, pub act: Vec<PAct>, p
 pub struct Use { pub cd: i32, pub cat: u32, pub catcd: i32, pub buff: Option<usize>, pub act: Vec<PAct>, pub stack: Option<UseStack>, pub name: String }
 #[derive(Clone, Copy, Debug)]
 pub struct UseStack { pub every: i32, pub p: f32, pub buff: usize }
+
+/// An explosive: its own cooldown and the one it puts on all of them, how long it takes to throw, its fire damage and
+/// what is left of that on average.
+#[derive(Clone, Copy, Debug)]
+pub struct Bomb { pub cd: i32, pub wait: i32, pub cast: i32, pub min: f32, pub max: f32, pub e: f32 }
+const BOMB: u32 = 24;
+pub const PUMMELER: u32 = 9449;
+const SUPERIOR_IMPACT: u32 = 1896;
 
 /// The numbers the engines read while a fight runs.
 macro_rules! in_fight { ($($n:ident)*) => { #[derive(Clone, Copy, Debug)] pub struct N { $(pub $n: f32,)* } impl N { fn of(k: &K) -> N { N { $($n: k.$n as f32,)* } } } } }
@@ -146,7 +157,8 @@ pub struct Fighter {
     pub tea: bool, pub potion: Option<(f32, f32)>, pub rune: Option<(f32, f32)>,
     pub prowl: bool, pub cc_start: bool,
     // --- temporary effects
-    pub buffs: Vec<BuffDelta>, pub buff_names: Vec<String>, pub procs: Vec<Proc>, pub uses: Vec<Use>, pub proc_names: Vec<String>,
+    pub buffs: Vec<BuffDelta>, pub buff_names: Vec<String>, pub procs: Vec<Proc>, pub uses: Vec<Use>, pub bombs: Vec<Bomb>, pub proc_names: Vec<String>, /// the effect with whose end the real weapon comes back
+    pub swap: Option<usize>,
     pub spell_crit: f32,
     pub prog: std::sync::Arc<Program>,
     /// needs the event-driven path (temporary effects, dot extension, conditional bleed bonus)
@@ -302,10 +314,12 @@ impl Fighter {
         let mut procs: Vec<Proc> = vec![];
         let mut proc_names = vec![];
         let mut uses: Vec<Use> = vec![];
+        let mut bombs: Vec<Bomb> = vec![];
+        let mut swap = None;
         let delta = |st: &St, dur: f64, max: u32| -> BuffDelta {
             let mut r2 = flat.raw; r2.add(st);
             let g = Flat { raw: r2, m: Mult { ..flat.m } }.finish();
-            BuffDelta { ap: (g.ap - f.ap) as f32, crit: ((g.crit - f.crit) / 100.0) as f32, hit: ((g.hit - f.hit) / 100.0) as f32, exp: ((g.exp - f.exp) / 100.0) as f32, haste: (g.haste / f.haste) as f32, arp: (g.arp - f.arp) as f32, phys: (g.phys - f.phys) as f32, armor: 0.0, dur: us(dur), max }
+            BuffDelta { ap: (g.ap - f.ap) as f32, paw: 0.0, crit: ((g.crit - f.crit) / 100.0) as f32, hit: ((g.hit - f.hit) / 100.0) as f32, exp: ((g.exp - f.exp) / 100.0) as f32, haste: (g.haste / f.haste) as f32, arp: (g.arp - f.arp) as f32, phys: (g.phys - f.phys) as f32, armor: 0.0, dur: us(dur), max }
         };
         // an item's bleed: rolls to land like a special, and its ticks can crit
         let bleed = (1.0 + naturalist) * (1.0 - (0.08 - f.hit / 100.0).max(0.0) - (0.065 - f.exp / 100.0).max(0.0)) * (1.0 + base_crit);
@@ -328,6 +342,8 @@ impl Fighter {
                     procs.push(Proc { mask: *mask, p: p as f32, icd: us(*icd), act: a, src: proc_names.len() });
                     proc_names.push(name.clone());
                 }
+                // explosives wait for a moment without anything to press
+                Fx::Use { cat: BOMB, cd, catcd, cast, act, .. } => if let Some(Act::Dmg { min, max, .. }) = act.first() { bombs.push(Bomb { cd: us(*cd), wait: us(*catcd), cast: us(*cast), min: *min as f32, max: *max as f32, e: magic_e(*min, *max) }) },
                 Fx::Use { cd, cat, catcd, dur, stats, stack, act, .. } => {
                     let a = acts(act, &mut buffs, &mut buff_names);
                     let buff = if *dur > 0.0 { buffs.push(delta(stats, *dur, 1)); buff_names.push(name.clone()); Some(buffs.len() - 1) } else { None };
@@ -344,6 +360,21 @@ impl Fighter {
                 Fx::FinisherRefund { amt } => fref = *amt,
                 _ => {}
             }
+        }
+        bombs.sort_by_key(|b| -b.cd);
+        bombs.truncate(crate::engine::NBOMB);
+        if s.pummeler && s.gear.get(14).is_some_and(|g| g.id != PUMMELER) && d.item(PUMMELER).is_some() {
+            // what the character has less, or more, with it in hand; its haste lasts 30 s
+            let mut q = Setup { pummeler: false, ..s.clone() };
+            q.gear.resize(NSLOT, Gear::default());
+            q.gear[14] = Gear { id: PUMMELER, ench: SUPERIOR_IMPACT, sfx: 0 };
+            q.gear[15] = Gear::default();
+            let w = Fighter::new(&q)?.sheet;
+            let part = |a: f64, b: f64| ((a - b) / 100.0) as f32;
+            swap = Some(buffs.len());
+            buffs.push(BuffDelta { ap: (w.ap - f.ap) as f32, paw: ((w.weapon_min + w.weapon_max - wmin - wmax) / 2.0) as f32, crit: part(w.crit, f.crit), hit: part(w.hit, f.hit), exp: part(w.exp, f.exp), haste: (1.5 * (1.0 + w.haste / 100.0) / f.haste) as f32, arp: (w.arp - f.arp) as f32, phys: (w.phys - f.phys) as f32, armor: 0.0, dur: us(30.0), max: 1 });
+            buff_names.push("Manual Crowd Pummeler".into());
+            uses.push(Use { cd: us(1000.0), cat: 0, catcd: 0, buff: swap, act: vec![], stack: None, name: "Manual Crowd Pummeler".into() });
         }
         // racial cooldowns
         if s.race == "Night Elf" { buffs.push(BuffDelta { crit: 0.10, haste: 1.0, dur: us(15.0), max: 1, ..Default::default() }); buff_names.push("Elune's Light".into()); uses.push(Use { cd: us(180.0), cat: 0, catcd: 0, buff: Some(buffs.len() - 1), act: vec![], stack: None, name: "Elune's Light".into() }) }
@@ -385,7 +416,7 @@ impl Fighter {
             slips: e.slips != Slips::default(), gap: longest(e.slips.gap_ms), late_shift: longest(e.slips.shift_ms), late_bleed: longest(e.slips.bleed_ms), early: chance(e.slips.early), wrong: chance(e.slips.wrong),
             dur: e.duration, var: e.variation,
             tea, potion, rune, prowl: s.prowl, cc_start: s.prepull_clearcasting,
-            buffs, buff_names, procs, uses, proc_names, spell_crit: spell_crit as f32, prog, dynamic,
+            buffs, buff_names, procs, uses, bombs, swap, proc_names, spell_crit: spell_crit as f32, prog, dynamic,
         })
     }
 }

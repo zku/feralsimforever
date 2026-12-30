@@ -121,6 +121,7 @@ pub struct Lanes<'a> {
     poised: A<i32>, stealth: A<i32>, q_at: A<i32>, q_act: A<i32>,
     slow_at: A<i32>, u_next: A<i32>, p_ready: Vec<A<i32>>,
     late_rip: A<i32>, late_rake: A<i32>, early_rip: A<i32>, early_rake: A<i32>,
+    bomb: [A<i32>; NBOMB], bomb_at: A<i32>,
     key: A<u32>, rw: A<u32>, rc: A<u32>, rr: A<u32>, rx: A<u32>,
     dmg: A<f32>,
 }
@@ -154,7 +155,7 @@ impl<'a> Lanes<'a> {
     pub fn new(r: &'a Ready<'a>) -> Lanes<'a> {
         let f = r.f;
         let s = Slow { dy: Dyn { haste: 1.0, ..Default::default() }, b_exp: [NEVER; NBUF], b_n: [0; NBUF], u_ready: [0; NBUF], stack_next: NEVER, pdot: [(NEVER, 0, 0.0, 0, S1); 8], bounty: 0, bounty_tick: NEVER, aux: NEVER, stacks: 0, armor_next: NEVER, ff_on: 0, rng: Rng(0) };
-        Lanes { r, f, d: Cols::new(), s: [s; N], swing: ZI, look: ZI, end: ZI, gcd: ZI, energy: Z, e_at: ZI, cp: Z, mana: Z, m_at: ZI, fsr: ZI, inn_until: ZI, blocked: ZI, t: [ZI; NT], rip_cpt: Z, rip_next: ZI, rake_next: ZI, cc: ZI, omen: ZI, wf: ZI, poised: ZI, stealth: ZI, q_at: ZI, q_act: ZI, slow_at: ZI, u_next: ZI, p_ready: vec![ZI; f.procs.len()], late_rip: ZI, late_rake: ZI, early_rip: ZI, early_rake: ZI, key: A([0; N]), rw: A([0; N]), rc: A([0; N]), rr: A([0; N]), rx: A([0; N]), dmg: Z }
+        Lanes { r, f, d: Cols::new(), s: [s; N], swing: ZI, look: ZI, end: ZI, gcd: ZI, energy: Z, e_at: ZI, cp: Z, mana: Z, m_at: ZI, fsr: ZI, inn_until: ZI, blocked: ZI, t: [ZI; NT], rip_cpt: Z, rip_next: ZI, rake_next: ZI, cc: ZI, omen: ZI, wf: ZI, poised: ZI, stealth: ZI, q_at: ZI, q_act: ZI, slow_at: ZI, u_next: ZI, bomb: [ZI; NBOMB], bomb_at: ZI, p_ready: vec![ZI; f.procs.len()], late_rip: ZI, late_rake: ZI, early_rip: ZI, early_rake: ZI, key: A([0; N]), rw: A([0; N]), rc: A([0; N]), rr: A([0; N]), rx: A([0; N]), dmg: Z }
     }
 
     fn reset(&mut self, seed: u64, batch: u64) {
@@ -187,6 +188,7 @@ impl<'a> Lanes<'a> {
         self.slow_at = zi(self.s[0].armor_next); self.u_next = zi(if f.uses.is_empty() { NEVER } else { 0 });
         for p in self.p_ready.iter_mut() { *p = ZI }
         self.late_rip = ZI; self.late_rake = ZI; self.early_rip = ZI; self.early_rake = ZI;
+        self.bomb = [ZI; NBOMB]; self.bomb_at = zi(if f.bombs.is_empty() { NEVER } else { 0 });
         self.dmg = Z;
     }
 
@@ -312,6 +314,8 @@ impl<'a> Lanes<'a> {
         let prog = &fi.prog.lanes;
         let late = bits(m & now.simd_ge(self.slow_at.v()));
         if late != 0 { self.catch_up_all(late, now) }
+        // who has just changed weapons looks again later
+        let m = if DYN && fi.swap.is_some() { m & self.look.v().simd_le(now) } else { m };
         if DYN { let u = bits(m & now.simd_ge(self.u_next.v())); if u != 0 { let t = now.to_array(); for l in each(u) { self.use_items(l, t[l]) } } }
         let key = self.key.v();
         let ms = f(1e-6);
@@ -501,6 +505,12 @@ impl<'a> Lanes<'a> {
             self.dmg.set(self.dmg.v() + e);
         }
 
+        // ---- nothing to press: time for an explosive
+        if !fi.bombs.is_empty() {
+            let go = bits(idle & q.simd_ge(i(NEVER)) & !self.stealth.v() & now.simd_ge(self.bomb_at.v()));
+            if go != 0 { let (t, b) = (now.to_array(), best.to_array()); for l in each(go) { self.throw(l, t[l], b[l]) } }
+        }
+
         // ---- the rare rest, a lane at a time
         let odd = bits(ff) | if prog.slow { bits(go & !(hit | shift | ff | wait)) } else { 0 };
         if odd != 0 { let (t, ac, h, z) = (now.to_array(), act.to_array(), ha.to_array(), lb.to_array()); for l in each(odd) { self.odd(l, t[l], ac[l], h[l], z[l]) } }
@@ -628,7 +638,7 @@ impl<'a> Lanes<'a> {
             let n = self.s[l].b_n[b];
             if n == 0 { continue }
             let k = n as f32;
-            d.ap += x.ap * k; d.crit += x.crit * k; d.hit += x.hit * k; d.exp += x.exp * k; d.arp += x.arp * k; d.phys += x.phys * k; d.armor += x.armor * k;
+            d.ap += x.ap * k; d.paw += x.paw * k; d.crit += x.crit * k; d.hit += x.hit * k; d.exp += x.exp * k; d.arp += x.arp * k; d.phys += x.phys * k; d.armor += x.armor * k;
             for _ in 0..n { d.haste *= x.haste }
         }
         self.s[l].dy = d;
@@ -639,11 +649,11 @@ impl<'a> Lanes<'a> {
     }
     fn expire(&mut self, l: usize, now: i32) {
         let f = self.f;
-        let (mut next, mut ch) = (NEVER, false);
+        let (mut next, mut ch, mut back) = (NEVER, false, false);
         self.settle(l, now);
         for b in 0..f.buffs.len().min(NBUF) {
             let s = &mut self.s[l];
-            if s.b_n[b] > 0 && s.b_exp[b] <= now { s.b_n[b] = 0; s.b_exp[b] = NEVER; ch = true }
+            if s.b_n[b] > 0 && s.b_exp[b] <= now { s.b_n[b] = 0; s.b_exp[b] = NEVER; ch = true; back |= f.swap == Some(b) }
             next = next.min(s.b_exp[b]);
         }
         if self.s[l].stack_next <= now {
@@ -673,6 +683,20 @@ impl<'a> Lanes<'a> {
         next = next.min(self.s[l].bounty_tick);
         self.s[l].aux = next;
         if ch { self.recalc(l, now); self.buff_timer(l) }
+        if back { self.swing[l] = now + self.d.swing[l]; self.gcd[l] = self.gcd[l].max(now) + SWAP; self.look[l] = self.gcd[l]; self.q_at[l] = NEVER }
+    }
+    /// As in engine.rs.
+    #[cold]
+    #[inline(never)]
+    fn throw(&mut self, l: usize, now: i32, n: f32) {
+        let v = &self.f.bombs;
+        let Some(k) = (0..v.len()).find(|&k| self.bomb[k][l] <= now) else { return };
+        let b = v[k];
+        if n < b.cast as f32 * 0.55e-6 { return }
+        for j in 0..v.len() { self.bomb[j][l] = if j == k { now + b.cd } else { self.bomb[j][l].max(now + b.wait) } }
+        self.bomb_at[l] = (0..v.len()).map(|j| self.bomb[j][l]).min().unwrap();
+        self.dmg[l] += b.e;
+        if b.cast > 0 { self.gcd[l] = now + b.cast; self.look[l] = self.gcd[l]; self.blocked[l] = 0 }
     }
     fn add_energy(&mut self, l: usize, e: f32, now: i32) {
         let n = (now - self.e_at[l]).max(0) / 100_000;
@@ -758,7 +782,7 @@ impl<'a> Lanes<'a> {
     }
 }
 #[inline(always)]
-fn active(d: &Dyn) -> bool { d.ap != 0.0 || d.crit != 0.0 || d.haste != 1.0 || d.arp != 0.0 || d.armor != 0.0 || d.hit != 0.0 || d.phys != 0.0 || d.exp != 0.0 }
+fn active(d: &Dyn) -> bool { d.ap != 0.0 || d.paw != 0.0 || d.crit != 0.0 || d.haste != 1.0 || d.arp != 0.0 || d.armor != 0.0 || d.hit != 0.0 || d.phys != 0.0 || d.exp != 0.0 }
 /// the set bits of a lane mask
 #[inline(always)]
 fn each(mut m: u32) -> impl Iterator<Item = usize> { std::iter::from_fn(move || { if m == 0 { None } else { let l = m.trailing_zeros() as usize; m &= m - 1; Some(l) } }) }
