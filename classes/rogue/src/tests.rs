@@ -99,6 +99,17 @@ fn the_log_holds_all_damage() {
         assert!(dur >= end as f64 - 2.0 && (174.0..186.0).contains(&dur), "{t}: the log adds up to a fight of {dur:.1} s");
     }
 }
+/// A rotation read, with everything that says nothing here left out, and written again plays the same fights.
+#[test]
+fn rotations_survive_being_written_again() {
+    for (_, t) in presets::TALENTS { for (n, _, a) in presets::ROTATIONS {
+        let mut s = armed(t); s.apl = a.into(); s.consumes = RAID.into();
+        let was = fast(&s, 6400);
+        s.apl = crate::simple::again(a, &Fighter::new(&s).unwrap().env).unwrap();
+        let is = fast(&s, 6400);
+        assert!((was - is).abs() < 0.3, "{n}: {was:.2}, then {is:.2} with\n{}", s.apl);
+    } }
+}
 /// A trinket or potion that comes off its cooldown must not be pressed for ever.
 #[test]
 fn fights_end() { let mut s = armed(presets::TALENTS[0].1); s.consumes = RAID.into(); s.encounter.duration = 400.0; fast(&s, 40_000); }

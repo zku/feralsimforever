@@ -36,6 +36,28 @@ fn engines_agree() {
         assert!((a / b - 1.0).abs() < 0.0025, "{n}: expected {a:.2} rolled {b:.2}");
     } }
 }
+/// A rotation read, with everything that says nothing here left out, and written again plays the same fights.
+#[test]
+fn rotations_survive_being_written_again() {
+    for (_, t) in presets::TALENTS { for (n, _, a) in presets::ROTATIONS {
+        let mut s = presets::default_setup(); s.talents = t.into(); s.apl = a.into(); s.consumes = vec![7676, 12662];
+        let was = mean(&s, 200);
+        s.apl = crate::simple::again(a, &Fighter::new(&s).unwrap().env).unwrap();
+        let is = mean(&s, 200);
+        assert!((was - is).abs() < 0.3, "{n}: {was:.2}, then {is:.2} with\n{}", s.apl);
+    } }
+}
+/// Nine rules are enough for nearly all the DPS of the tuned rotation, which has seventeen.
+#[test]
+fn few_rules_are_enough() {
+    let mut base = presets::default_setup(); base.apl = presets::ROTATIONS[0].2.into(); base.consumes = vec![7676, 12662];
+    let job = Job::default();
+    let s = Search { base: &base, job: &job, seed: 3, keep: 50, goal: 0.1, t0: Instant::now(), rules: None };
+    let (rows, was) = now(s.simple(&[], 512)).unwrap();
+    let nine = rows.iter().find(|r| r.p.apl.lines().count() <= 9).unwrap();
+    assert!(nine.a.mean() > 0.992 * was.a.mean(), "{:.1} of {:.1} with\n{}", nine.a.mean(), was.a.mean(), nine.p.apl);
+    assert!(rows.windows(2).all(|w| w[0].p.apl.lines().count() > w[1].p.apl.lines().count()) && job.view.lock().unwrap().also.len() == rows.len() + 1);
+}
 /// Explosives and the Manual Crowd Pummeler at the pull: the same in all three engines, and worth what wowsims 1.0.167 gives.
 #[test]
 fn explosives_and_the_pummeler() {

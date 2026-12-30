@@ -115,8 +115,8 @@ canvas{display:block;width:100%}
 textarea{width:100%;resize:vertical}
 .words td{text-align:left} .words td:first-child{width:42%;padding-right:20px}
 .rot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px} @media(max-width:1380px){.rot{grid-template-columns:minmax(0,1fr)}}
-#plain{margin:0;padding:0 0 0 30px} #plain>li{padding:6px 8px;border-top:1px solid #2a383b;line-height:1.45} #plain>li:hover,#plain>li:focus-visible{background:var(--pane)} #plain>li::marker{color:var(--dim)} #plain b{color:#ffab5e;font-weight:600} #plain ul{margin:2px 0 0;padding-left:18px}
-.ed .ln.off{opacity:.42} .ed .ln.off.at{opacity:.8} #plain .off{list-style:none;counter-increment:list-item 0;color:#7e8a88} .rogue #plain .off{color:#7d7b8b} #plain .off b,#plain .off code{color:inherit} #plain .off small{display:block;font-size:13px;color:var(--dim)}
+.says{margin:0;padding:0 0 0 30px} .says>li{padding:6px 8px;border-top:1px solid #2a383b;line-height:1.45} .says>li:hover,.says>li:focus-visible{background:var(--pane)} .says>li::marker{color:var(--dim)} .says b{color:#ffab5e;font-weight:600} .says ul{margin:2px 0 0;padding-left:18px}
+.ed .ln.off{opacity:.42} .ed .ln.off.at{opacity:.8} .says .off{list-style:none;counter-increment:list-item 0;color:#7e8a88} .rogue .says .off{color:#7d7b8b} .says .off b,.says .off code{color:inherit} .says .off small{display:block;font-size:13px;color:var(--dim)}
 .ed .ln.at{background:#3a4c50;box-shadow:0 0 0 2px #3a4c50}
 .chg{margin:4px 0 10px;padding-left:20px;max-height:260px;overflow:auto;line-height:1.5} main.wide{grid-template-columns:minmax(0,1fr)} main.wide #side{display:none}
 .race{position:relative;height:min(72vh,calc(100vh - 170px));min-height:430px;background:#05090c;border-radius:8px;overflow:hidden;margin-bottom:6px;color:#eef3f1} .race:fullscreen{height:100vh;border-radius:0} .race>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none} .race.flat{height:260px;min-height:0}
@@ -159,7 +159,7 @@ textarea{width:100%;resize:vertical}
 @media(max-width:560px){.sliders{grid-template-columns:minmax(0,1fr) 70px} .sliders label{grid-column:1/-1;margin-bottom:-8px}}
 .link{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
 .prog{height:7px;background:var(--deep);border-radius:4px;overflow:hidden;margin:8px 0} .prog i{display:block;height:100%;background:linear-gradient(90deg,#c8610a,#ff9a3f);transition:width .2s}
-.rank td:first-child{width:30px;color:var(--dim)} .rank td.l,.rank th.l{text-align:left} .rank td{padding-top:7px;padding-bottom:7px} .rank .cur td{background:#2a3a3e} .rank tr:nth-child(2) td:nth-child(2){color:var(--druid);font-weight:600}
+.ez td,.ez th{white-space:nowrap} .ez [data-ez]{cursor:pointer} .ez [data-ez]:hover td,.ez .on td{background:var(--raise)} .ez .on button{color:var(--druid);font-weight:600} .rank.ez td:first-child{width:auto;color:inherit} .rank.ez tr:nth-child(2) td:nth-child(2){color:inherit;font-weight:400} .rank td:first-child{width:30px;color:var(--dim)} .rank td.l,.rank th.l{text-align:left} .rank td{padding-top:7px;padding-bottom:7px} .rank .cur td{background:#2a3a3e} .rank tr:nth-child(2) td:nth-child(2){color:var(--druid);font-weight:600}
 summary{cursor:pointer;margin-bottom:8px;color:var(--dim)} details{margin-bottom:12px} .panel>details:not([open])>summary{margin:0} code{color:#ffab5e}
 .take{display:grid;gap:2px;margin:10px 0 14px} .take label{display:grid;grid-template-columns:20px minmax(0,190px) minmax(0,1fr);gap:10px;align-items:baseline;padding:6px 0;margin:0} .gone{border-left:3px solid var(--druid);padding:2px 0 2px 12px;margin:0 0 14px} button[aria-pressed=true]{border-color:var(--druid)}
 @media(max-width:560px){.take label{grid-template-columns:20px minmax(0,1fr)} .take label span{grid-column:2}}
@@ -694,8 +694,9 @@ const rotKin=t=>{const k=INFO.rotations.find(r=>bare(r.text)==bare(t));return k&
 const rotName=t=>INFO.rotations.find(r=>norm(r.text)==norm(t))?.name||Object.entries(S.sets).find(([,x])=>norm(x)==norm(t))?.[0]||'Edited'
 function rotTab(){
   const cur=rotName(S.setup.apl)
-  $('#tab').innerHTML=`<div class="stack"><section class="panel fields"><label style="grid-column:span 2">Rotation<select id="rs">${cur=='Edited'?`<option selected value="Edited">${rotKin(S.setup.apl)?rotKin(S.setup.apl).name+', numbers changed':'Edited'}</option>`:''}${INFO.rotations.map(r=>`<option value="${esc(r.name)}" ${r.name==cur?'selected':''}>${r.name}, ${r.source}</option>`).join('')}${Object.keys(S.sets).map(n=>`<option ${n==cur?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button id="cmp" class="go">Compare all rotations</button><button id="tune">Tune the numbers</button><button id="keep">Save as</button></section>
-  <div class="rot"><section class="panel"><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. Energy costs, cooldowns and standing behind the boss are checked on their own.</p><ol id="plain"></ol></section>
+  $('#tab').innerHTML=`<div class="stack"><section class="panel fields"><label style="grid-column:span 2">Rotation<select id="rs">${cur=='Edited'?`<option selected value="Edited">${rotKin(S.setup.apl)?rotKin(S.setup.apl).name+', numbers changed':'Edited'}</option>`:''}${INFO.rotations.map(r=>`<option value="${esc(r.name)}" ${r.name==cur?'selected':''}>${r.name}, ${r.source}</option>`).join('')}${Object.keys(S.sets).map(n=>`<option ${n==cur?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button id="cmp" class="go">Compare all rotations</button><button id="easy" data-tip="Fewer rules to keep in mind, for as little DPS as possible">Make it easier</button><button id="tune">Tune the numbers</button><button id="keep">Save as</button></section>
+  <section class="panel" id="ez" hidden></section>
+  <div class="rot"><section class="panel"><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. Energy costs, cooldowns and standing behind the boss are checked on their own.</p><ol id="plain" class="says"></ol></section>
   <section class="panel"><h2>The same as text, to edit</h2><p class="dim small">Every change is simulated as you type.</p><div class="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="apl" spellcheck="false" aria-label="Rotation"></textarea></div><p id="msg" class="small" style="min-height:1.5em"></p></section></div>
   ${ME.lessons||''}
   <section class="panel"><h2>How to write one</h2><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Tune the numbers searches for better ones. Everything after <code>#</code> is a note.</p>
@@ -707,8 +708,38 @@ function rotTab(){
   a.onkeydown=e=>{if(e.key=='Tab'&&!e.shiftKey){e.preventDefault();a.setRangeText('    ',a.selectionStart,a.selectionEnd,'end');paint()}}
   $('#rs').onchange=e=>{const v=e.target.value,r=INFO.rotations.find(r=>r.name==v);S.setup.apl=r?r.text:S.sets[v];changed()}
   $('#keep').onclick=()=>{$('#dlg').innerHTML=`<h2>Save rotation</h2><div class="row"><input id="rn" placeholder="Name" value="My rotation"><button class="go" id="rok">Save</button><button data-x>Cancel</button></div>`;$('#dlg').showModal();$('#rok').onclick=()=>{const n=$('#rn').value.trim();if(!n)return;S.sets[n]=S.setup.apl;save();$('#dlg').close();rotTab()}}
+  $('#easy').onclick=easier;easy()
   $('#cmp').onclick=()=>run({mode:'all',space:{apls:allRots()}},'rotations')
   $('#tune').onclick=()=>run({mode:'best',pool:{fixed:[...LAB.keys()]},space:{free_numbers:true}},'rotations')
+}
+// ---- fewer rules
+/// The last search for an easier rotation: its number, what came back, the character it is for and the row that is shown.
+let EZ=null,ezPoll
+const ezFor=s=>JSON.stringify({...s,apl:''})
+/// The rotation in plain words, without touching what the page knows about the one above.
+const inWords=t=>{const o=OFF,h=plainList(t);OFF=o;return h}
+async function easier(){
+  try{const r=await api('bulk',{setup:S.setup,mode:'simple',space:{apls:allRots()},fights:32768});clearTimeout(ezPoll);EZ={id:r.id,v:null,base:clone(S.setup),sel:-1};easy()
+    const ask=async()=>{const e=EZ;try{const v=await api('bulk/'+e.id);if(EZ!=e)return;e.v=v;if(U.tab=='Rotation')easy();if(v.done)return}catch{}ezPoll=setTimeout(ask,300)};ask()
+  }catch(e){alertBox(esc(e.message))}
+}
+function easy(){
+  const el=$('#ez');if(!el||!EZ)return;const v=EZ.v,b=EZ.base;el.hidden=false
+  if(!v||!v.done){el.innerHTML=`<h2>Easier to play</h2><p>${v?`Trying ${esc(v.phase)}. ${big(v.fights)} fights so far.`:'Starting.'} <button id="ezstop">Stop</button></p><div class="prog"><i style="width:${(100*(v?.progress||0)).toFixed(0)}%"></i></div>`;$('#ezstop').onclick=()=>api('stop/'+EZ.id,{});return}
+  if(v.error||!v.rows.length){el.innerHTML=`<h2>Easier to play</h2><p class="err">${esc(v.error||'Nothing was found.')}</p>`;return}
+  const t=document.createElement('div');t.innerHTML=inWords(b.apl);const n=$$('li[data-n]:not(.off)',t).length,two=v.also.length>0
+  const rows=v.rows.map((r,i)=>({n:r.apl.split('\n').length,t:r.apl,a:r.dps,b:two?v.also[i+1]:r.dps})),me={n,a:v.base.dps,b:two?v.also[0]:v.base.dps},score=r=>r.a+r.b
+  // the shortest that does about as well as the one in use
+  const tip=rows.findLastIndex(r=>score(r)>.99*score(me));if(EZ.sel<0)EZ.sel=Math.max(0,tip)
+  const d=(x,y)=>`<span class="${x-y>.5?'good':x-y<-.5?'bad':'dim'}">${Math.abs(x-y)<.05?'0':sign(x-y)}</span>`,r=rows[EZ.sel]
+  el.innerHTML=`<h2>Easier to play</h2><p>Rules that do nothing for your character are gone. Then whatever cost the least was left out, step by step, and the numbers were set again. Pick how many rules you want to keep in mind.${ezFor(b)!=ezFor(S.setup)?' <b>Your character has changed since. Search again for exact numbers.</b>':''}</p>
+  <div class="g2"><div><table class="rank ez"><tr><th class="l">Rules</th><th>${two?'Played flawlessly':'DPS'}</th><th></th>${two?'<th>By an average player</th><th></th>':''}</tr>
+    <tr class="cur"><td class="l">${n}, yours now</td><td>${me.a.toFixed(1)}</td><td></td>${two?`<td>${me.b.toFixed(1)}</td><td></td>`:''}</tr>
+    ${rows.map((x,i)=>`<tr data-ez="${i}" class="${i==EZ.sel?'on':''}"><td class="l"><button class="link" aria-pressed="${i==EZ.sel}">${x.n} rules</button>${i==tip?' <span class="dim small">suggested</span>':''}</td><td>${x.a.toFixed(1)}</td><td>${d(x.a,me.a)}</td>${two?`<td>${x.b.toFixed(1)}</td><td>${d(x.b,me.b)}</td>`:''}</tr>`).join('')}</table>
+    <p class="small dim" style="margin-top:10px">${two?'An average player reacts late, loses a quarter of a second per button and now and then hits the wrong one. Fewer rules make fewer mistakes likely, which is not counted here.':'Played with the mistakes you have set under Fight and buffs.'}</p></div>
+  <div><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Your ${r.n} rules</h3><button class="go" id="ezuse" ${S.setup.apl.endsWith(r.t)?'disabled':''}>${S.setup.apl.endsWith(r.t)?'In use':'Use this rotation'}</button></div><ol class="says">${inWords(r.t)}</ol></div></div>`
+  $$('[data-ez]',el).forEach(x=>x.onclick=()=>{EZ.sel=+x.dataset.ez;easy();$(`[data-ez="${EZ.sel}"] button`).focus({preventScroll:true})})
+  $('#ezuse').onclick=()=>{S.setup.apl=`# ${r.n} rules, made for one character: its talents, weapons and costs are already in them.\n# With other talents, search for an easier rotation again.\n${r.t}`;changed()}
 }
 const VERB=RegExp(`^(\\s*)(let|${Object.keys({...ME.acts,...ME.aka}).sort((a,b)=>b.length-a.length).join('|')})\\b(?!\\.)`)
 const colour=s=>{let head=-1;return s.split('\n').map((l,n)=>{if(l.trim()&&!/^\s/.test(l))head=n;const h=l.indexOf('#'),c=h<0?'':l.slice(h);let m=esc(h<0?l:l.slice(0,h));m=m.replace(/\b(\d+(?:\.\d+)?)\b/g,'<i class="m" style="font-style:normal">$1</i>').replace(VERB,(_,a,b)=>`${a}<span class="${b=='let'?'k':'a'}">${b}</span>`).replace(/\b(if|and|or|not)\b/g,'<span class="k">$1</span>');return`<span class="ln" data-n="${head}">${m+(c?`<i class="c">${esc(c)}</i>`:'')}</span>`}).join('\n')}
@@ -808,7 +839,7 @@ let OFF=new Set()
 function plainList(src){
   const vars={},L=[];let out=0;src.split('\n').forEach((l,n)=>{const c=l.replace(/#.*/,'');if(!c.trim())return;/^\s/.test(c)&&L.length?L.at(-1)[1]+=' '+c.trim():L.push([n,c.trim()])})
   OFF=new Set()
-  return L.map(([n,l])=>{
+  return L.map(([n,l],i)=>{
     const d=/^let\s+(\S+?)\s*=(?!=)(.*)$/.exec(l);if(d){try{vars[d[1]]=toks(d[2])}catch{}return''}
     const[a,...c]=l.split(' if '),act=DO[AKA[a.trim()]||a.trim()]||a;let m;try{m=c.length?meaning(toks(c.join(' if ')),vars):true}catch{return`<li data-n="${n}" tabindex="0"><b>${esc(act)}</b> when <code>${esc(c.join(' if '))}</code></li>`}
     const idle=IDLE.includes(AKA[a.trim()]||a.trim())
@@ -816,7 +847,7 @@ function plainList(src){
       const all=c.length?parts(toks(c.join(' if '))):[],is=p=>{try{return meaning(p,vars)}catch{return null}},no=all.filter(p=>is(p)===false),k=all.filter(p=>!no.includes(p)).flatMap((p,i)=>i?['and','(',...p,')']:['(',...p,')']),on=k.length?is(k):true
       const why=[...idle?cannot(act):[],...no.flatMap(p=>takes(p,vars).split(SEP))];out++;OFF.add(n)
       return`<li class="off" data-n="${n}" tabindex="0"><b>${esc(act)}</b>${on===true||!on?'':' when '+words(on)}<small>Not active: ${[...new Set(why)].join(', and ')||'its conditions exclude each other here'}</small></li>`}
-    return`<li data-n="${n}" tabindex="0"><b>${esc(act)}</b>${m===true?' whenever nothing above applies':' when '+words(m)}</li>`}).join('')+(out?`<p class="dim small" style="margin:8px 8px 0">${out==1?'The grey line has':`The ${out} grey lines have`} no effect with this character and fight. With other talents, weapons or settings ${out==1?'it':'they'} can.</p>`:'')
+    return`<li data-n="${n}" tabindex="0"><b>${esc(act)}</b>${m===true?act=='Ravage'?' to open from Prowl':i<L.length-1?' whenever you can':' whenever nothing above applies':' when '+words(m)}</li>`}).join('')+(out?`<p class="dim small" style="margin:8px 8px 0">${out==1?'The grey line has':`The ${out} grey lines have`} no effect with this character and fight. With other talents, weapons or settings ${out==1?'it':'they'} can.</p>`:'')
 }
 const allRots=()=>[...new Set([S.setup.apl,...INFO.rotations.map(r=>r.text),...Object.values(S.sets)])]
 

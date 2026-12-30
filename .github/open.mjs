@@ -41,6 +41,12 @@ try {
   await page.selectOption('#mph', 'list'); await page.click('#run')
   await page.waitForFunction('J?.v?.done', null, { timeout: 120000 })
   need(await page.evaluate('!J.v.error&&J.v.rows.length>3&&J.v.rows.every(r=>r.gear.every((g,k)=>k>9&&k<14||g.id==S.setup.gear[k].id))'), 'a search among the items on the list touches no other')
+  await page.click('#nav button:has-text("Rotation")'); await page.click('#easy'); await page.waitForFunction('EZ?.v?.fights>4e5||EZ?.v?.done', null, { timeout: 120000 })
+  if (await page.locator('#ezstop').count()) await page.click('#ezstop')
+  await page.waitForSelector('[data-ez]', { timeout: 120000 }); const old = await page.evaluate('S.setup.apl')
+  await page.click('#ezuse'); await dps()
+  need(await page.evaluate("$$('[data-ez]').length&&$$('#plain>li').length==$$('.ez .on button')[0].textContent.split(' ')[0]&&!$$('#plain .off').length"), 'a rotation with fewer rules can be found and used')
+  await page.evaluate(x => { S.setup.apl = x; changed() }, old); await dps()
   await page.evaluate('simulate(2e5,rain(2e5))')
   need(await page.evaluate('last.fights==2e5&&Math.abs(last.dps/last.exact.dps-1)<.003'), 'a long simulation ends')
   for (const [b, rows, what] of [['weights', '.climb.over [role=row]', 'stat weights'], ['worth', '.pot~table tr', 'buff values'], ['slips', '.slips.over [role=cell]', 'what mistakes cost']]) {

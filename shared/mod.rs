@@ -6,6 +6,7 @@ pub mod data;
 pub mod must;
 pub mod rules;
 pub mod search;
+pub mod simple;
 pub mod work;
 
 // the parts that need a computer around them; a browser has none

@@ -20,7 +20,7 @@ pub struct Range { pub lo: [f32; NF], pub hi: [f32; NF] }
 pub const INF: f32 = f32::INFINITY;
 impl Range {
     pub fn any() -> Range { Range { lo: [-INF; NF], hi: [INF; NF] } }
-    fn and(&self, o: &Range) -> Option<Range> {
+    pub fn and(&self, o: &Range) -> Option<Range> {
         let mut r = *self;
         for i in 0..NF { r.lo[i] = r.lo[i].max(o.lo[i]); r.hi[i] = r.hi[i].min(o.hi[i]); if r.lo[i] > r.hi[i] { return None } }
         Some(r)
@@ -291,9 +291,12 @@ pub fn compile(src: &str, env: &Env) -> Result<Arc<Program>, String> {
     w.insert(key, p.clone());
     Ok(p)
 }
-fn parse(src: &str, env: &Env) -> Result<Program, String> {
+/// A line as this character sees it: the action by the name it has there, and the boxes in which its condition holds, with every
+/// constant filled in. What the action itself needs is not among them.
+pub struct Line { pub name: String, pub act: Action, pub when: Vec<Range> }
+pub fn read(src: &str, env: &Env) -> Result<Vec<Line>, String> {
     let mut vars: Vec<(String, Vec<Tok>)> = vec![];
-    let mut boxes: Vec<(Action, Range)> = vec![];
+    let mut out: Vec<Line> = vec![];
     // a line indented under another continues it
     let mut lines: Vec<(usize, String)> = vec![];
     for (n, l) in src.lines().enumerate() {
@@ -314,8 +317,13 @@ fn parse(src: &str, env: &Env) -> Result<Program, String> {
             None => vec![Range::any()],
             Some(c) => { let t = lex(c).map_err(fail)?; let mut p = P { t: &t, i: 0, env, vars: &vars, depth: 0 }; let d = p.or(false).map_err(fail)?; if p.i != t.len() { return Err(fail(format!("cannot read past token {}", p.i + 1))) } d }
         };
-        if let Some(i) = implicit(act, env) { for r in and(&cond, &vec![i]) { boxes.push((act, r)) } }
+        out.push(Line { name: a.to_string(), act, when: cond });
     }
+    Ok(out)
+}
+fn parse(src: &str, env: &Env) -> Result<Program, String> {
+    let mut boxes: Vec<(Action, Range)> = vec![];
+    for l in read(src, env)? { if let Some(i) = implicit(l.act, env) { for r in and(&l.when, &vec![i]) { boxes.push((l.act, r)) } } }
     if boxes.len() > 256 { return Err("the rotation needs more than 256 condition boxes".into()) }
     // drop boxes that an earlier box with the same action already covers
     let covered = |a: &Range, b: &Range| (0..NF).all(|i| b.lo[i] <= a.lo[i] && b.hi[i] >= a.hi[i]);

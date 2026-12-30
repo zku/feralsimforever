@@ -87,6 +87,17 @@ pub fn run(a: &[String]) -> bool {
             for r in search::views(&rows, &b, 10) { println!("{:.2} ±{:.2}  vs base {:+.2} ±{:.2}  vs top {:+.2} ±{:.2} n {} {} {:?}", r.dps, r.se, r.vs_base, r.vs_base_se, r.vs_top, r.vs_top_se, r.fights, r.talents, r.gear.iter().map(|g| data::db().item(g.id).map_or("-".into(), |i| format!("{}+{}", i.n, g.ench))).collect::<Vec<_>>()) }
             let v = job.view.lock().unwrap(); println!("{} total {} s {:.1} fights {} built {}", v.phase, v.total, s.t0.elapsed().as_secs_f64(), job.fights.load(std::sync::atomic::Ordering::Relaxed), job.built.load(std::sync::atomic::Ordering::Relaxed));
         }
+        Some("simple") => { // simple file.apl [setup.json]: the same rotation with fewer and fewer rules
+            let mut base = load(a.get(3)); if let Some(f) = a.get(2) { base.apl = std::fs::read_to_string(f).unwrap() } let job = search::Job::default();
+            let s = search::Search { base: &base, job: &job, seed: 1, keep: 50, goal: 0.05, t0: Instant::now(), rules: None };
+            let more: Vec<String> = presets::ROTATIONS.iter().map(|r| r.2.to_string()).collect();
+            let (rows, b) = now(s.simple(&more, 1024)).unwrap();
+            println!("as it was: {:.1}", b.a.mean());
+            let also = job.view.lock().unwrap().also.clone();
+            println!("with mistakes: {:.1}", also.first().unwrap_or(&0.0));
+            for (r, m) in rows.iter().zip(also.iter().skip(1)) { println!("\n{} rules, {:.1}, with mistakes {m:.1}\n{}", r.p.apl.lines().count(), r.a.mean(), r.p.apl) }
+            println!("{:.1} s, {} fights", s.t0.elapsed().as_secs_f64(), job.fights.load(std::sync::atomic::Ordering::Relaxed));
+        }
         Some("tune") => { // tune file.apl [setup.json]: climbs over the numbers of a rotation
             let mut base = load(a.get(3)); base.apl = std::fs::read_to_string(&a[2]).unwrap(); let job = search::Job::default();
             let s = search::Search { base: &base, job: &job, seed: 1, keep: 5, goal: 0.05, t0: Instant::now(), rules: None };

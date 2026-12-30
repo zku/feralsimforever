@@ -59,6 +59,8 @@ pub struct Job {
     pub stop: AtomicBool, pub fights: AtomicU64, pub built: AtomicU64,
     pub view: Mutex<View>,
     pub show: Show,
+    /// races say nothing about their rows: they are steps on the way to something else
+    pub quiet: std::sync::atomic::AtomicBool,
 }
 /// What someone who watches the search gets to see. Nothing is recorded, beyond the list of new leaders, unless somebody
 /// asked within the last second and a half.
@@ -90,6 +92,8 @@ pub struct View {
     pub rows: Vec<RowView>, pub base: Option<RowView>,
     /// which rules the base setup does not keep itself
     pub missing: Vec<String>,
+    /// a second DPS for the base and every row, where there is one (`simple.rs`)
+    pub also: Vec<f64>,
 }
 #[derive(Clone, Serialize)]
 pub struct RowView { pub gear: Vec<Gear>, pub talents: String, pub apl: String, pub dps: f64, pub se: f64, /// to the base setup and to the top row, with their paired errors
@@ -105,7 +109,7 @@ impl Acc {
     fn dps(&self) -> f64 { self.sum.iter().sum::<f64>() / self.n.max(1) as f64 }
     fn groups(&self) -> usize { (self.n as usize).min(G) }
     /// Paired difference to another accumulator over the same batches: mean and variance of the mean.
-    fn diff(&self, o: &Acc) -> (f64, f64) {
+    pub fn diff(&self, o: &Acc) -> (f64, f64) {
         let g = self.groups();
         if g < 2 { return (self.mean() - o.mean(), 1e3) }
         let per = self.n as f64 / g as f64;
@@ -157,7 +161,7 @@ impl<'a> Search<'a> {
     fn from(&self) -> &'a Setup { self.rules.map_or(self.base, |r| &r.from) }
     /// What a candidate has to come close to from the start: the base setup, unless it may not take part itself.
     fn bar(&self, b0: &Row) -> (f64, f64) { if self.rules.is_some() { (-1e9, -1e9) } else { (b0.a.mean(), b0.a.sum[0]) } }
-    fn stopped(&self) -> bool { self.job.stop.load(Relaxed) }
+    pub fn stopped(&self) -> bool { self.job.stop.load(Relaxed) }
     /// Runs batches `from..to` of a point; None if it cannot be simulated.
     fn eval(&self, s: &mut Setup, p: &Point, a: &mut Acc, from: u32, to: u32) -> bool {
         // whatever proposed it, a build nobody can learn is never simulated
@@ -170,7 +174,7 @@ impl<'a> Search<'a> {
         self.job.fights.fetch_add((to - from) as u64 * 16, Relaxed);
         true
     }
-    fn view(&self, f: impl FnOnce(&mut View)) { let mut v = self.job.view.lock().unwrap(); f(&mut v); v.seconds = self.t0.elapsed().as_secs_f64(); v.fights = self.job.fights.load(Relaxed); v.built = self.job.built.load(Relaxed) }
+    pub fn view(&self, f: impl FnOnce(&mut View)) { let mut v = self.job.view.lock().unwrap(); f(&mut v); v.seconds = self.t0.elapsed().as_secs_f64(); v.fights = self.job.fights.load(Relaxed); v.built = self.job.built.load(Relaxed) }
 
     /// Ranks `total` candidates, best first. The base setup always takes part and is returned on its own as well.
     /// `last` is the batch count of the final round.
@@ -336,6 +340,7 @@ impl<'a> Search<'a> {
         rows.extend(tail.into_iter().filter(|r| { let (d, v) = r.a.diff(&lead); let w = 3.5 * v.max(pool).sqrt(); -d < w && k - r.a.mean() < w }));
     }
     fn publish(&self, rows: &[Row], base: &Row, round: u32) {
+        if self.job.quiet.load(Relaxed) { return }
         let v = if self.rules.is_some() { let ok: Vec<Row> = rows.iter().filter(|r| r.a.short == 0.0).cloned().collect(); views(&ok, base, self.keep) } else { views(rows, base, self.keep) };
         if let Some(r) = v.first() {
             let mut p = self.job.show.path.lock().unwrap();

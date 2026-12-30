@@ -316,7 +316,7 @@ fn start(b: &str) -> Result<Value, String> {
     Ok(json!({"id": id}))
 }
 async fn found(q: &Bulk, s: &Search<'_>, sp: &mut Space, last: u32) -> Result<(Vec<Row>, Row), String> {
-    let run = async |s: &Search<'_>, sp: &Space| match q.mode.as_str() { "best" => s.best(sp, last).await, "picked" => s.picked(sp, last).await, _ => s.all(sp, last).await };
+    let run = async |s: &Search<'_>, sp: &Space| match q.mode.as_str() { "best" => s.best(sp, last).await, "picked" => s.picked(sp, last).await, "simple" => s.simple(&sp.apls, last).await, _ => s.all(sp, last).await };
     let Some(r) = s.rules else { return run(s, sp).await };
     let sheet = |p: &Point| -> Result<Sheet, String> { let mut x = q.setup.clone(); p.put(&mut x); Ok(Fighter::new(&x)?.sheet) };
     let base = Point::of(&q.setup);
