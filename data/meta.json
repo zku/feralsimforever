@@ -1,19 +1,19 @@
 {
   "format": 4,
-  "made": 1798555250,
+  "made": 1798624662,
   "tags": {
-    "assets/database/db.json": "\"672478d1b0d147726c271602192d62378bb8a2d34e5b9a1ec6a4ef7e63de2d2a\"",
+    "assets/database/db.json": "\"4d8d5c8161469b718f28257f4c5f59a88b9c254f2f84c4901e85f28f5468cc72\"",
     "assets/database/tooltips.json": "\"1da0abd55bda57a366b9390195fa44d77901079b73ebe3d70e7fb01718fef64b\"",
     "sim/common/forever/enchants.go": "\"2f1199c0171b33d28df3190055b09bb54aa763de6b8dc24c9c594a098bb1a71f\"",
     "sim/common/forever/enchants_auto_gen.go": "\"65f2ed67caa9d35e41f7c36593d3c16be66634379593a4e39cb17ac1e5864fa3\"",
     "sim/common/forever/item_sets_auto_gen.go": "\"efd624e63c80c057be99ca4030dcc95113e87c8e09cfbaabea8f7a1ba6469e5f\"",
     "sim/common/forever/items_armor.go": "\"78028b590013db942fbf72ac4572400e8bf918e9c9217c6432fb6b6c6db18302\"",
     "sim/common/forever/items_sets.go": "\"942413669d1f90a4926267e9b078bf490de5f72b1fa7f4aabb7dec908d697918\"",
-    "sim/common/forever/items_trinkets.go": "\"e9efb68c9ed7e99a71c0271b416ef4325da5d665419d6993b292642a8d7b6e22\"",
-    "sim/common/forever/items_weapons.go": "\"3b6c598aee30aa5bcf65dd73b8ff7e170a53f5b355b79d04902532a226c749b2\"",
-    "sim/common/forever/stat_bonus_procs_auto_gen.go": "\"35031a457a5629d157cd96f93a5cc260e119435316114c8a40190501380c8090\"",
+    "sim/common/forever/items_trinkets.go": "\"41aa94343d37cd6316df5063d79a1a4813a279cac416c73b332747f2bf64f09a\"",
+    "sim/common/forever/items_weapons.go": "\"64a896dd150b030311ea0171fd4f3ae89805cc41373e945b69f272c6cbd90232\"",
+    "sim/common/forever/stat_bonus_procs_auto_gen.go": "\"20d3c81549ef8aa2cc3e696d9d7f15df1d434784b6b7bbc47813b2b6542798d8\"",
     "sim/common/shared/item_sets.go": "\"8beb64ad263ee88b3792c24e8c227651285ef3624f191ef51a3f7091067491ea\"",
-    "sim/core/spelldata/spells_auto_gen.go": "\"70ce5063c872f84b259645c9503f8e0acb34dee6d4336914871fb2bdceaf84b3\"",
+    "sim/core/spelldata/spells_auto_gen.go": "\"be693f24af7f2fc7dc96047477a7ebe3d089ce74e4da4c956440784d214372fa\"",
     "sim/druid/item_sets.go": "\"4a2f48254b2c517d7c2f33babc1a7a19d5a5179ceb3a5b9c759ad388431f4f20\"",
     "ui/sim/talents/trees/druid.json": "\"792bcb41e61206199c38c02d44dfd2bc3e6f4d9a89513daa96f278d835920bb9\""
   }
