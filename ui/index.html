@@ -115,6 +115,7 @@ textarea{width:100%;resize:vertical}
 .words td{text-align:left} .words td:first-child{width:42%;padding-right:20px}
 .rot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px} @media(max-width:1380px){.rot{grid-template-columns:minmax(0,1fr)}}
 #plain{margin:0;padding:0 0 0 30px} #plain>li{padding:6px 8px;border-top:1px solid #2a383b;line-height:1.45} #plain>li:hover,#plain>li:focus-visible{background:var(--pane)} #plain>li::marker{color:var(--dim)} #plain b{color:#ffab5e;font-weight:600} #plain ul{margin:2px 0 0;padding-left:18px}
+.ed .ln.off{opacity:.42} .ed .ln.off.at{opacity:.8} #plain .off{list-style:none;counter-increment:list-item 0;color:#7e8a88} .rogue #plain .off{color:#7d7b8b} #plain .off b,#plain .off code{color:inherit} #plain .off small{display:block;font-size:13px;color:var(--dim)}
 .ed .ln.at{background:#3a4c50;box-shadow:0 0 0 2px #3a4c50}
 .chg{margin:4px 0 10px;padding-left:20px;max-height:260px;overflow:auto;line-height:1.5} main.wide{grid-template-columns:minmax(0,1fr)} main.wide #side{display:none}
 .race{position:relative;height:min(72vh,calc(100vh - 170px));min-height:430px;background:#05090c;border-radius:8px;overflow:hidden;margin-bottom:6px;color:#eef3f1} .race:fullscreen{height:100vh;border-radius:0} .race>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none} .race.flat{height:260px;min-height:0}
@@ -750,8 +751,8 @@ function rotTab(){
   ${ROGUE?LESSONS:''}
   <section class="panel"><h2>How to write one</h2><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Tune the numbers searches for better ones. Everything after <code>#</code> is a note.</p>
   <table class="small words">${ME.help.concat([['Actions',ME.sayActions],['Constants',ME.consts]]).map(([a,b],i)=>`<tr><td>${i<ME.help.length?`<code>${a}</code>`:a}</td><td>${b}</td></tr>`).join('')}</table></section></div>`
-  const a=$('#apl');a.value=S.setup.apl;let t;const paint=()=>{$('#hl').innerHTML=colour(a.value)+'\n '};paint()
-  const say=async()=>{try{const c=await api('check',S.setup);if($('#plain')){C=c.consts;IDLE=c.idle;$('#plain').innerHTML=plainList(S.setup.apl)}}catch{}};say()
+  const a=$('#apl');a.value=S.setup.apl;let t;const fade=()=>$$('#hl .ln').forEach(x=>x.classList.toggle('off',a.value==S.setup.apl&&OFF.has(+x.dataset.n))),paint=()=>{$('#hl').innerHTML=colour(a.value)+'\n '};paint()
+  const say=async()=>{try{const c=await api('check',S.setup);if($('#plain')){C=c.consts;IDLE=c.idle;$('#plain').innerHTML=plainList(S.setup.apl);fade()}}catch{}};say()
   $('#plain').onpointerover=$('#plain').onfocusin=e=>{const n=e.target.closest('li')?.dataset.n;$$('#hl .ln').forEach(x=>x.classList.toggle('at',x.dataset.n===n))};$('#plain').onpointerleave=()=>$$('#hl .at').forEach(x=>x.classList.remove('at'))
   a.oninput=()=>{paint();clearTimeout(t);t=setTimeout(async()=>{try{await api('check',{...S.setup,apl:a.value});$('#msg').textContent='';S.setup.apl=a.value;const s=$('#rs'),n=rotName(a.value);if(n=='Edited'&&s.options[0].value!='Edited')s.prepend(new Option('Edited'));s.value=n;changed(false);say()}catch(e){$('#msg').innerHTML=`<span class="err">${esc(e.message)}</span>`}},250)}
   a.onkeydown=e=>{if(e.key=='Tab'&&!e.shiftKey){e.preventDefault();a.setRangeText('    ',a.selectionStart,a.selectionEnd,'end');paint()}}
@@ -823,12 +824,48 @@ function words(x){
   if(x.and)return series([...x.and.filter(flat).map(esc),...x.and.filter(y=>!flat(y)).map(words)])
   return x.or.every(flat)?'either '+x.or.map(esc).join(' or '):'one of these is true:'+list(x.or)
 }
+/// The parts of a condition that are joined by `and` (or by `or`), without the brackets around all of it.
+function parts(t,by='and'){
+  const level=f=>{let d=0;return t.every((x,i)=>{d+=(x=='(')-(x==')');return f(d,i)})}
+  while(t[0]=='('&&t.at(-1)==')'&&level((d,i)=>d>0||i==t.length-1))t=t.slice(1,-1)
+  const o=[[]];let d=0;for(const x of t){d+=(x=='(')-(x==')');if(x==by&&!d)o.push([]);else o.at(-1).push(x)}return o
+}
+const FACT={behind:['you have to stand behind the boss','only in front of the boss'],bleed_immune:['only when the boss cannot bleed','only when the boss can bleed'],poison_immune:['only when the boss is immune to poison','only when poison works on the boss'],dagger:['it needs a dagger in the main hand','only without a dagger in the main hand'],deadly_poison:['it needs Deadly Poison on a weapon','only without Deadly Poison'],sundered:['only with Sunder Armor on the boss','only without Sunder Armor on the boss']}
+/// What it takes for a condition that is false here, whatever happens in the fight.
+function takes(t,vars,not=false,depth=0){
+  const say=x=>`<code>${esc((not?'not ':'')+x.join(' ').replace(/\( /g,'(').replace(/ \)/g,')'))}</code>`,off=p=>{try{return meaning(p,vars,not)===false}catch{return false}}
+  if(depth>9)return say(t);if(t[0]=='not'&&parts(t).length==1&&parts(t,'or').length==1)return takes(t.slice(1),vars,!not,depth+1)
+  for(const by of not?['and','or']:['or','and']){ // turned round, `and` means `or`
+    const p=parts(t,by);if(p.length<2){t=p[0];continue}
+    return by==(not?'or':'and')?p.filter(off).map(x=>takes(x,vars,not,depth+1)).join(' and '):p.map(x=>takes(x,vars,not,depth+1)).join(' or ').replaceAll(' or it needs the talent ',' or ')
+  }
+  if(t.length==1&&vars[t[0]])return takes(vars[t[0]],vars,not,depth+1)
+  const m=/^talent\.(\w+)$/.exec(t[0]),n=m&&T.flatMap(x=>x.t).find(x=>x.n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')==m[1])?.n
+  if(n&&(t.length==1||t.length==3&&/^[=>]=?$/.test(t[1])&&typeof t[2]=='number')){const none=t[1]=='='&&!t[2];return none!=not?`only without the talent ${esc(n)}`:t[2]>1&&!not?`it needs ${t[2]} points in ${esc(n)}`:`it needs the talent ${esc(n)}`}
+  if(FACT[t[0]]&&t.length==1)return FACT[t[0]][+not]
+  return say(t)
+}
+/// Why this character cannot press something at all: one reason or more.
+function cannot(act){
+  const b=parseT(S.setup.talents);let has=null;T.forEach((t,i)=>t.t.forEach((x,j)=>{if(x.n==act)has=b[i][j]>0}))
+  if(has===false)return[`it needs the talent ${act}`]
+  const why=/^(Mutilate|Backstab|Ambush)$/.test(act)&&I[S.setup.gear[14].id]?.wt!='Dagger'?[FACT.dagger[0]]:[];if(/^(Backstab|Ambush|Garrote|Shred|Ravage)$/.test(act)&&!S.setup.encounter.behind)why.push(FACT.behind[0])
+  return why.length?why:[{Trinkets:'you wear none with something to use','Racial ability':'your race has none that adds damage','Thistle Tea':'it is not among your consumables',Potion:'it is not among your consumables','Mana Potion':'it is not among your consumables','Demonic Rune':'it is not among your consumables'}[act]||'this character cannot use it in this fight']
+}
+/// The lines of the text that never apply, by number.
+let OFF=new Set()
 function plainList(src){
   const vars={},L=[];let out=0;src.split('\n').forEach((l,n)=>{const c=l.replace(/#.*/,'');if(!c.trim())return;/^\s/.test(c)&&L.length?L.at(-1)[1]+=' '+c.trim():L.push([n,c.trim()])})
+  OFF=new Set()
   return L.map(([n,l])=>{
     const d=/^let\s+(\S+?)\s*=(?!=)(.*)$/.exec(l);if(d){try{vars[d[1]]=toks(d[2])}catch{}return''}
     const[a,...c]=l.split(' if '),act=DO[AKA[a.trim()]||a.trim()]||a;let m;try{m=c.length?meaning(toks(c.join(' if ')),vars):true}catch{return`<li data-n="${n}" tabindex="0"><b>${esc(act)}</b> when <code>${esc(c.join(' if '))}</code></li>`}
-    return m===false||IDLE.includes(AKA[a.trim()]||a.trim())?(out++,''):`<li data-n="${n}" tabindex="0"><b>${esc(act)}</b>${m===true?' whenever nothing above applies':' when '+words(m)}</li>`}).join('')+(out?`<p class="dim small" style="margin:8px 8px 0">${out==1?'One line':out+' lines'} of the text can never apply to this character and fight and ${out==1?'is':'are'} left out here.</p>`:'')
+    const idle=IDLE.includes(AKA[a.trim()]||a.trim())
+    if(m===false||idle){ // written like the others, without what is false here; that is the reason below
+      const all=c.length?parts(toks(c.join(' if '))):[],is=p=>{try{return meaning(p,vars)}catch{return null}},no=all.filter(p=>is(p)===false),k=all.filter(p=>!no.includes(p)).flatMap((p,i)=>i?['and','(',...p,')']:['(',...p,')']),on=k.length?is(k):true
+      const why=[...idle?cannot(act):[],...no.map(p=>takes(p,vars))];out++;OFF.add(n)
+      return`<li class="off" data-n="${n}" tabindex="0"><b>${esc(act)}</b>${on===true||!on?'':' when '+words(on)}<small>Not active: ${[...new Set(why)].join(', and ')||'its conditions exclude each other here'}</small></li>`}
+    return`<li data-n="${n}" tabindex="0"><b>${esc(act)}</b>${m===true?' whenever nothing above applies':' when '+words(m)}</li>`}).join('')+(out?`<p class="dim small" style="margin:8px 8px 0">${out==1?'The grey line has':`The ${out} grey lines have`} no effect with this character and fight. With other talents, weapons or settings ${out==1?'it':'they'} can.</p>`:'')
 }
 const allRots=()=>[...new Set([S.setup.apl,...INFO.rotations.map(r=>r.text),...Object.values(S.sets)])]
 
