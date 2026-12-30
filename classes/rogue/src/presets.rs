@@ -1,18 +1,18 @@
 /// The builds of wowsims/forever.
 pub const TALENTS: [(&str, &str); 7] = [("Combat, Sinister Strike", "00530320201-3200132202012321551"), ("Combat, Backstab", "005303002-3203030202012321351-005"), ("Combat, Venom", "00530320241001-320013220201232115"), ("Mutilate", "00530311231251031-32030302020103-001"),
     ("Hemorrhage, Seal Fate", "0053031121135102-02-0052030313210001"), ("Death Mark", "005320012-320002-025210231321101151"), ("Death Mark, Slice and Dice", "005303012-320001-025210231321101151")];
-pub const ADAPTIVE: &str = include_str!("../../data/rogue/rotations/adaptive.apl");
+pub const ADAPTIVE: &str = include_str!("../data/rotations/adaptive.apl");
 /// name, where it comes from, source text
 pub const ROTATIONS: [(&str, &str, &str); 9] = [
     ("Adaptive", "wowsims/forever default", ADAPTIVE),
-    ("Tuned Combat", "found by this simulator", include_str!("../../data/rogue/rotations/tuned_combat.apl")),
-    ("Tuned Mutilate", "found by this simulator", include_str!("../../data/rogue/rotations/tuned_mutilate.apl")),
-    ("Tuned Death Mark", "found by this simulator", include_str!("../../data/rogue/rotations/tuned_death_mark.apl")),
-    ("Tuned Hemorrhage", "found by this simulator", include_str!("../../data/rogue/rotations/tuned_hemorrhage.apl")),
-    ("Wowhead: Combat", "Wowhead's Combat guide", include_str!("../../data/rogue/rotations/wowhead_combat.apl")),
-    ("Wowhead: Mutilate", "Wowhead's Assassination guide", include_str!("../../data/rogue/rotations/wowhead_mutilate.apl")),
-    ("Wowhead: Subtlety", "Wowhead's Subtlety guide", include_str!("../../data/rogue/rotations/wowhead_subtlety.apl")),
-    ("Simple", "a baseline", include_str!("../../data/rogue/rotations/simple.apl")),
+    ("Tuned Combat", "found by this simulator", include_str!("../data/rotations/tuned_combat.apl")),
+    ("Tuned Mutilate", "found by this simulator", include_str!("../data/rotations/tuned_mutilate.apl")),
+    ("Tuned Death Mark", "found by this simulator", include_str!("../data/rotations/tuned_death_mark.apl")),
+    ("Tuned Hemorrhage", "found by this simulator", include_str!("../data/rotations/tuned_hemorrhage.apl")),
+    ("Wowhead: Combat", "Wowhead's Combat guide", include_str!("../data/rotations/wowhead_combat.apl")),
+    ("Wowhead: Mutilate", "Wowhead's Assassination guide", include_str!("../data/rotations/wowhead_mutilate.apl")),
+    ("Wowhead: Subtlety", "Wowhead's Subtlety guide", include_str!("../data/rotations/wowhead_subtlety.apl")),
+    ("Simple", "a baseline", include_str!("../data/rotations/simple.apl")),
 ];
 use crate::stats::{Encounter, Gear, Setup, Slips};
 /// wowsims/forever's best sets for Sinister Strike (the default), Backstab, Hemorrhage and Mutilate: item and enchant by

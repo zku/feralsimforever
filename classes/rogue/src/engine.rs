@@ -1,7 +1,7 @@
 //! The rogue's fight. One iteration is a single pass over a few integer timers (microseconds): the next swing of each
 //! hand, the next look at the rotation, and the edges of temporary effects.
 //!
-//! Two modes share this code, as in the cat's engine:
+//! Two modes share this code, as in the druid's engine:
 //! * `EXACT` rolls every hit, for the DPS distribution, the breakdown and the log.
 //! * otherwise only what changes the course of the fight is rolled (did the builder land, did it crit, did a proc go off)
 //!   and every hit adds its expected damage. While Death Mark counts the damage done up to a limit, hits are rolled in

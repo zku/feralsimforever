@@ -1,4 +1,4 @@
-// Starts the built program, opens its page and simulates the default cat and the default rogue once: does it run on this system at all?
+// Starts the built program, opens its page and simulates the default character of every class once: does it run on this system at all?
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -21,7 +21,8 @@ try {
   need(page.includes('feralsim'), 'the page is served and its script can be read')
   need((await fetch(`${url}/scene.js`)).ok, 'the 3D code is served')
   need((await fetch(`${url}/rogue`)).ok, 'the page of the rogue is served')
-  for (const [who, path, args] of [['cat', '', []], ['rogue', 'rogue/', ['rogue']]]) {
+  for (const [i, who] of ['druid', 'rogue'].entries()) {
+    const path = i ? who + '/' : '', args = i ? [who] : [] // the first class needs no name
     const { setup } = await json(path + 'info'), r = await json(path + 'sim', { setup })
     const want = JSON.parse(execFileSync(exe, [...args, 'json'], { env, input: JSON.stringify({ n: 20000, setup }) + '\n' })).lanes
     need(want > 300 && Math.abs(r.dps / want - 1) < 0.003, `the default ${who} does ${r.dps?.toFixed(1)} DPS on the page and ${want?.toFixed(1)} on the command line`)

@@ -1,8 +1,8 @@
-// node web/check.mjs <feralsim_web.wasm> <feralsim program> [rogue]: does the version for browsers give the same numbers? Requests
+// node web/check.mjs <the class's wasm> <feralsim program> <druid or rogue>: does the version for browsers give the same numbers? Requests
 // are split into shares and put together again, and searches run through their messages, as the page does it.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
-const [wasm, exe, ...rogue] = process.argv.slice(2), who = rogue[0] ?? 'cat', module = new WebAssembly.Module(readFileSync(wasm)), enc = new TextEncoder(), dec = new TextDecoder()
+const [wasm, exe, who] = process.argv.slice(2), module = new WebAssembly.Module(readFileSync(wasm)), enc = new TextEncoder(), dec = new TextDecoder()
 const pieces = []
 function copy() {
   const X = new WebAssembly.Instance(module, { host: { clock: () => performance.now(), post: (at, len, id) => pieces.push([id, dec.decode(new Uint8Array(X.memory.buffer, at, len))]) } }).exports
@@ -23,7 +23,7 @@ const split = (p, b, of = 5) => lead.merge(p, b, Array.from({ length: of }, (_, 
 const plain = r => { delete r.speed; delete r.exact?.seconds; return JSON.stringify(r) }
 for (const [p, b] of [['sim', { setup: S, fights: 3000 }], ['variants', { setup: S, variants: [{ consumes: [13452] }, { consumes: [] }] }], ['duel', { a: S, b: { ...S, consumes: [13452] } }], ['points', { setup: S }], ['weights', { setup: S }], ['mistakes', { setup: { ...S, encounter: { ...S.encounter, ...info.levels[2], name: undefined } } }], ['rank', { setup: S, slot: 0, options: [S.gear[0], { id: 0, ench: 0, sfx: 0 }] }]])
   need(plain(split(p, b)) == plain(lead.call(p, b)), `${p}: shares put together give the same as one core alone`)
-const program = JSON.parse(execFileSync(exe, [...rogue, 'json'], { input: JSON.stringify({ n: 20000, setup: S }) + '\n', env: { ...process.env, FERALSIM_WOWSIMS: 'http://127.0.0.1:9/' } })), here = lead.call('sim', { setup: S })
+const program = JSON.parse(execFileSync(exe, [who, 'json'], { input: JSON.stringify({ n: 20000, setup: S }) + '\n', env: { ...process.env, FERALSIM_WOWSIMS: 'http://127.0.0.1:9/' } })), here = lead.call('sim', { setup: S })
 need(near(here.dps, program.lanes, 2e-3), `the default ${who} does ${here.dps.toFixed(2)} DPS, ${program.lanes.toFixed(2)} in the program`)
 const space = { slots: S.gear.map((g, k) => k == 0 ? [g, { ...g, ench: 0 }] : []), talents: info.talents.map(t => t.talents), apls: info.rotations.map(r => r.text), free_talents: true, free_numbers: false }
 const { id } = lead.call('bulk', { setup: S, mode: 'best', pool: { fixed: S.gear.map((_, k) => k), enchants: false }, space, fights: 4096 })

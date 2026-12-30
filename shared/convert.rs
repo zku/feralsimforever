@@ -1,5 +1,5 @@
 //! Turns the files of a wowsims/forever checkout into this simulator's data: items with their effects, enchants, sets,
-//! consumables, tooltips, talents, and the numbers of the cat's abilities, talents and raid buffs.
+//! consumables, tooltips, talents, and the numbers of the class's abilities, talents and raid buffs.
 pub use crate::class::FILES;
 use crate::class::{self, NUMBERS, WATCH};
 use crate::golit::Go;

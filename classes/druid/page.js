@@ -1,0 +1,26 @@
+// What the page says about the feral druid, and what is particular to it there. Goes into ui/index.html.
+PAGES.druid={title:'Feral druid',one:'cat',cls:'druid',spec:'feral',icon:'ability_druid_catform',accent:'#ff8a24',slot16:'Idol',off:'Held in off-hand',store:'feralsim',fights:65536,
+  raid:[13452,247755,12451,12460,8412,250072,12217,12643,250943,7676,12662],
+  extra:[{id:7676,n:'Thistle Tea',type:90,d:'fills energy'},{id:13444,n:'Major Mana Potion',type:1,d:'1350 to 2250 mana when low'},{id:12662,n:'Demonic Rune',type:91,d:'900 to 1500 mana when low'}],
+  trees:['spell_nature_starfall','ability_racial_bearform','spell_nature_healingtouch'],
+  up:i=>[['Rip on the boss',pc(i.rip_up)],['Rake on the boss',pc(i.rake_up)],['Shifting Power',i.shifts.toFixed(1)],['Clearcasting procs',i.omen.toFixed(1)],['Innervates',i.innervates.toFixed(2)],['Mana at the end',i.mana_end.toFixed(0)]],
+  sheet:['In Cat Form',s=>[['Strength',s.str],['Agility',s.agi],['Intellect',s.int],['Spirit',s.spi],['Attack power',s.ap],['Crit',s.crit.toFixed(2)+'%'],['Hit',s.hit.toFixed(2)+'%'],['Expertise',s.exp.toFixed(2)+'%'],['Haste',s.haste.toFixed(1)+'%'],['Armor penetration',s.arp],['Paw damage',`${s.weapon_min} to ${s.weapon_max}`],['Mana',s.mana]]],
+  slide:['Shifting Power late','Bleeds noticed late','Bleeds refreshed too early'],
+  sloppy:['Loses a quarter of a second per button and sees a dropped bleed a second late.','Long pauses, late bleeds and shifts, and a wrong button now and then.'],
+  early:'Too early means that a bleed is put up again in its last 3 seconds, which loses a tick. A wrong button is Rake for Shred or Claw, Bite for Rip, or the other way round.',
+  options:[['behind','You stand behind the boss'],['bleed_active','Someone else keeps a bleed on the boss'],['bleed_immune','The boss cannot bleed']],
+  own:[['prowl','Open from Prowl'],['prepull_clearcasting','Start with Clearcasting'],['bite_book','Ferocious Bite rank from the book']],
+  // lanes of the strip of one fight
+  lanes:[['Rip','#d8574b',/^Rip (applied|avoided)/],['Rake','#e08a80',/^Rake \(hit\)/],['Shred','#ff8a24',/^Shred/],['Claw','#ffb872',/^Claw/],['Bite','#f4e3b2',/^Ferocious/],['Shift','#6fb7e0',/^Shifting/],['Omen','#8fd6a8',/Clearcasting/]],
+  // head to head: what is kept up, the marked button, what is counted
+  bars:['Rip','Rake'],mark:/^Shifting Power/,marks:'Shifting Power',count:[['Shifting Power','Shifting Power'],['Rips','Rip'],['Bites','Ferocious Bite']],
+  dice:'the first special attack of each rolls the same number, and so on',
+  help:[['energy, cp, mana','what you have now; cp is combo points'],['mana.missing','how much mana you are below full'],['fight.left, time','seconds until the boss dies, and since the pull'],['rip.missing, rake.missing, ff.missing','the bleed, or Faerie Fire, is not on the boss'],['rip.remains, rake.remains, ff.remains','seconds it still has on the boss'],['rip.down, rake.down','seconds since you noticed the bleed is gone'],['clearcasting, stealth','the next ability is free; you are in Prowl'],['shift.cd, innervate.cd, tea.cd, potion.cd, rune.cd, ff.cd','seconds until it is ready again, 0 when it is'],['buff.remains','seconds left on your longest trinket, proc or racial bonus']],
+  consts:'cost.shred, cost.claw, cost.rake, cost.rip, cost.bite, cost.shift, talent.blood_frenzy, talent.predatory_discipline, talent.shredding_attacks, talent.ferocity, talent.shifting_power, behind, bleed_immune, fight.length, mana.max',
+  sayActions:'shred, claw, rake, rip, bite, shift, ff, ravage, innervate, tea, potion, rune, pool (wait: nothing below it is pressed)',
+  acts:{shred:'Shred',claw:'Claw',rake:'Rake',rip:'Rip',bite:'Ferocious Bite',shift:'Shifting Power',ff:'Faerie Fire',ravage:'Ravage',innervate:'Innervate',tea:'Thistle Tea',potion:'Mana Potion',rune:'Demonic Rune',pool:'Wait and let energy build',wait:'Wait and let energy build'},
+  aka:{ferocious_bite:'bite',shifting_power:'shift',faerie_fire:'ff',thistle_tea:'tea',mana_potion:'potion'},
+  hot:['rip','Rip','rake','Rake','ff','Faerie Fire'],cds:{shift:'Shifting Power',innervate:'Innervate',tea:'Thistle Tea',potion:'Mana Potion',rune:'Demonic Rune',ff:'Faerie Fire'},
+  yes:{clearcasting:['Clearcasting is up','Clearcasting is not up'],stealth:['you are in Prowl','you are not in Prowl']},
+  short:{'rip.missing':'(rip.down>=0)','rake.missing':'(rake.down>=0)','ff.missing':'(ff.remains<=0)'},
+  fight:['encounter','prowl','prepull_clearcasting','bite_book','extra','extra_dps']}

@@ -43,7 +43,7 @@ jobs:
             target
           key: ${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
       - name: Tests
-        run: cargo test --release --locked -p feralsim -p roguesim
+        run: cargo test --release --locked -p druid -p rogue
       - name: Build
         run: cargo build --release --locked
       - name: Start the program and simulate a cat and a rogue
@@ -67,8 +67,8 @@ jobs:
           key: web-${{ hashFiles('Cargo.lock') }}
       - name: Build for browsers
         run: |
-          cargo build --release --locked -p feralsim-web --target wasm32-unknown-unknown
-          cp target/wasm32-unknown-unknown/release/feralsim_web.wasm "$RUNNER_TEMP/cat.wasm"
+          cargo build --release --locked -p feralsim-web --features druid --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/release/feralsim_web.wasm "$RUNNER_TEMP/druid.wasm"
           cargo build --release --locked -p feralsim-web --features rogue --target wasm32-unknown-unknown
           cp target/wasm32-unknown-unknown/release/feralsim_web.wasm "$RUNNER_TEMP/rogue.wasm"
         env:
@@ -77,10 +77,10 @@ jobs:
         run: cargo build --release --locked
       - name: Both give the same numbers
         run: |
-          node web/check.mjs "$RUNNER_TEMP/cat.wasm" target/release/feralsim
+          node web/check.mjs "$RUNNER_TEMP/druid.wasm" target/release/feralsim druid
           node web/check.mjs "$RUNNER_TEMP/rogue.wasm" target/release/feralsim rogue
       - name: Put the page together
-        run: node web/build.mjs "$RUNNER_TEMP/cat.wasm" "$RUNNER_TEMP/rogue.wasm" dist
+        run: node web/build.mjs "$RUNNER_TEMP/druid.wasm" "$RUNNER_TEMP/rogue.wasm" dist
       - name: Open both pages in Chrome and use them
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" playwright-core@1

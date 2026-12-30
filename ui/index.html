@@ -183,60 +183,12 @@ const WEB=window.feralWeb
 if(WEB)document.getElementById('code').hidden=false
 const api=WEB?.api||(async(p,b)=>{const r=await fetch((ROGUE?'/api/rogue/':'/api/')+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j})
 const clone=x=>JSON.parse(JSON.stringify(x)), sign=(x,n=1)=>(x>=0?'+':'−')+Math.abs(x).toFixed(n), big=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.0','')+' million':Math.round(n).toLocaleString('en-US')
-/// What the page says about a class, and what differs between the two.
-const CAT={one:'cat',cls:'druid',spec:'feral',icon:'ability_druid_catform',accent:'#ff8a24',slot16:'Idol',off:'Held in off-hand',store:'feralsim',fights:65536,
-  raid:[13452,247755,12451,12460,8412,250072,12217,12643,250943,7676,12662],
-  extra:[{id:7676,n:'Thistle Tea',type:90,d:'fills energy'},{id:13444,n:'Major Mana Potion',type:1,d:'1350 to 2250 mana when low'},{id:12662,n:'Demonic Rune',type:91,d:'900 to 1500 mana when low'}],
-  trees:['spell_nature_starfall','ability_racial_bearform','spell_nature_healingtouch'],
-  up:i=>[['Rip on the boss',pc(i.rip_up)],['Rake on the boss',pc(i.rake_up)],['Shifting Power',i.shifts.toFixed(1)],['Clearcasting procs',i.omen.toFixed(1)],['Innervates',i.innervates.toFixed(2)],['Mana at the end',i.mana_end.toFixed(0)]],
-  sheet:['In Cat Form',s=>[['Strength',s.str],['Agility',s.agi],['Intellect',s.int],['Spirit',s.spi],['Attack power',s.ap],['Crit',s.crit.toFixed(2)+'%'],['Hit',s.hit.toFixed(2)+'%'],['Expertise',s.exp.toFixed(2)+'%'],['Haste',s.haste.toFixed(1)+'%'],['Armor penetration',s.arp],['Paw damage',`${s.weapon_min} to ${s.weapon_max}`],['Mana',s.mana]]],
-  slide:['Shifting Power late','Bleeds noticed late','Bleeds refreshed too early'],
-  sloppy:['Loses a quarter of a second per button and sees a dropped bleed a second late.','Long pauses, late bleeds and shifts, and a wrong button now and then.'],
-  early:'Too early means that a bleed is put up again in its last 3 seconds, which loses a tick. A wrong button is Rake for Shred or Claw, Bite for Rip, or the other way round.',
-  options:[['behind','You stand behind the boss'],['bleed_active','Someone else keeps a bleed on the boss'],['bleed_immune','The boss cannot bleed']],
-  own:[['prowl','Open from Prowl'],['prepull_clearcasting','Start with Clearcasting'],['bite_book','Ferocious Bite rank from the book']],
-  // lanes of the strip of one fight
-  lanes:[['Rip','#d8574b',/^Rip (applied|avoided)/],['Rake','#e08a80',/^Rake \(hit\)/],['Shred','#ff8a24',/^Shred/],['Claw','#ffb872',/^Claw/],['Bite','#f4e3b2',/^Ferocious/],['Shift','#6fb7e0',/^Shifting/],['Omen','#8fd6a8',/Clearcasting/]],
-  // head to head: what is kept up, the marked button, what is counted
-  bars:['Rip','Rake'],mark:/^Shifting Power/,marks:'Shifting Power',count:[['Shifting Power','Shifting Power'],['Rips','Rip'],['Bites','Ferocious Bite']],
-  dice:'the first special attack of each rolls the same number, and so on',
-  help:[['energy, cp, mana','what you have now; cp is combo points'],['mana.missing','how much mana you are below full'],['fight.left, time','seconds until the boss dies, and since the pull'],['rip.missing, rake.missing, ff.missing','the bleed, or Faerie Fire, is not on the boss'],['rip.remains, rake.remains, ff.remains','seconds it still has on the boss'],['rip.down, rake.down','seconds since you noticed the bleed is gone'],['clearcasting, stealth','the next ability is free; you are in Prowl'],['shift.cd, innervate.cd, tea.cd, potion.cd, rune.cd, ff.cd','seconds until it is ready again, 0 when it is'],['buff.remains','seconds left on your longest trinket, proc or racial bonus']],
-  consts:'cost.shred, cost.claw, cost.rake, cost.rip, cost.bite, cost.shift, talent.blood_frenzy, talent.predatory_discipline, talent.shredding_attacks, talent.ferocity, talent.shifting_power, behind, bleed_immune, fight.length, mana.max',
-  sayActions:'shred, claw, rake, rip, bite, shift, ff, ravage, innervate, tea, potion, rune, pool (wait: nothing below it is pressed)',
-  acts:{shred:'Shred',claw:'Claw',rake:'Rake',rip:'Rip',bite:'Ferocious Bite',shift:'Shifting Power',ff:'Faerie Fire',ravage:'Ravage',innervate:'Innervate',tea:'Thistle Tea',potion:'Mana Potion',rune:'Demonic Rune',pool:'Wait and let energy build',wait:'Wait and let energy build'},
-  aka:{ferocious_bite:'bite',shifting_power:'shift',faerie_fire:'ff',thistle_tea:'tea',mana_potion:'potion'},
-  hot:['rip','Rip','rake','Rake','ff','Faerie Fire'],cds:{shift:'Shifting Power',innervate:'Innervate',tea:'Thistle Tea',potion:'Mana Potion',rune:'Demonic Rune',ff:'Faerie Fire'},
-  yes:{clearcasting:['Clearcasting is up','Clearcasting is not up'],stealth:['you are in Prowl','you are not in Prowl']},
-  short:{'rip.missing':'(rip.down>=0)','rake.missing':'(rake.down>=0)','ff.missing':'(ff.remains<=0)'},
-  fight:['encounter','prowl','prepull_clearcasting','bite_book','extra','extra_dps']}
-const THIEF={one:'rogue',cls:'rogue',spec:'rogue',icon:'classicon_rogue',accent:'#f7dc4c',slot16:'Ranged',off:'Off-hand',store:'feralsim-rogue',fights:16384,
-  raid:[13452,247755,12451,12460,8412,250072,12217,18262,250943,274275,7676],
-  extra:[{id:7676,n:'Thistle Tea',type:90,d:'fills energy'}],
-  trees:['ability_rogue_eviscerate','ability_backstab','ability_stealth'],
-  up:i=>[['Slice and Dice',i.slice_up],['Rupture on the boss',i.rupture_up],['Garrote on the boss',i.garrote_up],['Hemorrhage on the boss',i.hemo_up]].filter(x=>x[1]>.0005).map(([n,v])=>[n,pc(v)]).concat([['Combo points made',i.cp.toFixed(1)],['Combo points lost',i.wasted_cp.toFixed(1)],['Energy lost at full',i.wasted_energy.toFixed(0)],['Adrenaline Rush',i.rushes],['Blade Flurry',i.flurries],['Cold Blood',i.colds],['Vanish',i.vanishes],['Premeditation',i.premeditations],['Preparation',i.preparations],['Thistle Tea',i.teas]].filter(x=>typeof x[1]!='number'||x[1]>.005).map(([n,v])=>[n,typeof v=='number'?v.toFixed(1):v])),
-  sheet:['Your character',s=>[['Strength',s.str],['Agility',s.agi],['Stamina',s.sta],['Attack power',s.ap],['Crit',s.crit.toFixed(2)+'%'],['Hit',s.hit.toFixed(2)+'%'],['Expertise',s.exp.toFixed(2)+'%'],['Haste',s.haste.toFixed(1)+'%'],['Armor penetration',s.arp],['Main hand',`${s.mh_min} to ${s.mh_max}`],...s.oh_speed?[['Off hand',`${s.oh_min} to ${s.oh_max}`]]:[],['Energy',s.energy]]],
-  slide:['Cooldowns late','Slice and Dice or a bleed noticed late','Slice and Dice or a bleed refreshed too early'],
-  sloppy:['Loses a quarter of a second per button and sees that Slice and Dice is gone a second late.','Long pauses, late cooldowns, and a wrong button now and then.'],
-  early:'Too early means that Slice and Dice or Rupture is put up again in its last 3 seconds. A wrong button is Eviscerate for Slice and Dice, Rupture or Death Mark, or the other way round, and Sinister Strike for Backstab.',
-  options:[['behind','You stand behind the boss'],['bleed_immune','The boss cannot bleed'],['poison_immune','The boss is immune to poison']],
-  own:[['stealth','Open from Stealth'],['prepull','Blade Flurry and Premeditation just before the pull'],['backstab_book','Backstab rank from the book'],['eviscerate_book','Eviscerate rank from the book']],
-  lanes:[['Slice','#8fd6a8',/^Slice and Dice  /],['Rupture','#d8574b',/^Rupture (applied|avoided)/],['Garrote','#e08a80',/^Garrote (applied|avoided)/],['Mark','#b978f2',/^Death Mark (applied|avoided)/],['Evisc.','#f4e3b2',/^Eviscerate/],['Shank','#6fb7e0',/^Shank/],['Builder','#f7dc4c',/^(Sinister Strike|Backstab|Hemorrhage|Mutilate|Ghostly Strike|Ambush)/],['Cooldown','#ff9a3d',/^(Adrenaline Rush|Blade Flurry|Cold Blood|Vanish|Preparation|Premeditation|Thistle Tea)$/]],
-  bars:['Slice and Dice','Rupture'],mark:/^(Adrenaline Rush|Blade Flurry|Cold Blood|Vanish)$/,marks:'Adrenaline Rush, Blade Flurry, Cold Blood or Vanish',count:[['Slice and Dice','Slice and Dice'],['Eviscerates','Eviscerate'],['Shanks','Shank']],
-  dice:'the first ability of each rolls the same number, and so on',
-  help:[['energy, cp','what you have now; cp is combo points'],['fight.left, time','seconds until the boss dies, and since the pull'],['slice.missing, rupture.missing, garrote.missing','it is not up'],['slice.remains, rupture.remains, garrote.remains, mark.remains, hemorrhage.remains, expose.remains, venom.remains, flurry.remains, rush.remains','seconds it still lasts'],['slice.down, rupture.down, garrote.down','seconds since you noticed that it is gone'],['stealth, cold_blood','you are in Stealth; your next ability will crit'],['ghostly.window, boot_knife.remains','seconds left to use Garrote without Stealth, or a cheaper finisher'],['shank.cd, ghostly.cd, mark.cd, cold_blood.cd, flurry.cd, rush.cd, premeditation.cd, vanish.cd, preparation.cd, tea.cd, potion.cd, racial.cd','seconds until it is ready again, 0 when it is'],['buff.remains, racial.remains','seconds left on your longest trinket or proc, and on your racial bonus']],
-  consts:'cost.sinister_strike, cost.backstab, cost.mutilate, cost.hemorrhage, cost.eviscerate, cost.rupture, cost.slice_and_dice, cost.garrote, talent.mutilate, talent.hemorrhage, talent.death_mark, talent.improved_slice_and_dice, talent.blood_splatter and other talents by name, dagger, deadly_poison, behind, bleed_immune, sundered, fight.length, energy.max',
-  sayActions:'sinister_strike, backstab, hemorrhage, mutilate, ghostly_strike, shank, ambush, garrote, eviscerate, rupture, slice_and_dice, expose_armor, death_mark, cold_blood, blade_flurry, adrenaline_rush, premeditation, vanish, preparation, items (trinkets), racial, potion, tea, pool (wait: nothing below it is pressed)',
-  acts:{sinister:'Sinister Strike',backstab:'Backstab',hemorrhage:'Hemorrhage',mutilate:'Mutilate',ghostly:'Ghostly Strike',shank:'Shank',ambush:'Ambush',garrote:'Garrote',eviscerate:'Eviscerate',rupture:'Rupture',slice:'Slice and Dice',expose:'Expose Armor',mark:'Death Mark',cold:'Cold Blood',flurry:'Blade Flurry',rush:'Adrenaline Rush',premeditation:'Premeditation',vanish:'Vanish',preparation:'Preparation',items:'Trinkets',racial:'Racial ability',potion:'Potion',tea:'Thistle Tea',pool:'Wait and let energy build',wait:'Wait and let energy build'},
-  aka:{sinister_strike:'sinister',hemo:'hemorrhage',ghostly_strike:'ghostly',slice_and_dice:'slice',expose_armor:'expose',death_mark:'mark',cold_blood:'cold',blade_flurry:'flurry',adrenaline_rush:'rush',thistle_tea:'tea'},
-  hot:['rupture','Rupture','garrote','Garrote','mark','Death Mark','hemorrhage','Hemorrhage','expose','Expose Armor'],
-  cds:{shank:'Shank',ghostly:'Ghostly Strike',mark:'Death Mark',cold_blood:'Cold Blood',flurry:'Blade Flurry',rush:'Adrenaline Rush',premeditation:'Premeditation',vanish:'Vanish',preparation:'Preparation',tea:'Thistle Tea',potion:'the potion',racial:'your racial ability'},
-  yes:{stealth:['you are in Stealth','you are not in Stealth'],cold_blood:['Cold Blood is on','Cold Blood is not on']},
-  short:{'slice.missing':'(slice.down>=0)','rupture.missing':'(rupture.down>=0)','garrote.missing':'(garrote.down>=0)'},
-  fight:['encounter','stealth','prepull','poisons','backstab_book','eviscerate_book','extra','extra_dps']}
-const ME=ROGUE?THIEF:CAT
-{ // the two classes at the top of the page, each at its own address
-  const at=o=>WEB?o==ROGUE?'./':o?'rogue/':'../':o?'/rogue':'/'
-  document.getElementById('cls').innerHTML=[[CAT,'Feral druid'],[THIEF,'Rogue']].map(([c,n])=>`<a href="${at(c==THIEF)}" ${c==ME?'aria-current="page"':''}><span class="ic m"><img src="https://wow.zamimg.com/images/wow/icons/large/${c.icon}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.className='x'"></span>${n}</a>`).join('')
+/// What the page says about each class, and what is particular to it: classes/*/page.js.
+const PAGES={}
+/* classes */const ME=PAGES[ROGUE?'rogue':'druid']
+{ // the classes at the top of the page, each at its own address: the first at the page's own, the others in folders
+  const [home]=Object.keys(PAGES),at=n=>!WEB?n==home?'/':'/'+n:PAGES[n]==ME?'./':(ME==PAGES[home]?'':'../')+(n==home?'':n+'/')
+  document.getElementById('cls').innerHTML=Object.entries(PAGES).map(([n,c])=>`<a href="${at(n)}" ${c==ME?'aria-current="page"':''}><span class="ic m"><img src="https://wow.zamimg.com/images/wow/icons/large/${c.icon}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.className='x'"></span>${c.title}</a>`).join('')
 }
 const LAB=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Ring 1','Ring 2','Trinket 1','Trinket 2','Main hand','Off hand',ME.slot16]
 const KIND=['head','neck','shoulder','back','chest','wrist','hands','waist','legs','feet','finger','finger','trinket','trinket','weapon','weapon','ranged']
@@ -736,19 +688,12 @@ const norm=s=>s.split('\n').map(l=>l.replace(/#.*/,'').replace(/(\S)\s+/g,'$1 ')
 const bare=t=>norm(t).replace(/^(let \w+\s*=\s*)[\d.]+/gm,'$1#')
 const rotKin=t=>{const k=INFO.rotations.find(r=>bare(r.text)==bare(t));return k&&norm(k.text)!=norm(t)?k:null}
 const rotName=t=>INFO.rotations.find(r=>norm(r.text)==norm(t))?.name||Object.entries(S.sets).find(([,x])=>norm(x)==norm(t))?.[0]||'Edited'
-/// What comparing the rogue with Warcraft Logs has shown, in totals.
-const LESSONS=`<section class="panel"><h2>What real rogues do</h2><p>From 889 ranked kills on Warcraft Logs, December 2026, each simulated with the player's own gear, talents and fight length.</p>
-  <div class="g2"><div><table class="small"><tr><th>Build</th><th>Fights</th><th>Real against simulated</th></tr>${[['Death Mark',288,105],['Mutilate',277,101],['Combat with Venom',216,102],['Combat with Adrenaline Rush',84,104],['Hemorrhage',18,97]].map(([n,f,p])=>`<tr><td>${n}</td><td>${f}</td><td>${p}%</td></tr>`).join('')}</table><p class="small dim" style="margin:10px 0 0">The table shows the median player, without 6 fights with other talents. Rankings hold each player's best kill, so this is how good evenings go, and 18 Hemorrhage fights are too few to say much.</p></div>
-  <ul style="margin:0;padding-left:20px;line-height:1.45"><li>They follow the guides: Eviscerate at 3 to 4 combo points with Mutilate and at 5 with Combat, Slice and Dice at 1 to 3. Death Mark builds use Death Mark and Rupture at 4 to 5 and leave Slice and Dice out.</li>
-  <li>Combat players save up 5 combo points, while Tuned Combat uses Eviscerate from 1 on. The hits in the logs support it, but no raid has shown it yet. It needs clean play and a fight that is not too short.</li>
-  <li>Nobody plays Backstab.</li>
-  <li>570 of the 889 use Goblin Sapper Charge. You can switch explosives on under Fight and buffs. Much of their damage goes to adds, which are not simulated.</li></ul></div></section>`
 function rotTab(){
   const cur=rotName(S.setup.apl)
   $('#tab').innerHTML=`<div class="stack"><section class="panel fields"><label style="grid-column:span 2">Rotation<select id="rs">${cur=='Edited'?`<option selected value="Edited">${rotKin(S.setup.apl)?rotKin(S.setup.apl).name+', numbers changed':'Edited'}</option>`:''}${INFO.rotations.map(r=>`<option value="${esc(r.name)}" ${r.name==cur?'selected':''}>${r.name}, ${r.source}</option>`).join('')}${Object.keys(S.sets).map(n=>`<option ${n==cur?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button id="cmp" class="go">Compare all rotations</button><button id="tune">Tune the numbers</button><button id="keep">Save as</button></section>
   <div class="rot"><section class="panel"><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. Energy costs, cooldowns and standing behind the boss are checked on their own.</p><ol id="plain"></ol></section>
   <section class="panel"><h2>The same as text, to edit</h2><p class="dim small">Every change is simulated as you type.</p><div class="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="apl" spellcheck="false" aria-label="Rotation"></textarea></div><p id="msg" class="small" style="min-height:1.5em"></p></section></div>
-  ${ROGUE?LESSONS:''}
+  ${ME.lessons||''}
   <section class="panel"><h2>How to write one</h2><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Tune the numbers searches for better ones. Everything after <code>#</code> is a note.</p>
   <table class="small words">${ME.help.concat([['Actions',ME.sayActions],['Constants',ME.consts]]).map(([a,b],i)=>`<tr><td>${i<ME.help.length?`<code>${a}</code>`:a}</td><td>${b}</td></tr>`).join('')}</table></section></div>`
   const a=$('#apl');a.value=S.setup.apl;let t;const fade=()=>$$('#hl .ln').forEach(x=>x.classList.toggle('off',a.value==S.setup.apl&&OFF.has(+x.dataset.n))),paint=()=>{$('#hl').innerHTML=colour(a.value)+'\n '};paint()

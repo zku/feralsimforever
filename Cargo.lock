@@ -55,6 +55,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
+name = "druid"
+version = "0.1.0"
+dependencies = [
+ "bytemuck",
+ "rayon",
+ "regex",
+ "serde",
+ "serde_json",
+ "wide",
+]
+
+[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -64,14 +76,10 @@ checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
 name = "feralsim"
 version = "0.1.0"
 dependencies = [
- "bytemuck",
- "rayon",
- "regex",
- "roguesim",
- "serde",
+ "druid",
+ "rogue",
  "serde_json",
  "tiny_http",
- "wide",
 ]
 
 [[package]]
@@ -79,9 +87,8 @@ name = "feralsim-web"
 version = "0.1.0"
 dependencies = [
  "bytemuck",
- "serde",
- "serde_json",
- "wide",
+ "druid",
+ "rogue",
 ]
 
 [[package]]
@@ -176,7 +183,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
-name = "roguesim"
+name = "rogue"
 version = "0.1.0"
 dependencies = [
  "bytemuck",

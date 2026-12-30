@@ -19,7 +19,7 @@ fn armed(talents: &str) -> Setup {
     s
 }
 
-/// data/rogue/reference.json holds characters simulated by wowsims/forever: random gear, talents, races and lengths.
+/// data/reference.json holds characters simulated by wowsims/forever: random gear, talents, races and lengths.
 #[test]
 fn agrees_with_wowsims() {
     #[derive(serde::Deserialize)] struct Case { setup: Setup, dps: f64, se: f64 }

@@ -1,4 +1,4 @@
-//! What is particular to the rogue, for the files that both classes share. The cat's is `src/class.rs`.
+//! What is particular to the rogue, for the files in `shared`.
 use crate::data::St;
 use crate::stats::Sheet;
 use serde::Deserialize;
@@ -12,14 +12,14 @@ pub const LOGS: (&str, Option<&str>) = ("Rogue", None); // every tree
 pub const BOMBS: &[u64] = &[10646, 18641, 260814];
 pub const LOG_FILE: &str = "logs-rogue.json";
 /// db.json, tips.json, talents.json and meta.json, built in.
-pub const BUILT_IN: [&str; 4] = [include_str!("../../data/rogue/db.json"), include_str!("../../data/rogue/tips.json"), include_str!("../../data/rogue/talents.json"), include_str!("../../data/rogue/meta.json")];
+pub const BUILT_IN: [&str; 4] = [include_str!("../data/db.json"), include_str!("../data/tips.json"), include_str!("../data/talents.json"), include_str!("../data/meta.json")];
 /// Effects and notes that no file of wowsims states.
-pub const BY_HAND: &str = include_str!("../../data/rogue/by_hand.json");
+pub const BY_HAND: &str = include_str!("../data/by_hand.json");
 /// A character for wowsims' own program, and characters it has simulated.
-pub const REQUEST: &str = include_str!("../../data/rogue/wowsims_request.json");
-pub const REFERENCE: &str = include_str!("../../data/rogue/reference.json");
+pub const REQUEST: &str = include_str!("../data/wowsims_request.json");
+pub const REFERENCE: &str = include_str!("../data/reference.json");
 /// Where the data lies in the repository.
-pub const DATA: &str = "data/rogue";
+pub const DATA: &str = "classes/rogue/data";
 /// Where newer data is kept, in the program's folder.
 pub const FOLDER: &str = "data-rogue";
 
@@ -62,7 +62,7 @@ pub const RANGED: &[u64] = &[1, 2, 3, 4];
 /// What sets off a weapon's own effect and its enchant: 1 white swing, 2 ability, 4 Windfury strike.
 pub const ON_WEAPON: u64 = 39;
 
-/// Where a number of the engine stands: see `src/class.rs`.
+/// Where a number of the engine stands: see `classes/druid/src/class.rs`.
 #[rustfmt::skip]
 pub const NUMBERS: &[(&str, u64, usize, &str, f64)] = &[
     ("ss_add", 11294, 0, "At60", 1.0), ("ss_cost", 11294, 0, "Cost", 1.0),

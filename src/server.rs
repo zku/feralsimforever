@@ -1,12 +1,12 @@
-//! The local web server: the page, and what `api` answers. Listens on this machine only.
-use crate::api;
-use crate::data::db;
+//! The local web server: the page, and the answers of the classes. Listens on this machine only.
+use crate::classes::{of, CLASSES};
 use serde_json::json;
 use std::io::Read;
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use tiny_http::{Header, Method, Request, Response, Server};
 
-const UI: &str = include_str!("../ui/index.html");
+/// The page, with what it says about each class put in.
+static UI: LazyLock<String> = LazyLock::new(|| include_str!("../ui/index.html").replacen("/* classes */", concat!(include_str!("../classes/druid/page.js"), include_str!("../classes/rogue/page.js")), 1));
 /// The 3D views, made from ui/src; the page fetches it when one is opened.
 const SCENE: &str = include_str!("../ui/scene.js");
 
@@ -17,11 +17,8 @@ fn reply(r: Request, code: u16, ty: &str, body: impl Into<Vec<u8>>) {
 pub fn serve(port: u16, open: bool) -> Result<(), String> {
     let sv = Arc::new(Server::http(("127.0.0.1", port)).map_err(|e| format!("cannot listen on port {port}: {e}"))?);
     let url = format!("http://localhost:{port}");
-    println!("feralsim is running at {url}  ({} threads). Ctrl-C stops it.", crate::work::cores());
-    db();
-    roguesim::data::db();
-    crate::update::watch();
-    roguesim::update::watch();
+    println!("feralsim is running at {url}  ({} threads). Ctrl-C stops it.", druid::work::cores());
+    for c in &CLASSES { (c.open)() }
     if open { let (c, a): (&str, &[&str]) = if cfg!(target_os = "macos") { ("open", &[]) } else if cfg!(windows) { ("cmd", &["/C", "start"]) } else { ("xdg-open", &[]) }; let _ = std::process::Command::new(c).args(a).arg(&url).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn(); }
     let hs: Vec<_> = (0..6).map(|_| { let sv = sv.clone(); std::thread::spawn(move || { while let Ok(r) = sv.recv() { handle(r, port) } }) }).collect();
     for h in hs { let _ = h.join(); }
@@ -35,18 +32,15 @@ fn handle(mut r: Request, port: u16) {
     let url = r.url().split('?').next().unwrap_or("").to_string();
     let path = url.strip_prefix("/api/").unwrap_or("");
     if *r.method() == Method::Get {
-        match url.as_str() { "/" | "/rogue" | "/rogue/" => return reply(r, 200, "text/html; charset=utf-8", UI), "/scene.js" => return reply(r, 200, "text/javascript; charset=utf-8", SCENE), _ => {} }
-        // the same questions about a rogue are asked under rogue/
-        if let Some(f) = path.strip_prefix("rogue/").map_or_else(|| api::file(path), roguesim::api::file) { return reply(r, 200, "application/json; charset=utf-8", f) }
+        if url == "/scene.js" { return reply(r, 200, "text/javascript; charset=utf-8", SCENE) }
+        // every class has the page at an address of its own
+        if url == "/" || CLASSES.iter().any(|c| c.name == url.trim_matches('/')) { return reply(r, 200, "text/html; charset=utf-8", UI.as_str()) }
+        let (class, path) = of(path);
+        if let Some(f) = (class.file)(path) { return reply(r, 200, "application/json; charset=utf-8", f) }
     }
     let mut b = String::new();
     if r.as_reader().take(16 << 20).read_to_string(&mut b).is_err() { return reply(r, 400, "text/plain", "unreadable body") }
-    macro_rules! answer { ($c:tt, $path:expr) => { match (r.method(), $path) {
-        (Method::Get, "data") => Ok($c::update::status()), (Method::Get, "logs") => Ok($c::logs::status()), (Method::Get, "logs/data") => Ok($c::logs::data()),
-        (_, "data/check") => $c::update::check_now(), (_, "data/auto") => $c::update::auto(&b), (_, "data/reset") => $c::update::reset(), (_, "data/verify") => $c::update::compare_with_wowsims(&b),
-        (_, "logs/key") => $c::logs::set_key(&b), (_, "logs/get") => $c::logs::start(&b), (_, "logs/stop") => Ok($c::logs::stop()), (_, "logs/sim") => $c::logs::simulate(&b),
-        (_, p) => match $c::api::call(p, &b) { Some(v) => v, None => return reply(r, 404, "text/plain", "not found") },
-    } } }
-    let v = match path.strip_prefix("rogue/") { Some(p) => answer!(roguesim, p), None => answer!(crate, path) };
+    let (class, path) = of(path);
+    let Some(v) = (class.answer)(*r.method() == Method::Get, path, &b) else { return reply(r, 404, "text/plain", "not found") };
     match v { Ok(v) => reply(r, 200, "application/json; charset=utf-8", v.to_string()), Err(e) => reply(r, 400, "application/json", json!({"error": e}).to_string()) }
 }

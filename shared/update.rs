@@ -3,7 +3,7 @@
 //! wowsims turns every hotfix and patch of the game into files of its repository within hours. This fetches those files when they
 //! change, converts them (`convert.rs`), tries the result, and swaps it in. The comparison runs the command-line program
 //! of the newest wowsims release on the same characters.
-use crate::class::NAME as CAT;
+use crate::class::NAME;
 use crate::convert::{convert, spell_changes, FILES};
 use crate::data::{data, install, Data, Meta, FORMAT};
 use crate::engine::Ready;
@@ -67,7 +67,7 @@ fn default_dps() -> Result<f64, String> {
         let f = Fighter::new(&s)?;
         Ready::new(&f).batches(3, 0, 4, |_, x| sum += x as f64 / 64.0);
     } }
-    if sum.is_finite() && sum > 100.0 { Ok(sum) } else { Err(format!("the default {CAT} does {sum:.0} DPS on it")) }
+    if sum.is_finite() && sum > 100.0 { Ok(sum) } else { Err(format!("the default {NAME} does {sum:.0} DPS on it")) }
 }
 
 /// Looks for newer files and takes them over. None: nothing new.
@@ -113,7 +113,7 @@ fn update() -> Result<Option<Change>, String> {
     let (texts, m) = (d.json.clone(), serde_json::to_string(&d.meta).unwrap());
     install(d);
     // a cat that suddenly does half or double is a misread file, not a hotfix
-    let after = default_dps().and_then(|x| if (0.6..1.7).contains(&(x / before)) { Ok(x) } else { Err(format!("the default {CAT} goes from {before:.0} to {x:.0} DPS on it")) });
+    let after = default_dps().and_then(|x| if (0.6..1.7).contains(&(x / before)) { Ok(x) } else { Err(format!("the default {NAME} goes from {before:.0} to {x:.0} DPS on it")) });
     if let Err(e) = after { let o = Data::parse(old.json.clone(), old.meta.clone())?; install(o); return Err(e) }
     for (n, t) in ["db.json", "tips.json", "talents.json"].iter().zip(&texts) { save(&folder().join(n), t)?; }
     save(&folder().join("meta.json"), &m)?;
@@ -273,7 +273,7 @@ pub fn verify(mine: Option<Setup>) -> Result<Value, String> {
 
     #[derive(Deserialize)] struct Case { setup: Setup }
     let cases: Vec<Case> = serde_json::from_str(crate::class::REFERENCE).unwrap();
-    let mut v: Vec<(String, Setup)> = presets::TALENTS.iter().map(|(n, t)| { let mut s = presets::default_setup(); s.talents = (*t).into(); (format!("Default {CAT}, {n}"), s) }).collect();
+    let mut v: Vec<(String, Setup)> = presets::TALENTS.iter().map(|(n, t)| { let mut s = presets::default_setup(); s.talents = (*t).into(); (format!("Default {NAME}, {n}"), s) }).collect();
     if let Some(m) = mine {
         // gear, talents and race of the user in the standard raid: what each buff does was checked separately
         let mut s = presets::default_setup(); s.gear = m.gear; s.talents = m.talents; s.race = m.race; s.encounter.duration = m.encounter.duration.clamp(60.0, 300.0);

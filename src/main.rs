@@ -1,38 +1,24 @@
-mod api;
-mod class;
-mod cli;
-mod apl;
-mod data;
-mod engine;
-mod lanes;
-mod convert;
-mod golit;
-mod logs;
-mod must;
-mod net;
-mod presets;
-mod rules;
-mod search;
+//! The program: commands, and the web page with the simulator behind it.
+mod classes;
 mod server;
-mod stats;
-mod update;
-mod work;
-#[cfg(test)]
-mod tests;
 
+use classes::CLASSES;
+
+const HELP: &str = "feralsim [--port 7373] [--no-open]   start the web page
+feralsim bench [fights] [setup.json]
+feralsim rotations [setup.json]
+feralsim tune rotation.apl [setup.json]
+feralsim update   fetch newer game data
+feralsim verify [setup.json]   compare with the newest wowsims release";
 
 fn main() {
     let mut a: Vec<String> = std::env::args().collect();
-    update::load();
-    roguesim::update::load();
+    for c in &CLASSES { (c.load)() }
     // `feralsim rogue <command>` is the same command for the rogue
-    let done = if a.get(1).is_some_and(|x| x == "rogue") { a.remove(1); roguesim::cli::run(&a) } else { cli::run(&a) };
-    if done { return }
-    match a.get(1).map(|s| s.as_str()) {
-        x => {
-            let port = a.iter().position(|x| x == "--port").and_then(|i| a.get(i + 1)).and_then(|p| p.parse().ok()).unwrap_or(7373);
-            if matches!(x, Some("help" | "--help" | "-h")) { println!("feralsim [--port 7373] [--no-open]   start the web page\nferalsim bench [fights] [setup.json]\nferalsim rotations [setup.json]\nferalsim tune rotation.apl [setup.json]\nferalsim update   fetch newer game data\nferalsim verify [setup.json]   compare with the newest wowsims release") }
-            else if let Err(e) = server::serve(port, !a.iter().any(|x| x == "--no-open")) { eprintln!("{e}"); std::process::exit(1) }
-        }
-    }
+    let named = a.get(1).and_then(|x| CLASSES.iter().find(|c| c.name == x));
+    if named.is_some() { a.remove(1); }
+    if (named.unwrap_or(&CLASSES[0]).run)(&a) { return }
+    let port = a.iter().position(|x| x == "--port").and_then(|i| a.get(i + 1)).and_then(|p| p.parse().ok()).unwrap_or(7373);
+    if matches!(a.get(1).map(|s| s.as_str()), Some("help" | "--help" | "-h")) { println!("{HELP}") }
+    else if let Err(e) = server::serve(port, !a.iter().any(|x| x == "--no-open")) { eprintln!("{e}"); std::process::exit(1) }
 }

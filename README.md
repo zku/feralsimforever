@@ -1,6 +1,6 @@
 # feralsim
 
-A DPS simulator for the feral druid (cat) and the rogue in WoW Forever. Rust engine, runs on your machine, opens in your browser.
+A DPS simulator for WoW Forever: the feral druid (cat) and the rogue. Rust engine, runs on your machine, opens in your browser.
 
 **Try it without installing anything: [cat](https://zku.github.io/feralsimforever/), [rogue](https://zku.github.io/feralsimforever/rogue/).** The page runs the same engine inside your browser. It gives the same results, at about a quarter of the speed, and leaves out the comparison with real logs.
 
@@ -32,9 +32,23 @@ Icons are loaded by your browser from Wowhead's image server. Without internet t
 
 *Import* takes the text of the [WowSims Exporter](https://www.curseforge.com/wow/addons/wowsimsexporter) addon or a wowsims JSON export, shows what is in it and lets you choose what to take over: everything, or only the items and enchants, so that soloing talents stay out. Items it does not know are named. The addon's bag export goes on the list of items to compare. The item box takes any text with item ids or names.
 
+## The druid
+
+Its rotations, at 180 s with the default gear and the Shred build: Tuned Shred 859.8, Conquest Capped 857.1, Method's Shred list 855.6, wowsims Adaptive 853.6, wowtbc.gg 852.4, Wowhead 846.8, a bare Shred and bleeds list 840.7. The Claw build is about 50 DPS behind with either list that supports it.
+The lists are my reading of each guide, written in this simulator's language. They live in `classes/druid/data/rotations`.
+
+How well it agrees with wowsims:
+
+- Default cat: 853.5 against 852.7.
+- 40 characters with random gear, randomly learned talents, race and fight length: 0.08% apart on average, 0.25% at most, with up to 0.2% of that being noise in the reference.
+- 219 items with special effects, one at a time: 214 agree within 0.3%. The other five are four trinkets that summon a pet, which are not modelled and say so in the item list, and Barbaric Belt, whose rage use the reference presses and this one does not. The 32 below item level 40, such as Manual Crowd Pummeler and Idol of Shifting Tides, agree within 0.6%.
+- Talents: all 52 one at a time, and every rank in between of the 20 that change a cat's damage. All agree; the other 32 change nothing in either simulator.
+- Buffs and consumables: what each one adds or costs, within about 1 DPS, and all 174 pairs tried for what stacks. Juju Flurry could not be compared, because wowsims' rotation never uses it.
+- Weapon enchant procs, all set bonuses, boss types, boss armor and fighting from the front were checked the same way.
+
 ## The rogue
 
-Everything above works for the rogue too: both hands with their own weapons and enchants, all three trees, Stealth openers, and seven builds from wowsims (Combat with Sinister Strike, Backstab or Venom, Mutilate, Hemorrhage, and Death Mark with or without Slice and Dice).
+Both hands with their own weapons and enchants, all three trees, Stealth openers, and seven builds from wowsims (Combat with Sinister Strike, Backstab or Venom, Mutilate, Hemorrhage, and Death Mark with or without Slice and Dice).
 
 - Poisons are set under *Fight and buffs*. *Automatic* puts Instant and Deadly Poison on the hand where they do more for the build.
 - *Find the best* picks weapons that fit the talents, so that Mutilate is judged with two daggers and not with the swords you wear.
@@ -44,7 +58,7 @@ Everything above works for the rogue too: both hands with their own weapons and 
 - The best off-hand depends on the build. Quel'Shalla beats Rumination by 5 to 7 DPS for Death Mark and Hemorrhage, and by about 1 for Combat; with less hit from the other gear, Rumination is 2 to 3 ahead for Combat. wowsims gives the same differences. Extra attacks of the main hand can set off Windfury, those of the off hand cannot.
 - Explosives (Goblin Sapper Charge, Dense Dynamite, SAF-T Clever Dynamite) are thrown when nothing else can be pressed. On one target they add 4 to 8 DPS over 180 s and 7 to 11 over 60 s. The player has to be able to use them: the first two need Engineering.
 - It was compared with 889 real fights, see *What real rogues do* below.
-- It has an engine of its own (`rogue/src/engine.rs`), which plays sixteen fights at a time like the cat's (`rogue/src/lanes.rs`): about 100,000 fights a second on one core. The cat does about 175,000, because a rogue has two weapons, poisons and extra attacks to look after. The two rogue engines agree within 0.05% for all builds and within 0.2% for every item, talent and kind of fight that was compared.
+- It has an engine of its own (`classes/rogue/src/engine.rs`), which plays sixteen fights at a time like the cat's (`classes/rogue/src/lanes.rs`): about 100,000 fights a second on one core. The cat does about 175,000, because a rogue has two weapons, poisons and extra attacks to look after. The two rogue engines agree within 0.05% for all builds and within 0.2% for every item, talent and kind of fight that was compared.
 
 How well it agrees with wowsims (version 1.0.167):
 
@@ -82,6 +96,22 @@ What changed because of it: explosives were added, and four talents that were mi
 
 How far to trust it: rankings hold each player's best kill, so this is how good evenings go. Above 100% means that the fight added something, such as adds or a second target for Blade Flurry, which is not simulated. 18 Hemorrhage fights are too few to say much. The logs themselves are not kept here, only these totals.
 
+## Rotations
+
+The Rotation tab shows the list in plain words beside its text, with your talents and costs filled in and the lines that can never apply in grey, with the reason. Rotations saved with the shorter names of earlier versions (`left`, `last_rake`, `funded`, ...) are translated when they are loaded.
+
+## Accuracy
+
+wowsims/forever is the reference; the differences given for each class are the DPS of this simulator against it.
+
+The tests repeat part of this against `classes/*/data/reference.json`.
+
+wowsims itself is a model of the game. Where it is wrong, this is wrong too.
+
+Items with random suffixes: the character sheets of 60 characters wearing them are identical in both, DPS within 0.15%.
+
+Characters that cannot exist (a talent build that cannot be learned, an item in the wrong slot, a unique item twice) are refused with the reason, by the importer, the simulator and the searches.
+
 ## Speed
 
 One core of a 2.1 GHz Xeon, wowsims' default cat, 180 s fight:
@@ -100,37 +130,11 @@ On the two cores of that machine, 59,049 gear combinations are ranked in 2.7 s, 
 
 Why it is fast:
 
-- Sixteen fights run in lockstep, one per SIMD lane (`src/lanes.rs`). No branches per fight; rare events go through a slow path.
+- Sixteen fights run in lockstep, one per SIMD lane (`classes/*/src/lanes.rs`). No branches per fight; rare events go through a slow path.
 - A rotation is compiled to a table of ranges. One pass finds the action to press and, when there is none, the moment one opens, so idle time is skipped.
 - Bleeds are paid out when something about them changes, not tick by tick.
 - All candidates play the same fights with the same luck. Two sets are compared by their paired difference, whose error is about 0.02 DPS after 16,000 fights.
 - Hopeless candidates are dropped after 16 fights, the rest get four times as many each round.
-
-## Accuracy of the cat
-
-wowsims/forever is the reference; differences below are the DPS of this simulator against it.
-
-- Default cat: 853.5 against 852.7.
-- 40 characters with random gear, randomly learned talents, race and fight length: 0.08% apart on average, 0.25% at most, with up to 0.2% of that being noise in the reference.
-- 219 items with special effects, one at a time: 214 agree within 0.3%. The other five are four trinkets that summon a pet, which are not modelled and say so in the item list, and Barbaric Belt, whose rage use the reference presses and this one does not. The 32 below item level 40, such as Manual Crowd Pummeler and Idol of Shifting Tides, agree within 0.6%.
-- Talents: all 52 one at a time, and every rank in between of the 20 that change a cat's damage. All agree; the other 32 change nothing in either simulator.
-- Buffs and consumables: what each one adds or costs, within about 1 DPS, and all 174 pairs tried for what stacks. Juju Flurry could not be compared, because wowsims' rotation never uses it.
-- Weapon enchant procs, all set bonuses, boss types, boss armor and fighting from the front were checked the same way.
-
-`cargo test --release` repeats part of this against `data/reference.json`.
-
-wowsims itself is a model of the game. Where it is wrong, this is wrong too.
-
-Items with random suffixes: the character sheets of 60 characters wearing them are identical in both, DPS within 0.15%.
-
-Characters that cannot exist (a talent build that cannot be learned, an item in the wrong slot, a unique item twice) are refused with the reason, by the importer, the simulator and the searches.
-
-## Rotations
-
-At 180 s with the default gear and the Shred build: Tuned Shred 859.8, Conquest Capped 857.1, Method's Shred list 855.6, wowsims Adaptive 853.6, wowtbc.gg 852.4, Wowhead 846.8, a bare Shred and bleeds list 840.7. The Claw build is about 50 DPS behind with either list that supports it.
-The lists are my reading of each guide, written in this simulator's language. They live in `data/rotations`.
-
-The Rotation tab shows the list in plain words beside its text, with your talents and costs filled in and the lines that can never apply left out. Rotations saved with the shorter names of earlier versions (`left`, `last_rake`, `funded`, ...) are translated when they are loaded.
 
 ## Real logs
 
@@ -169,24 +173,34 @@ More than one target (so no second target for Blade Flurry), pets from trinkets,
 
 ## Files
 
-    rogue/          the rogue: engine, character sheet, rotation words and presets of its own; the rest of src/ is compiled a second time for it
-    data/rogue/     its items, enchants, talents and rotations
-    src/class.rs    what the shared files have to know about the cat (rogue/src/class.rs for the rogue)
-    src/lanes.rs    sixteen fights at a time, used by every comparison
-    src/engine.rs   one fight at a time: every hit rolled, the breakdown and the log
-    src/rules.rs    the rotation language
-    src/apl.rs      the words a cat's rotation can use
-    src/logs.rs     Warcraft Logs: fetching, reading and simulating parses
-    src/stats.rs    character sheet, talents, effects
-    src/search.rs   bulk ranking and the search
-    src/server.rs   local web server, ui/index.html is the page
-    data/           items, enchants, sets, consumables, talents, rotations
-    src/convert.rs  makes the data from the files of wowsims (src/golit.rs reads the ones that are Go source)
-    ui/src/         the 3D views: trails.js (the race), swarm.js (the search); ui/scene.js is built from them
-    src/update.rs   fetches new data, checks it, and compares with the newest wowsims release
-    tools/oracle.go the program that made the reference results
+    classes/druid/       everything that is particular to the druid, classes/rogue/ the same for the rogue:
+      src/class.rs         what the shared files have to know about the class
+      src/engine.rs        one fight at a time: every hit rolled, the breakdown and the log
+      src/lanes.rs         sixteen fights at a time, used by every comparison
+      src/stats.rs         character sheet, talents, effects
+      src/apl.rs           the words a rotation can use
+      src/presets.rs       builds and rotations to choose from
+      src/tests.rs         checks against wowsims and between the two engines
+      data/                items, enchants, sets, consumables, talents, rotations, reference results
+      page.js              what the page says about the class
+    shared/              what is the same for every class:
+      rules.rs             the rotation language
+      search.rs, must.rs   bulk ranking, the search and its rules
+      api.rs, work.rs      what the page asks for, and how it is spread over the cores
+      logs.rs              Warcraft Logs: fetching, reading and simulating parses
+      convert.rs           makes the data from the files of wowsims (golit.rs reads the ones that are Go source)
+      update.rs            fetches new data, checks it, and compares with the newest wowsims release
+    src/                 the program: command line, local web server, and the list of classes (classes.rs)
+    ui/index.html        the page, for every class
+    ui/src/              the 3D views: trails.js (the race), swarm.js (the search); ui/scene.js is built from them
+    web/                 the version for browsers
+    tools/oracle.go      the program that made the reference results
 
-Command line: `feralsim bench [fights] [setup.json]`, `feralsim rotations [setup.json]`, `feralsim tune rotation.apl [setup.json]`, `feralsim update`, `feralsim verify [setup.json]`. With `rogue` in front, such as `feralsim rogue verify`, they do the same for the rogue.
+The shared files are compiled once for every class, against that class's own files (`classes/*/src/lib.rs`). So the compiler sees one class at a time, and neither pays for the other in speed.
+
+To add a class: a folder in `classes/` with the files above, a line in `src/classes.rs`, `Cargo.toml` and `web/Cargo.toml`, and its name in `src/server.rs`, `web/src/lib.rs`, `web/build.mjs` and the two workflows.
+
+Command line: `feralsim bench [fights] [setup.json]`, `feralsim rotations [setup.json]`, `feralsim tune rotation.apl [setup.json]`, `feralsim update`, `feralsim verify [setup.json]`. With a class in front, such as `feralsim rogue verify`, they work on that class; without one, on the druid.
 
 ## Credits
 
@@ -198,7 +212,7 @@ How Warcraft Logs numbers Forever's talents was learned from [Comparity](https:/
 
 ## Consumables
 
-Food and drinks give one buff (Well Fed), so only one of them counts; Dragonbreath Chili goes beside it. For each stat the strongest elixir, scroll or Juju counts. Bombs, sapper charges and weapon oils are not simulated.
+Food and drinks give one buff (Well Fed), so only one of them counts; Dragonbreath Chili goes beside it. For each stat the strongest elixir, scroll or Juju counts. Weapon oils are not simulated, and explosives only for the rogue: a cat cannot throw them.
 
 ## Enchants in Find the best
 
@@ -206,24 +220,24 @@ Enchants that another one beats in every stat are dropped first; about one to tw
 
 ## Tests
 
-`cargo test --release -p feralsim -p roguesim` runs them. On GitHub they run for every change (`.github/workflows/tests.yml`):
+`cargo test --release -p druid -p rogue` runs them. On GitHub they run for every change (`.github/workflows/tests.yml`):
 
-- on Linux and Windows, where the built program is also started once and has to simulate the default cat and the default rogue;
+- on Linux and Windows, where the built program is also started once and has to simulate the default character of every class;
 - for browsers, where `web/check.mjs` compares the results with those of the program. If all is well, the page is published.
 
 `.github/workflows/data.yml` looks for new game data in wowsims at every push and, when GitHub starts it, every hour (it leaves out many of these runs). What passes the tests is committed and published; if something does not, it opens an issue and the last good data stays. When the DPS of the reference characters changes with the game, the newest wowsims simulates them again and both have to agree.
 
 ## The version for browsers
 
-`web/` compiles the files of `src/` that need no computer around them (`api.rs` and everything below it) to WebAssembly.
+`web/` compiles a class to WebAssembly, without the shared files that need a computer around them (see `shared/mod.rs`). Each class becomes a module of its own.
 
     rustup target add wasm32-unknown-unknown
-    cargo build --release -p feralsim-web --target wasm32-unknown-unknown
-    cp target/wasm32-unknown-unknown/release/feralsim_web.wasm cat.wasm
+    cargo build --release -p feralsim-web --features druid --target wasm32-unknown-unknown
+    cp target/wasm32-unknown-unknown/release/feralsim_web.wasm druid.wasm
     cargo build --release -p feralsim-web --features rogue --target wasm32-unknown-unknown
-    node web/build.mjs cat.wasm target/wasm32-unknown-unknown/release/feralsim_web.wasm dist
+    node web/build.mjs druid.wasm target/wasm32-unknown-unknown/release/feralsim_web.wasm dist
 
-`dist` can be served by any web server. GitHub's cannot send the headers that shared memory needs, so every core gets a copy of the module and work travels as messages (`src/work.rs`, `web/site/`). A request is split into shares that one copy puts together. A search is led by one copy, which hands out pieces and goes on when the answers arrive.
+`dist` can be served by any web server. GitHub's cannot send the headers that shared memory needs, so every core gets a copy of the module and work travels as messages (`shared/work.rs`, `web/site/`). A request is split into shares that one copy puts together. A search is led by one copy, which hands out pieces and goes on when the answers arrive.
 
 ## Licence
 

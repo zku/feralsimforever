@@ -1,4 +1,4 @@
-//! What a rotation of the rogue can read and do. The language itself is in `src/rules.rs`.
+//! What a rotation of the rogue can read and do. The language itself is in `shared/rules.rs`.
 pub use crate::rules::*;
 use serde::Serialize;
 

@@ -1,4 +1,4 @@
-//! What is particular to the cat, for the files that both classes share. The rogue's is `rogue/src/class.rs`.
+//! What is particular to the cat, for the files in `shared`.
 use crate::data::St;
 use crate::stats::Sheet;
 use serde::Deserialize;
@@ -19,7 +19,7 @@ pub const BY_HAND: &str = include_str!("../data/by_hand.json");
 pub const REQUEST: &str = include_str!("../data/wowsims_request.json");
 pub const REFERENCE: &str = include_str!("../data/reference.json");
 /// Where the data lies in the repository.
-pub const DATA: &str = "data";
+pub const DATA: &str = "classes/druid/data";
 /// Where newer data is kept, in the program's folder.
 pub const FOLDER: &str = "data";
 
