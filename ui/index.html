@@ -1347,6 +1347,7 @@ $('#io').onclick=()=>{
 ;(async()=>{
   if(WEB)$('#tab').innerHTML='<p class="dim">Loading the simulator. It is about 3 MB and runs entirely in your browser.</p>';
   [DB,T,INFO,TIP]=await Promise.all([api('db'),api('talents'),api('info'),api('tips')]);U.made=INFO.made;DB.items.forEach(i=>I[i.id]=i)
+  if(ROGUE)Object.assign(TIP.icons.ability,{'Main hand':'inv_sword_04','Off hand':'inv_weapon_shortblade_05','Extra attacks':'inv_sword_27'})
   // every cat weapon takes one of the two stones, for the same damage: one tile stands for whichever fits
   if(!ROGUE){DB.consumables=DB.consumables.filter(c=>c.id!=12404);const w=DB.consumables.find(c=>c.id==12643);w.n='Dense Weightstone or Sharpening Stone';w.d='8 weapon damage, whichever fits your weapon'}
   if(WEB)$('#cores').title='The simulation runs in your browser, on this many cores';$('#cores').textContent=WEB?`${INFO.cores} core${INFO.cores>1?'s':''}`:`${INFO.cores} threads`
