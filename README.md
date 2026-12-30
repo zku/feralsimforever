@@ -40,9 +40,9 @@ Everything above works for the rogue too: both hands with their own weapons and 
 - *Find the best* picks weapons that fit the talents, so that Mutilate is judged with two daggers and not with the swords you wear.
 - The Adaptive rotation is wowsims' own, translated line by line. It picks its lines by your talents and weapons.
 - The other rotations: my reading of Wowhead's Combat, Assassination and Subtlety guides, and four that this simulator tuned, one for each way to play. Every rotation is meant for its own talents; Adaptive and *Find the best* choose for you.
-- At 180 s in good Phase 1 gear with full buffs and consumables: Combat with Sinister Strike 1188 (tuned), 1142 (Adaptive), 1132 (Wowhead); Venom 1213, 1154, 1150; Mutilate 1155, 1151, 1143; Hemorrhage 1211, 1202, 1175; Death Mark 1306, 1289, 1252. The tuned Combat list gains by using Eviscerate from one combo point on, because Ruthlessness often gives the point back and Relentless Strikes and the finisher itself pay for the energy. wowsims' own simulator agrees (Sinister Strike 977 to 1014, Venom 995 to 1051 with its preset gear). Players who react slowly or make many mistakes gain nothing from it.
+- At 180 s in good Phase 1 gear with full buffs and consumables: Combat with Sinister Strike 1188 (tuned), 1142 (Adaptive), 1132 (Wowhead); Venom 1213, 1154, 1150; Mutilate 1155, 1151, 1143; Hemorrhage 1211, 1202, 1175; Death Mark 1306, 1289, 1252. The tuned Combat list gains by using Eviscerate from one combo point on, because with Flawless Execution it costs only 20 energy, half a Sinister Strike, and Ruthlessness gives the point back in 6 of 10 cases. wowsims' own simulator agrees (Sinister Strike 977 to 1014, Venom 995 to 1051 with its preset gear). Players who react slowly or make many mistakes gain nothing from it.
 - Explosives (Goblin Sapper Charge, Dense Dynamite, SAF-T Clever Dynamite) are thrown when nothing else can be pressed. On one target they add 4 to 8 DPS over 180 s and 7 to 11 over 60 s. The player has to be able to use them: the first two need Engineering.
-- Compared with 889 ranked fights from Warcraft Logs, each simulated with the player's own gear, talents and fight length: the median player does 97% to 105% of the simulated DPS, depending on the build, with nearly the same number of button presses.
+- It was compared with 889 real fights, see *What real rogues do* below.
 - It has an engine of its own (`rogue/src/engine.rs`), which plays sixteen fights at a time like the cat's (`rogue/src/lanes.rs`): about 100,000 fights a second on one core. The cat does about 175,000, because a rogue has two weapons, poisons and extra attacks to look after. The two rogue engines agree within 0.05% for all builds and within 0.2% for every item, talent and kind of fight that was compared.
 
 How well it agrees with wowsims (version 1.0.167):
@@ -54,6 +54,32 @@ How well it agrees with wowsims (version 1.0.167):
 - A gnome does up to 1.2% more or 0.5% less here, because Eureka! is used at once and not saved up for.
 
 Not modelled besides what is listed below: Expose Armor kept up in place of the warriors' Sunder Armor is possible in your own rotation, but not part of Adaptive; Riposte, Setup, Remorseless Attacks and Improved Kidney Shot do nothing here.
+
+### What real rogues do
+
+889 ranked kills from Warcraft Logs (Onyxia, Bandalar and Old Gloomlurker, about 300 for each tree, December 2026), each simulated with the player's own gear, talents and fight length.
+
+| Build | Fights | Real DPS of the median player, against the simulated |
+|---|---|---|
+| Death Mark | 288 | 105% |
+| Mutilate with Venom and Seal Fate | 277 | 101% |
+| Combat with Venom | 216 | 102% |
+| Combat with Adrenaline Rush | 84 | 104% |
+| Hemorrhage with Seal Fate | 18 | 97% |
+
+The other 6 fights had other talents.
+
+What they do in the fight:
+
+- **They follow the guides.** Mutilate uses Eviscerate at 3 to 4 combo points, Combat at 5. Death Mark builds use Death Mark and Rupture at 4 to 5 and leave Slice and Dice out. The others press Slice and Dice with 1 to 3 points. Button presses per minute, the share of each ability, and hits, crits and glancing blows are close to the simulated ones.
+- **Nobody plays Backstab**, and no common build is missing from the presets. The most common talents are those of the presets.
+- **Combat players save up 5 combo points**, while the simulator recommends Eviscerate from 1 point on. The hits in the logs support the idea (about 409 damage with 1 point and 1,536 with 5, after armor, and Ruthlessness gives the point back about 60% of the time), but no raid has shown it yet.
+- **Explosives are common**: 570 of the 889 use Goblin Sapper Charge, 410 Dense Dynamite, 63 SAF-T Clever Dynamite. Much of what they do is damage to adds. On the boss alone they are worth 4 to 8 DPS over 180 s.
+- **Items**: nobody wears an item or enchant that is marked here as not in the game yet. Elemental Sharpening Stones, Juju Power and Might, Elixir of the Mongoose, Major Frenzy Potion and the Natural flasks are all in real use.
+
+What changed because of it: explosives were added, and four talents that were misread from logs (Flawless Execution, Lightning Reflexes, Relentless Strikes and Dual Wield Specialization) are now read correctly. Before that, Mutilate looked 20% too weak.
+
+How far to trust it: rankings hold each player's best kill, so this is how good evenings go. Above 100% means that the fight added something, such as adds or a second target for Blade Flurry, which is not simulated. 18 Hemorrhage fights are too few to say much. The logs themselves are not kept here, only these totals.
 
 ## Speed
 

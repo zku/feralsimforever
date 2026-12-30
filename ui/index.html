@@ -660,11 +660,20 @@ const norm=s=>s.split('\n').map(l=>l.replace(/#.*/,'').replace(/(\S)\s+/g,'$1 ')
 const bare=t=>norm(t).replace(/^(let \w+\s*=\s*)[\d.]+/gm,'$1#')
 const rotKin=t=>{const k=INFO.rotations.find(r=>bare(r.text)==bare(t));return k&&norm(k.text)!=norm(t)?k:null}
 const rotName=t=>INFO.rotations.find(r=>norm(r.text)==norm(t))?.name||Object.entries(S.sets).find(([,x])=>norm(x)==norm(t))?.[0]||'Edited'
+/// What comparing the rogue with Warcraft Logs has shown, in totals.
+const LESSONS=`<h3>What real rogues do</h3><p>From 889 ranked kills on Warcraft Logs, December 2026, each simulated with the player's own gear, talents and fight length.</p>
+  <table class="small" style="max-width:560px;margin-bottom:12px"><tr><th>Build</th><th>Fights</th><th>Real against simulated</th></tr>${[['Death Mark',288,105],['Mutilate',277,101],['Combat with Venom',216,102],['Combat with Adrenaline Rush',84,104],['Hemorrhage',18,97]].map(([n,f,p])=>`<tr><td>${n}</td><td>${f}</td><td>${p}%</td></tr>`).join('')}</table>
+  <ul style="max-width:680px;margin:0 0 12px;padding-left:20px;line-height:1.45"><li>They follow the guides: Eviscerate at 3 to 4 combo points with Mutilate and at 5 with Combat, Slice and Dice at 1 to 3. Death Mark builds use Death Mark and Rupture at 4 to 5 and leave Slice and Dice out.</li>
+  <li>Combat players save up 5 combo points, while Tuned Combat uses Eviscerate from 1 on. The hits in the logs support it, but no raid has shown it yet. It needs clean play and a fight that is not too short.</li>
+  <li>Nobody plays Backstab.</li>
+  <li>570 of the 889 use Goblin Sapper Charge. You can switch explosives on under Fight and buffs. Much of their damage goes to adds, which are not simulated.</li></ul>
+  <p class="small dim">The table shows the median player, without 6 fights with other talents. Rankings hold each player's best kill, so this is how good evenings go, and 18 Hemorrhage fights are too few to say much.</p>`
 function rotTab(){
   const cur=rotName(S.setup.apl)
   $('#tab').innerHTML=`<div class="row"><label>Rotation <select id="rs">${cur=='Edited'?`<option selected value="Edited">${rotKin(S.setup.apl)?rotKin(S.setup.apl).name+', numbers changed':'Edited'}</option>`:''}${INFO.rotations.map(r=>`<option value="${esc(r.name)}" ${r.name==cur?'selected':''}>${r.name}, ${r.source}</option>`).join('')}${Object.keys(S.sets).map(n=>`<option ${n==cur?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button id="cmp" class="go">Compare all rotations</button><button id="tune">Tune the numbers</button><button id="keep">Save as</button></div>
   <div class="rot"><section><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. Energy costs, cooldowns and standing behind the boss are checked on their own.</p><ol id="plain"></ol></section>
   <section><h2>The same as text, to edit</h2><p class="dim small">Every change is simulated as you type.</p><div class="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="apl" spellcheck="false" aria-label="Rotation"></textarea></div><p id="msg" class="small" style="min-height:1.5em"></p></section></div>
+  ${ROGUE?LESSONS:''}
   <h3>How to write one</h3><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Tune the numbers searches for better ones. Everything after <code>#</code> is a note.</p>
   <table class="small" style="margin-bottom:14px">${ME.help.map(([a,b])=>`<tr><td><code>${a}</code></td><td style="text-align:left">${b}</td></tr>`).join('')}</table>
   <table class="small"><tr><td>Actions</td><td style="text-align:left">${ME.sayActions}</td></tr><tr><td>Constants</td><td style="text-align:left">${ME.consts}</td></tr></table>`
