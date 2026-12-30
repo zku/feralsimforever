@@ -17,9 +17,9 @@ Switch between cat and rogue at the top of the page; each has its own address an
 - **Gear**: pick a slot and every item shows its simulated DPS difference for your character.
 - **Talents, Rotation, Fight and buffs**: every change is simulated at once. Beside each talent stands what its last point is worth, or what a first one would add.
 - **Find the best**
-  - *Search every item in the game*: climbs to the best gear, enchants, talents and rotation, from a Shred and a Claw build, and can tune the rotation's numbers too. *Keep all* leaves every item as it is, to find the talents and rotation for the gear you wear.
+  - Searches every item in the game: climbs to the best gear, enchants, talents and rotation, from a Shred and a Claw build, and can tune the rotation's numbers too. *Keep all* leaves every item as it is, to find the talents and rotation for the gear you wear.
   - *Must have*: talents, items, enchants or a minimum of a stat that every result has to have, such as 2 of 2 in Feral Swiftness or a speed enchant on the boots. The search finds the best of everything else around it.
-  - *Only compare items I pick*: every combination of the items, talent builds and rotations you list, each set of items with the enchants that suit it best.
+  - *Items: only those on my list*: the same search for the items in your bags, or for choosing between a few. Every combination of them with what you wear is tried. Put items on the list with the + on the Gear tab, or paste a bag export of the addon.
 - **What each buff and consumable is worth** on your character: on its tile, and ranked under *Buff values*.
 - **Real logs**: feral rankings from Warcraft Logs, matched to your gear: how their DPS is spread, which talents they ran, and how much of the simulated DPS they reached.
 - **Head to head**: your cat and a rival fight the same boss with the same luck, in 3D. See below.

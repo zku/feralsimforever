@@ -37,6 +37,10 @@ try {
   await page.click('[data-quick]:last-of-type'); await page.click('#run')
   await page.waitForFunction('J?.v?.done', null, { timeout: 120000 })
   need(await page.evaluate('!J.v.error&&J.v.rows.length>1&&J.v.rows.every(r=>r.gear[9].ench==8737)'), 'a search keeps its rules')
+  await page.evaluate("Object.assign(S.bulk,{lock:[],must:{talents:[],items:[],enchants:[],stats:[]}});addItems(DB.items.filter(i=>i.s=='trinket'&&i.ph<=1&&fits(i,12)&&i.id!=S.setup.gear[12].id&&i.id!=S.setup.gear[13].id).slice(0,3).map(i=>i.id));bulkTab()")
+  await page.selectOption('#mph', 'list'); await page.click('#run')
+  await page.waitForFunction('J?.v?.done', null, { timeout: 120000 })
+  need(await page.evaluate('!J.v.error&&J.v.rows.length>3&&J.v.rows.every(r=>r.gear.every((g,k)=>k>9&&k<14||g.id==S.setup.gear[k].id))'), 'a search among the items on the list touches no other')
   await page.evaluate('simulate(2e5,rain(2e5))')
   need(await page.evaluate('last.fights==2e5&&Math.abs(last.dps/last.exact.dps-1)<.003'), 'a long simulation ends')
   for (const [b, rows, what] of [['weights', '.climb.over [role=row]', 'stat weights'], ['worth', '.pot~table tr', 'buff values'], ['slips', '.slips.over [role=cell]', 'what mistakes cost']]) {
