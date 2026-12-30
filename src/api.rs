@@ -240,9 +240,9 @@ fn points(b: &str) -> Result<Value, String> {
 }
 /// Counts the requests that make a running `variants` pointless: the character has changed, and the new one goes first.
 static TURN: AtomicU64 = AtomicU64::new(0);
-/// The character with other buffs, consumables or another race, each against the character as it is: DPS difference and its error.
+/// The character with other buffs, consumables, talents or another race, each against the character as it is: DPS difference and its error.
 fn variants(b: &str) -> Result<Value, String> {
-    #[derive(Deserialize)] struct V { #[serde(default)] consumes: Option<Vec<u32>>, #[serde(default)] buffs: Option<Buffs>, #[serde(default)] race: Option<String> }
+    #[derive(Deserialize)] struct V { #[serde(default)] consumes: Option<Vec<u32>>, #[serde(default)] buffs: Option<Buffs>, #[serde(default)] race: Option<String>, #[serde(default)] talents: Option<String> }
     #[derive(Deserialize)] struct Q { setup: Setup, variants: Vec<V>, #[serde(default)] show: Option<u64> }
     let q: Q = serde_json::from_str(b).map_err(|e| e.to_string())?;
     fighter(&q.setup)?;
@@ -251,7 +251,7 @@ fn variants(b: &str) -> Result<Value, String> {
     const G: u64 = 16;
     const N: u64 = 16;
     let turn = TURN.fetch_add(1, Relaxed) + 1;
-    let setup = |v: Option<&V>| { let mut s = q.setup.clone(); if let Some(v) = v { if let Some(c) = &v.consumes { s.consumes = c.clone() } if let Some(b) = &v.buffs { s.buffs = b.clone() } if let Some(r) = &v.race { s.race = r.clone() } } s };
+    let setup = |v: Option<&V>| { let mut s = q.setup.clone(); if let Some(v) = v { if let Some(c) = &v.consumes { s.consumes = c.clone() } if let Some(b) = &v.buffs { s.buffs = b.clone() } if let Some(r) = &v.race { s.race = r.clone() } if let Some(t) = &v.talents { s.talents = t.clone() } } s };
     let all: Vec<Fighter> = std::iter::once(None).chain(q.variants.iter().map(Some)).map(|v| Fighter::new(&setup(v))).collect::<Result<_, _>>()?;
     let all: Vec<Ready> = all.iter().map(Ready::new).collect();
     let v = compare("variants", q.show, 16 * N, Value::Null, all.len(), G as usize, |o, g| {

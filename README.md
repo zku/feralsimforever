@@ -15,7 +15,7 @@ Switch between cat and rogue at the top of the page; each has its own address an
 ## What it does
 
 - **Gear**: pick a slot and every item shows its simulated DPS difference for your character.
-- **Talents, Rotation, Fight and buffs**: every change is simulated at once.
+- **Talents, Rotation, Fight and buffs**: every change is simulated at once. Beside each talent stands what its last point is worth, or what a first one would add.
 - **Find the best**
   - *Search every item in the game*: climbs to the best gear, enchants, talents and rotation, from a Shred and a Claw build, and can tune the rotation's numbers too.
   - *Must have*: talents, items, enchants or a minimum of a stat that every result has to have, such as 2 of 2 in Feral Swiftness or a speed enchant on the boots. The search finds the best of everything else around it.
@@ -41,6 +41,7 @@ Everything above works for the rogue too: both hands with their own weapons and 
 - The Adaptive rotation is wowsims' own, translated line by line. It picks its lines by your talents and weapons.
 - The other rotations: my reading of Wowhead's Combat, Assassination and Subtlety guides, and four that this simulator tuned, one for each way to play. Every rotation is meant for its own talents; Adaptive and *Find the best* choose for you.
 - At 180 s in good Phase 1 gear with full buffs and consumables: Combat with Sinister Strike 1188 (tuned), 1142 (Adaptive), 1132 (Wowhead); Venom 1213, 1154, 1150; Mutilate 1155, 1151, 1143; Hemorrhage 1211, 1202, 1175; Death Mark 1306, 1289, 1252. The tuned Combat list gains by using Eviscerate from one combo point on, because with Flawless Execution it costs only 20 energy, half a Sinister Strike, and Ruthlessness gives the point back in 6 of 10 cases. wowsims' own simulator agrees (Sinister Strike 977 to 1014, Venom 995 to 1051 with its preset gear). Players who react slowly or make many mistakes gain nothing from it.
+- The best off-hand depends on the build. Quel'Shalla beats Rumination by 5 to 7 DPS for Death Mark and Hemorrhage, and by about 1 for Combat; with less hit from the other gear, Rumination is 2 to 3 ahead for Combat. wowsims gives the same differences. Extra attacks of the main hand can set off Windfury, those of the off hand cannot.
 - Explosives (Goblin Sapper Charge, Dense Dynamite, SAF-T Clever Dynamite) are thrown when nothing else can be pressed. On one target they add 4 to 8 DPS over 180 s and 7 to 11 over 60 s. The player has to be able to use them: the first two need Engineering.
 - It was compared with 889 real fights, see *What real rogues do* below.
 - It has an engine of its own (`rogue/src/engine.rs`), which plays sixteen fights at a time like the cat's (`rogue/src/lanes.rs`): about 100,000 fights a second on one core. The cat does about 175,000, because a rogue has two weapons, poisons and extra attacks to look after. The two rogue engines agree within 0.05% for all builds and within 0.2% for every item, talent and kind of fight that was compared.

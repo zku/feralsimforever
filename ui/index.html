@@ -22,7 +22,7 @@ button.go{background:linear-gradient(#ff9a3f,#f27a12);border-color:#c8610a;color
 button.go:hover{background:linear-gradient(#ffac5c,#ff8a24)}
 .rogue button:hover{border-color:#6a6780;background:#363544} .rogue header{background:#121217f2}
 .rogue button.go{background:linear-gradient(#ffe96b,#efcf31);border-color:#b79a14;color:#221d05} .rogue button.go:hover{background:linear-gradient(#fff08f,#f7dc4c)}
-#cls{display:flex;gap:2px} #cls a{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 5px;border-radius:5px;color:var(--dim);text-decoration:none;font-size:14px} #cls a:hover{color:var(--text)} #cls a[aria-current]{background:var(--raise);color:var(--text)}
+#cls{display:flex;gap:2px} #cls a{display:flex;align-items:center;gap:8px;min-width:122px;border:1px solid transparent;padding:3px 9px 3px 4px;border-radius:5px;color:var(--dim);text-decoration:none;font-size:14px} #cls a:hover{color:var(--text)} #cls a[aria-current]{background:var(--raise);color:var(--text);border-color:var(--druid)}
 button.bare{background:none;border:0;padding:2px 6px;color:var(--dim)} button.bare:hover{color:var(--text)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--druid);outline-offset:1px}
@@ -34,13 +34,23 @@ p{margin:0 0 10px;max-width:74ch} .dim{color:var(--dim)} .small{font-size:13px} 
 a{color:inherit;text-decoration-color:var(--dim);text-underline-offset:2px}
 header{display:flex;align-items:center;gap:20px;padding:0 18px;background:#121b1df2;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
 header .logo{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:600;letter-spacing:-.01em} header nav{display:flex;gap:2px;flex-wrap:wrap}
-nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 12px 10px;color:var(--dim)} nav button:hover{color:var(--text);background:none}
+nav button{min-height:0;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 12px 10px;color:var(--dim)} nav button:hover{color:var(--text);background:none}
 nav button[aria-selected=true]{color:var(--text);border-color:var(--druid)}
-@media(max-width:1560px){header .credit,header #cores{display:none} header{gap:14px} nav button{padding-left:9px;padding-right:9px}}
+@media(max-width:1440px){#cls a{min-width:0;gap:6px;padding-right:7px}} @media(max-width:1330px){header .end{gap:4px 8px}header .end button{padding-left:8px;padding-right:8px}nav button{padding-left:7px!important;padding-right:7px!important}header{gap:10px!important}}
+@media(max-width:1760px){header .credit,header #cores{display:none} header{gap:14px} nav button{padding-left:9px;padding-right:9px}}
 header .end{margin-left:auto;display:flex;gap:4px 12px;align-items:center;padding:7px 0;white-space:nowrap} @media(max-width:760px){body>header{position:static;gap:0 20px;padding:8px 14px 0}header .end{flex-wrap:wrap;margin-left:0}}
-main{display:grid;grid-template-columns:minmax(0,1fr) 372px;align-items:start}
-#tab{padding:18px 18px 60px;min-width:0} #side{padding:18px 18px 40px;border-left:1px solid var(--line);position:sticky;top:51px;max-height:calc(100vh - 51px);overflow:auto;background:var(--aside,#1a2426aa)}
-@media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}#side{border-left:0;border-bottom:1px solid var(--line);position:static;max-height:none;order:-1}}
+/* one grid for every tab: 16px between boxes, 8px between tiles, controls 36px high */
+main{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:16px;align-items:start;padding:16px}
+#tab{min-width:0} #side{padding:14px 16px 16px;border:1px solid var(--line);border-radius:8px;position:sticky;top:67px;max-height:calc(100vh - 83px);overflow:auto;background:var(--aside,#1b2629)}
+@media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}#side{position:static;max-height:none;order:-1}} @media(max-width:560px){main{padding:10px}}
+.panel{border:1px solid var(--line);border-radius:8px;background:var(--pane);padding:14px 16px;min-width:0} .panel>:first-child{margin-top:0} .panel>:last-child{margin-bottom:0} .stack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.g2,.g3{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))} @media(max-width:1380px){.g2{grid-template-columns:minmax(0,1fr)}} @media(max-width:1180px){.g3{grid-template-columns:minmax(0,1fr)}}
+button,select,input:not([type=checkbox],[type=radio],[type=range]){min-height:36px} .bare,.link,button.small{min-height:0}
+/* controls with their name above them, all as wide as their column */
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px 12px;align-items:end} .fields label{display:grid;gap:4px;font-size:13px;color:var(--dim);min-width:0} .fields label>*{font-size:15px;color:var(--text);width:100%}
+@media(min-width:561px){.f3{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr) minmax(0,1.1fr)}}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px} .acts button{padding:5px 6px} .acts button:last-child:nth-child(odd){grid-column:1/-1}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:4px 16px;flex-wrap:wrap;margin:0 0 8px} .head span{font-size:14px;font-weight:400;color:var(--dim)}
 *{scrollbar-color:#46595e transparent;scrollbar-width:thin}
 .q0{color:var(--q0)}.q1{color:var(--q1)}.q2{color:var(--q2)}.q3{color:var(--q3)}.q4{color:var(--q4)}.q5{color:var(--q5)}
 /* icons: a framed square that still reads as a slot when the picture cannot load */
@@ -50,20 +60,22 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 372px;align-items:start}
 .ic.s{width:20px;height:20px;border-radius:3px} .ic.s::after{border-width:1px} .ic.m{width:28px;height:28px}
 .f2{--f:var(--q2)}.f3{--f:var(--q3)}.f4{--f:var(--q4)}.f5{--f:var(--q5)}
 /* gear */
-.gear{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.15fr);gap:0 14px;align-items:start}
-.races{display:flex;flex-wrap:wrap;gap:6px 26px;margin:0 0 14px} .races>div{display:flex;align-items:center} .races h3{margin:0;width:62px;flex:none;font-size:13.5px;font-weight:400;color:var(--dim)} .races>div>div{display:flex;flex-wrap:wrap;gap:6px}
-.rc{display:grid;grid-template-columns:44px auto;grid-template-rows:auto auto;gap:0 9px;align-items:center;text-align:left;padding:4px 11px 4px 4px;min-width:128px;background:var(--tile,#1b2628);color:var(--dim);line-height:1.2} .rc .ic{width:44px;height:44px;grid-row:1/3} .rc b{font-weight:500;align-self:end} .rc i{font-style:normal;font-size:13.5px;min-height:1.2em;align-self:start}
-@media(max-width:700px){.races>div{display:block}.races h3{margin-bottom:4px}} .rc[aria-pressed=true]{background:var(--raise);color:var(--text);border-color:var(--druid);box-shadow:inset 0 0 0 1px var(--druid)} .rc[aria-pressed=true] .ic{--f:var(--druid)}
-.gear .foot{grid-column:1/3;grid-row:2;margin-top:12px} .gear .pick{grid-column:3;grid-row:1/4}
-@media(max-width:1280px){.gear{grid-template-columns:minmax(210px,2fr) minmax(0,3fr)}.gear .col{grid-column:1}.gear .foot{grid-column:1;grid-row:3}.gear .pick{grid-column:2;grid-row:1/5}}
-@media(max-width:700px){.gear{grid-template-columns:minmax(0,1fr)}.gear .pick,.gear .foot{grid-column:1;grid-row:auto}}
+.gear{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2.05fr);gap:8px 16px;margin-top:16px} .gear .slots{grid-column:1/3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,minmax(56px,1fr));grid-auto-flow:column;gap:8px} .gear .pick{grid-column:3}
+@media(min-width:1281px){.gear{height:clamp(600px,calc(100vh - 155px),920px)}.rogue .gear{height:clamp(600px,calc(100vh - 217px),920px)}.gear .slots,.gear .pick{height:100%;min-height:0}}
+@media(min-width:1840px){.rogue .gear{height:clamp(600px,calc(100vh - 155px),920px)}}
+@media(max-width:1280px){.gear{grid-template-columns:minmax(210px,2fr) minmax(0,3fr)}.gear .slots{grid-column:1;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(56px,auto);grid-auto-flow:row}.gear .pick{grid-column:2;position:sticky;top:67px;max-height:calc(100vh - 83px);align-self:start}}
+@media(max-width:700px){.gear{grid-template-columns:minmax(0,1fr)}.gear .pick,.gear .slots{grid-column:1}.gear .pick{position:static;max-height:75vh}}
+/* nine races in one row, or the Alliance above the Horde */
+.races{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px} @media(max-width:1839px){.rogue .races{grid-template-columns:repeat(5,minmax(0,1fr))}} @media(max-width:1180px){.races.races{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}}
+.rc{display:flex;gap:9px;align-items:center;text-align:left;padding:4px 9px 4px 5px;min-height:54px;border-radius:6px;background:var(--pane);color:var(--dim);line-height:1.2;font-size:14px} .rc .ic{width:42px;height:42px} .rc>span:last-child{min-width:0} .rc b{display:block;font-weight:500} .rc i{display:block;font-style:normal;font-size:13px;min-height:1.2em}
+.rc[aria-pressed=true]{background:var(--raise);color:var(--text);border-color:var(--druid)} .rc[aria-pressed=true] .ic{--f:var(--druid)}
 .slot,.tile{border:1px solid var(--line);border-radius:5px;cursor:pointer} .tile:hover{border-color:#5d767b;background:#304144}
 .wh{flex:none;color:var(--dim);opacity:.6;padding:2px 4px;margin-left:2px;line-height:0;border-radius:4px} .wh svg{width:13px;height:13px;vertical-align:-1.5px} .wh:hover,.wh:focus-visible{color:var(--text);opacity:1;background:#ffffff1f}
-.slot{display:grid;grid-template-columns:40px minmax(0,1fr);gap:9px;width:100%;text-align:left;background:none;border:1px solid transparent;border-radius:6px;padding:4px 6px;align-items:center;margin-bottom:2px}
-.slot .ic{width:40px;height:40px} .slot:hover{background:var(--pane);border-color:transparent} .slot[aria-pressed=true]{background:var(--raise);border-color:var(--druid)}
+.slot{display:grid;grid-template-columns:40px minmax(0,1fr);gap:11px;width:100%;text-align:left;background:var(--pane);border-radius:6px;padding:6px 11px;align-items:center}
+.slot .ic{width:40px;height:40px} .slot:hover{background:var(--raise)} .slot[aria-pressed=true]{background:var(--raise);border-color:var(--druid)}
 .slot b{display:flex;align-items:center;font-weight:400;white-space:nowrap;line-height:1.3} .slot b>span{overflow:hidden;text-overflow:ellipsis} .slot small{display:block;color:var(--dim);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.3}
-.pick{border:1px solid var(--line);border-radius:8px;background:var(--pane);position:sticky;top:66px;display:flex;flex-direction:column;max-height:calc(100vh - 86px);overflow:hidden}
-.pick .top{padding:11px 12px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pick{border:1px solid var(--line);border-radius:8px;background:var(--pane);display:flex;flex-direction:column;overflow:hidden}
+.pick .top{padding:12px;border-bottom:1px solid var(--line);grid-template-columns:minmax(0,1fr) 104px minmax(0,1.25fr)} .pick .top .all{grid-column:1/-1} @media(max-width:560px){.pick .top{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.pick .top label:nth-child(3){grid-column:1/-1}}
 .list{overflow:auto;min-height:120px}
 .it{display:grid;grid-template-columns:36px minmax(0,1fr) 74px 28px;gap:10px;padding:6px 8px 6px 12px;border-bottom:1px solid #2a383b;cursor:pointer;align-items:center}
 .it:hover,.it:focus-visible{background:var(--raise)} .it.on{background:#2f3d35} .it .d{text-align:right;font-size:16px} .it small{display:block;color:var(--dim);font-size:12.5px;line-height:1.35}
@@ -78,9 +90,12 @@ table{border-collapse:collapse;width:100%} th{font-weight:400;color:var(--dim);t
 .bar{height:3px;background:var(--druid);margin-top:2px;border-radius:2px} .bar.b{background:var(--bleed)}
 canvas{display:block;width:100%}
 /* talents */
-.trees{display:flex;flex-wrap:wrap;gap:14px} .tw{border:1px solid #000;box-shadow:0 0 0 1px var(--line);border-radius:7px;overflow:hidden;background:var(--deep);flex:none}
-.tw header{position:static;padding:7px 11px;gap:8px;background:#0e1517;font-weight:600;flex-wrap:nowrap;z-index:0} .tw header>span:last-child{margin-left:auto;color:var(--gold)}
-.tree{position:relative;width:296px;height:502px;background-size:cover;background-position:center}
+.trees{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,262px),1fr));gap:16px} .tw{border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--deep);min-width:0}
+.tw header{position:static;padding:8px 14px 8px 12px;gap:10px;background:var(--pane);font-weight:600;flex-wrap:nowrap;z-index:0} .tw header>span:last-child{margin-left:auto;color:var(--gold)}
+.tree{position:relative;height:500px;background-size:cover;background-position:center}
+.builds{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin-bottom:16px} @media(max-width:1380px){.builds{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
+.builds button{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;min-height:74px;padding:9px 12px;text-align:left;line-height:1.2;border-radius:6px;background:var(--pane)} .builds i{font-style:normal;font-weight:600;min-height:1.2em} .builds [aria-pressed=true]{background:var(--raise)} .builds [aria-pressed=true] i{color:var(--druid)} .builds .few{flex-direction:row;align-items:center;min-height:52px}
+.pts td{padding:5px 0;vertical-align:middle} .pts tr{cursor:default} .pts tr:first-child td{border-top:1px solid var(--line)}
 .tree svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .t{position:absolute;width:44px;height:44px;padding:0;border-radius:6px;background:#0c1314;border:2px solid #566267;overflow:visible;line-height:1;box-shadow:0 2px 5px #000a}
 .t img{width:100%;height:100%;display:block;border-radius:4px;filter:grayscale(1) brightness(.62)} .t img.x{visibility:hidden}
@@ -88,13 +103,17 @@ canvas{display:block;width:100%}
 .t.can{border-color:#2fb52b} .t.can img,.t.has img{filter:none} .t.can span{color:#3fe33a;border-color:#2b7f28}
 .t.has{border-color:#2fb52b} .t.has span{color:#3fe33a} .t.full{border-color:#e6b93c} .t.full span{color:var(--gold);border-color:#8a7027}
 .t:hover{background:#0c1314;filter:brightness(1.18)}
+/* beside the talent: its points and what the last one, or the first one, is worth. In narrow trees the number goes below. */
+.tv{position:absolute;display:grid;align-content:center;height:44px;font-size:13px;line-height:1.25;color:#aab3b3;pointer-events:none;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap} .tv.has{color:var(--gold)} .tv i{font-style:normal;color:#e9ede6} .tv i.good{color:var(--good)} .tv i.bad{color:#ef7a6e} .tv i.dim{color:#aab3b3}
+.trees:not(.slim) .t span{display:none} .slim .tv{height:auto;width:62px;text-align:center;font-size:12px} .slim .tv i{background:#0d1416d9;border-radius:3px;justify-self:center;padding:0 3px} .slim .tv i:empty{display:none} .slim .tv b{display:none} .tv b{font-weight:400}
 /* rotation editor: coloured text under a see-through textarea */
 .ed{position:relative;background:var(--deep);border:1px solid var(--line);border-radius:7px} .ed pre,.ed textarea,textarea{font:13.5px/1.55 ui-monospace,"Cascadia Code",Menlo,Consolas,monospace;tab-size:4}
 .ed pre,.ed textarea{margin:0;padding:11px 13px;white-space:pre-wrap;overflow-wrap:break-word;width:100%;border:0;letter-spacing:0}
 .ed pre{color:#c9d3cf} .ed textarea{position:absolute;inset:0;height:100%;background:none;color:transparent;caret-color:var(--text);resize:none;overflow:hidden}
 .ed .c{color:#7f918e;font-style:normal} .ed .a{color:#ffab5e} .ed .k{color:#8fb7e8} .ed .m{color:var(--energy)}
 textarea{width:100%;resize:vertical}
-.rot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:6px 26px;align-items:start} @media(max-width:1380px){.rot{grid-template-columns:minmax(0,1fr)}}
+.words td{text-align:left} .words td:first-child{width:42%;padding-right:20px}
+.rot{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px} @media(max-width:1380px){.rot{grid-template-columns:minmax(0,1fr)}}
 #plain{margin:0;padding:0 0 0 30px} #plain>li{padding:6px 8px;border-top:1px solid #2a383b;line-height:1.45} #plain>li:hover,#plain>li:focus-visible{background:var(--pane)} #plain>li::marker{color:var(--dim)} #plain b{color:#ffab5e;font-weight:600} #plain ul{margin:2px 0 0;padding-left:18px}
 .ed .ln.at{background:#3a4c50;box-shadow:0 0 0 2px #3a4c50}
 .chg{margin:4px 0 10px;padding-left:20px;max-height:260px;overflow:auto;line-height:1.5} main.wide{grid-template-columns:minmax(0,1fr)} main.wide #side{display:none}
@@ -112,14 +131,15 @@ textarea{width:100%;resize:vertical}
 .mom{list-style:none;margin:0;padding:0} .mom button{width:100%;text-align:left;margin-bottom:6px} .racebar .lead{margin-left:auto;font-size:15px}
 .think{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;margin-top:14px} .think .view{position:relative;height:430px;background:radial-gradient(#16242a,#0b1215);border-radius:8px;overflow:hidden} .think canvas{height:100%;touch-action:none;cursor:grab} .tags{position:absolute;inset:0;pointer-events:none;overflow:hidden} .tag{position:absolute;left:0;top:0;font-size:12px;color:#93a6a5;white-space:nowrap} .tag.top{font-size:17px;font-weight:600;color:#ffd58a;text-shadow:0 0 6px #000} .found{height:430px;overflow:auto} .found h3{margin-top:0} .found ol{list-style:none;margin:0;padding:0} .found li{border-top:1px solid #2a383b;padding:5px 0;line-height:1.35} .found b{color:var(--druid)}
 @media(max-width:900px){.think{grid-template-columns:minmax(0,1fr)}.found{height:auto;max-height:180px}.hud{width:44%;font-size:12px;top:44px}.gap{top:10px;font-size:15px}.casts{display:none}.endcard{top:auto;bottom:130px;width:92%}.racebar .lead{margin-left:0}}
+.panel>h3:first-child:not(.head){font-size:18px;margin-bottom:8px} #rk,#r1,#r2{flex:1 1 120px;min-width:0;width:auto!important}
 .steps{max-width:78ch;padding-left:22px;line-height:1.6} .lead{font-size:16.5px;line-height:1.5} .filt{padding-bottom:10px;border-bottom:1px solid var(--line)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 26px} @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}} figure{margin:6px 0 0} figcaption{font-size:14px;margin-bottom:6px}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px} .key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px} .key .dash{width:18px;height:0;border-radius:0;border-top:2px dashed #e8eeec;vertical-align:4px}
 @media(max-width:760px){.lb{display:block;overflow-x:auto}.lb .rg div{width:120px}} .lb td{vertical-align:middle} .lb td:first-child{max-width:420px} .lb .rg{width:26%;text-align:left} .rg div{position:relative;height:16px} .rg i,.rg b,.rg u{position:absolute;display:block} .rg i{top:7px;height:2px;background:#6d8086} .rg b{top:3px;height:10px;border-radius:2px;background:#e8761a} .rg u{top:0;height:16px;width:2px;background:#e8eeec}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px} .row[hidden]{display:none}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:6px 26px;margin-bottom:12px} .cols label{display:block;padding:1px 0}
-.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(208px,1fr));gap:6px;margin-bottom:12px}
-.tile{display:flex;gap:9px;align-items:center;text-align:left;padding:5px 8px 5px 5px;background:var(--tile,#1b2628);color:var(--dim);line-height:1.25} .tile .ic img{filter:grayscale(1) brightness(.6)}
+.cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px;margin-bottom:12px} .cols input,.keep input{flex:none} .cols label,.keep label{display:flex;align-items:baseline;padding:1px 0} .keep{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px 12px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));grid-auto-rows:1fr;gap:8px} .tiles+p{margin-top:14px!important}
+.tile{display:flex;gap:9px;align-items:center;text-align:left;min-height:56px;padding:6px 12px 6px 9px;background:var(--tile,#1b2628);color:var(--dim);line-height:1.25} .tile .ic img{filter:grayscale(1) brightness(.6)}
 .tile small{display:block;font-size:12.5px;color:var(--dim)} .tile .v{margin-left:auto;font-style:normal;font-size:14.5px;white-space:nowrap} .tile.on .v{color:var(--druid);font-weight:600} .tile>span:nth-child(2){min-width:0}
 .tile.on{background:var(--raise);color:var(--text);border-color:color-mix(in srgb,var(--druid) 75%,#000)} .tile.on .ic img{filter:none} .tile.on .ic{--f:var(--druid)}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--pane);border:1px solid var(--line);border-radius:5px;padding:2px 4px 2px 3px;margin:2px 4px 2px 0;font-size:13.5px} .chip,.pool .bare{vertical-align:middle} .chip.plain{padding:3px 9px} .chip .bare{padding:0 5px}
@@ -133,20 +153,20 @@ textarea{width:100%;resize:vertical}
 .potkey i{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 6px 0 0} .potkey span{margin-right:14px}
 .slips{position:relative;font-variant-numeric:tabular-nums} .slips>div{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,56px);gap:0 6px;padding:7px 0 11px;position:relative;line-height:1.3} .slips span{text-align:right} .slips span:first-child{text-align:left} .slips small{display:block;color:var(--dim)} .slips .hd span+span{font-size:14px;border-bottom:3px solid var(--c)} .slips .hd,.slips .sum{padding:4px 0;color:var(--dim)} .slips .sum{color:var(--text);border-top:1px solid var(--line);padding:8px 0}
 .slips i{position:absolute;left:0;bottom:4px;height:4px;border-radius:2px;width:0;transition:width .25s linear} .slips i:nth-of-type(1){background:#7c3a35} .slips i:nth-of-type(2){background:#b04a41} .slips i:nth-of-type(3){background:#e2665a}
-#skill{scroll-margin-top:70px} .modes.levels{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:1100px} .sliders{display:grid;grid-template-columns:minmax(0,230px) minmax(120px,300px) 80px;gap:10px 14px;align-items:center;margin:12px 0} .sliders input[type=range]{width:100%;accent-color:var(--druid)}
+#skill{scroll-margin-top:70px} .modes.levels{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));} .sliders{display:grid;grid-template-columns:minmax(0,230px) minmax(120px,300px) 80px;gap:10px 14px;align-items:center;margin:12px 0} .sliders input[type=range]{width:100%;accent-color:var(--druid)}
 @media(max-width:560px){.sliders{grid-template-columns:minmax(0,1fr) 70px} .sliders label{grid-column:1/-1;margin-bottom:-8px}}
 .link{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
 .prog{height:7px;background:var(--deep);border-radius:4px;overflow:hidden;margin:8px 0} .prog i{display:block;height:100%;background:linear-gradient(90deg,#c8610a,#ff9a3f);transition:width .2s}
 .rank td:first-child{width:30px;color:var(--dim)} .rank td.l,.rank th.l{text-align:left} .rank td{padding-top:7px;padding-bottom:7px} .rank .cur td{background:#2a3a3e} .rank tr:nth-child(2) td:nth-child(2){color:var(--druid);font-weight:600}
-summary{cursor:pointer;margin-bottom:8px;color:var(--dim)} details{margin-bottom:12px} code{color:#ffab5e}
+summary{cursor:pointer;margin-bottom:8px;color:var(--dim)} details{margin-bottom:12px} .panel>details:not([open])>summary{margin:0} code{color:#ffab5e}
 .take{display:grid;gap:2px;margin:10px 0 14px} .take label{display:grid;grid-template-columns:20px minmax(0,190px) minmax(0,1fr);gap:10px;align-items:baseline;padding:6px 0;margin:0} .gone{border-left:3px solid var(--druid);padding:2px 0 2px 12px;margin:0 0 14px} button[aria-pressed=true]{border-color:var(--druid)}
 @media(max-width:560px){.take label{grid-template-columns:20px minmax(0,1fr)} .take label span{grid-column:2}}
 dialog{background:var(--pane);color:var(--text);border:1px solid #4d6368;border-radius:9px;width:min(700px,94vw);box-shadow:0 18px 60px #000b} dialog::backdrop{background:#080d0ecc}
 @media(prefers-reduced-motion:reduce){.prog i{transition:none}}
-.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;max-width:860px;margin-bottom:16px}
-.mode{display:flex;gap:12px;align-items:flex-start;padding:15px 17px;border:2px solid var(--line);border-radius:8px;cursor:pointer;color:var(--dim)}
-.mode:hover{border-color:var(--dim)}.mode:has(:checked){border-color:var(--druid);background:var(--raise);color:var(--text)}.mode:has(:focus-visible){outline:2px solid var(--druid);outline-offset:2px}
-.mode b{display:block;font-size:18px;line-height:1.3}.mode small{display:block;margin-top:4px;font-size:14px;line-height:1.45}.mode input{margin-top:5px;flex:none}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:8px 16px;margin-bottom:16px} .levels{gap:8px;margin-bottom:12px}
+.mode{display:flex;gap:12px;align-items:flex-start;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:var(--pane);cursor:pointer;color:var(--dim)} .panel .mode{background:var(--tile,#1b2628)}
+.mode:hover{border-color:var(--dim)}.mode:has(:checked),.panel .mode:has(:checked){border-color:var(--druid);background:var(--raise);color:var(--text)}.mode:has(:focus-visible){outline:2px solid var(--druid);outline-offset:2px}
+.mode b{display:block;font-size:16px;line-height:1.3}.mode small{display:block;margin-top:2px;font-size:13.5px;line-height:1.35}.mode input{margin-top:4px;flex:none}
 </style>
 </head>
 <body>
@@ -307,7 +327,7 @@ function side(){
   <p class="small dim" style="margin-top:6px">${Math.abs(d)>.05?`<span class="${d>0?'good':'bad'}">${sign(d)} from the last change</span><br>`:''}±${(r.se*1.96).toFixed(2)} from ${big(r.fights)} fights at ${big(r.speed)} a second. A single fight lands between ${(x.dps-1.96*x.sd).toFixed(0)} and ${(x.dps+1.96*x.sd).toFixed(0)}.${levelOf()=='Flawless'?'':`<br>With the mistakes of ${levelOf()?`${/^A/.test(levelOf())?'an':'a'} ${levelOf().toLowerCase()} player`:'your own setting'}. <button class="link" data-a="skill">Change</button>`}</p>
   <canvas id="hist" height="54" role="img" aria-label="Distribution of DPS over single fights"></canvas>
   <table class="src" style="margin-top:10px"><tr><th>Source</th><th>DPS</th><th>Share</th><th>Uses</th><th>Crit</th></tr>${r.rows.slice().sort((a,b)=>b.dps-a.dps).map(q=>{const h=q.hits+q.crits+q.glances;return`<tr><td>${icon(TIP.icons.ability[q.name],'m')}<span class="w">${esc(q.name.replace(' Totem',''))}<div class="bar ${/Rip|bleed|Rupture|Garrote/.test(q.name)?'b':''}" style="width:${100*q.dps/m}%"></div></span></td><td>${q.dps.toFixed(1)}</td><td>${(100*q.dps/x.dps).toFixed(0)}%</td><td>${q.casts||h?(q.casts||h).toFixed(1):''}</td><td>${h?(100*q.crits/h).toFixed(0)+'%':''}</td></tr>`}).join('')}</table>
-  <div class="row" style="margin-top:12px"><button data-a="weights">Stat weights</button><button data-a="worth">Buff values</button><button data-a="slips">What mistakes cost</button><button data-a="log">Watch one fight</button><button data-a="more">1 million fights</button></div>
+  <div class="acts" style="margin-top:14px"><button data-a="weights">Stat weights</button><button data-a="worth">Buff values</button><button data-a="slips">What mistakes cost</button><button data-a="log">Watch one fight</button><button data-a="more">1 million fights</button></div>
   <div id="extra"></div>
   <h3>Uptime and resources</h3><table>${[...ME.up(i),...r.buffs.map(b=>[b.name,pc(b.up)]),...r.procs.map(b=>[b.name+' procs',b.n.toFixed(1)])].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join('')}</table>
   <h3>${ME.sheet[0]}</h3><table>${ME.sheet[1](s).map(([a,b])=>`<tr><td>${a}</td><td>${typeof b=='number'?+b.toFixed(1):b}</td></tr>`).join('')}</table>`
@@ -418,11 +438,12 @@ const inSecs=ms=>secs(ms/1000),share=x=>+(100*x).toFixed(1)+'%'
 const SLIDE=[['gap_ms','Dead time after a button',1500,50,inSecs],['shift_ms',ME.slide[0],5000,100,inSecs],['bleed_ms',ME.slide[1],5000,100,inSecs],['early',ME.slide[2],1,.01,share],['wrong','Wrong button',.3,.01,share]]
 /// The size of mistake `k` at a level.
 const slipSize=(k,l)=>k?SLIDE[k-1][4](l.slips[SLIDE[k-1][0]]):inSecs((l.react_min_ms+l.react_max_ms)/2)
+/// How well the player plays: four levels, or every mistake by hand.
 function skillHtml(){
   const e=S.setup.encounter,p=slipsOf(e),now=levelOf(),say={Flawless:'Every button on time, never a wrong one.',Good:'Short delays and a rare slip.',Average:ME.sloppy[0],Sloppy:ME.sloppy[1]}
-  return`<h3 id="skill">How well do you play?</h3><p class="small dim">The whole simulator then plays like this, Find the best included.</p><div class="modes levels" role="radiogroup" aria-label="How well you play">${INFO.levels.map(l=>`<label class="mode"><input type="radio" name="lvl" value="${l.name}" ${l.name==now?'checked':''}><span><b>${l.name}</b><small>${say[l.name]||''}</small></span></label>`).join('')}</div>
+  return`<h3 id="skill" class="head" style="margin-top:18px">How well do you play?<span>The whole simulator then plays like this, Find the best included.</span></h3><div class="modes levels" role="radiogroup" aria-label="How well you play">${INFO.levels.map(l=>`<label class="mode"><input type="radio" name="lvl" value="${l.name}" ${l.name==now?'checked':''}><span><b>${l.name}</b><small>${say[l.name]||''}</small></span></label>`).join('')}</div>
   <details ${now?'':'open'}><summary>Set each mistake yourself</summary><div class="sliders"><label>Reaction time</label><span><input type="number" aria-label="Fastest reaction in ms" data-n="react_min_ms" value="${e.react_min_ms}" step="10" min="0"> to <input type="number" aria-label="Slowest reaction in ms" data-n="react_max_ms" value="${e.react_max_ms}" step="10" min="0"></span><span>ms</span>${SLIDE.map(([k,n,max,step,f])=>`<label for="sl-${k}">${n}</label><input type="range" id="sl-${k}" data-slip="${k}" min="0" max="${max}" step="${step}" value="${p[k]}"><output>${f(p[k])}</output>`).join('')}</div>
-  <p class="small dim">Times are averages: each time it is anything from nothing to twice that. ${ME.early}</p></details><p class="small dim">What counts as good, average or sloppy is an estimate, not measured from real players.</p>`
+  <p class="small dim">Times are averages: each time it is anything from nothing to twice that. ${ME.early}</p><p class="small dim">What counts as good, average or sloppy is an estimate, not measured from real players.</p></details>`
 }
 function skillWire(){
   const e=S.setup.encounter
@@ -569,8 +590,8 @@ let F={q:'',il:55,ph:1},D={},DX={}
 const RACE={Human:['human_male',0,'1% crit'],Dwarf:['dwarf_male',0,'1% hit, and 5% more damage against beasts'],'Night Elf':['nightelf_male',0,'Elune\'s Light: 10% crit for 15 s, every 3 min'],Gnome:['gnome_male',0,'Eureka!: abilities cost 10% less energy and hit 10% harder for 8 s, every 2 min'],'High Order Skyborne':['skyborne_male',0,ROGUE?'2% attack speed, and 5% more damage against elementals':'2% attack speed'],Orc:['orc_male',1,'Blood Fury: 10% attack power for 15 s, every 2 min'],Undead:['scourge_male',1,'Touch of the Grave: hits sometimes drain a little health'],Tauren:['tauren_male',1,'the most Strength'],Troll:['troll_male',1,'Berserking: 10% attack speed for 15 s, every 3 min, and 5% more damage against beasts'],'Windshaper Skyborne':['skyborne_female',1,ROGUE?'2% attack speed, and 5% more damage against elementals':'2% attack speed']}
 let RD={},rdKey=''
 const raceVal=r=>{const d=RD[r];return r==S.setup.race?'yours':d===undefined?'':Math.abs(d)<.05?'0':sign(d)+' DPS'}
-const raceTip=r=>`<div class="nm">${esc(r)}</div>${esc(RACE[r][2])}. Races also differ in Strength and Agility.${r==S.setup.race||RD[r]===undefined?'':`<br>${Math.abs(RD[r]).toFixed(1)} DPS ${RD[r]<0?'less':'more'} than ${esc(S.setup.race)}`}`
-const racePick=()=>`<div class="races" id="races" role="group" aria-label="Race">${['Alliance','Horde'].map((n,k)=>`<div><h3>${n}</h3><div>${INFO.races.filter(r=>RACE[r][1]==k).map(r=>`<button class="rc" data-r="${r}" aria-pressed="${r==S.setup.race}" data-tip="${esc(raceTip(r))}">${icon('race_'+RACE[r][0])}<b>${r}</b><i></i></button>`).join('')}</div></div>`).join('')}</div>`
+const raceTip=r=>`<div class="nm">${esc(r)}</div><div class="n">${RACE[r][1]?'Horde':'Alliance'}</div>${esc(RACE[r][2])}. Races also differ in Strength and Agility.${r==S.setup.race||RD[r]===undefined?'':`<br>${Math.abs(RD[r]).toFixed(1)} DPS ${RD[r]<0?'less':'more'} than ${esc(S.setup.race)}`}`
+const racePick=()=>`<div class="races" style="--n:${INFO.races.length}" role="group" aria-label="Race">${INFO.races.map(r=>`<button class="rc" data-r="${r}" aria-pressed="${r==S.setup.race}" data-tip="${esc(raceTip(r))}">${icon('race_'+RACE[r][0])}<span><b>${r}</b><i></i></span></button>`).join('')}</div>`
 function paintRaces(){for(const b of $$('.rc')){const r=b.dataset.r,i=$('i',b),d=RD[r];i.textContent=raceVal(r);i.className=r==S.setup.race||d===undefined||Math.abs(d)<.05?'':d>0?'good':'bad';b.dataset.tip=raceTip(r)}}
 /// What the other races would do with this character.
 async function races(){
@@ -579,11 +600,10 @@ async function races(){
 }
 function gearTab(){
   const g=S.setup.gear,k=U.slot,w=g[k]
-  const row=j=>`<div role="button" tabindex="0" class="slot" data-s="${j}" aria-pressed="${j==k}">${itemIcon(g[j],'',j)}<span>${I[g[j].id]?`<b class="q${I[g[j].id].q}"><span>${esc(I[g[j].id].n+sfn(g[j]))}</span>${wh('item',g[j].id,I[g[j].id].n)}</b>`:`<b class="dim">${LAB[j]}</b>`}<small>${esc(S.bulk.slots[j].length?`${S.bulk.slots[j].length} to compare`:EN(g[j].ench,j)?.n||(I[g[j].id]?LAB[j]:'empty'))}</small></span></div>`
-  $('#tab').innerHTML=`${U.add?`<p>Pick items to compare with the + on the right. They go to <b>Find the best</b>.</p>`:''}${racePick()}<div class="gear"><div class="col">${[0,1,2,3,4,5,14,15,16].map(row).join('')}</div><div class="col">${[6,7,8,9,10,11,12,13].map(row).join('')}</div>
-  <div class="foot row"><button id="strip0">Reset to the default set</button></div>
-  <div class="pick"><div class="top"><input id="q" type="search" placeholder="Search ${KIND[k]=='ranged'?ME.slot16.toLowerCase():LAB[k].toLowerCase()} items" value="${esc(F.q)}" style="flex:1;min-width:130px"><label class="small">Item level from <input id="il" type="number" style="width:62px" value="${F.il}"></label><select id="ph"><option value="1" ${F.ph==1?'selected':''}>In the game now (Phase 1)</option><option value="9" ${F.ph==9?'selected':''}>Also what is not in the game yet</option></select>
-   ${canEnch(k)?`<select id="en" style="width:100%"><option value="0">No enchant</option>${goodEnch(k).filter(e=>(KIND[k]!='weapon'||two(w.id)||!e.two)&&(e.ph<=F.ph||e.id==w.ench)).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${stats(e.st)?': '+stats(e.st):e.wd?`: ${e.wd} weapon damage`:''}${e.ph>1?' (not in the game yet)':''}</option>`).join('')}${idleEnch(k).length?`<optgroup label="No DPS">${idleEnch(k).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${eStats(e)?': '+eStats(e):''}</option>`).join('')}</optgroup>`:''}</select>`:''}${I[w.id]?.sfx?.length?`<select id="sx" style="width:100%" aria-label="Random suffix"><option value="0">No suffix</option>${I[w.id].sfx.map(x=>`<option value="${x[0]}" ${x[0]==w.sfx?'selected':''}>${esc(x[1])}: ${stats(x[2])}</option>`).join('')}</select>`:''}</div>
+  const row=j=>`<div role="button" tabindex="0" class="slot" data-s="${j}" aria-pressed="${j==k}">${itemIcon(g[j],'',j)}<span>${I[g[j].id]?`<b class="q${I[g[j].id].q}"><span>${esc(I[g[j].id].n+sfn(g[j]))}</span>${wh('item',g[j].id,I[g[j].id].n)}</b>`:`<b class="dim">${LAB[j]}</b>`}<small>${esc(S.bulk.slots[j].length?`${S.bulk.slots[j].length} to compare`:I[g[j].id]?[LAB[j],EN(g[j].ench,j)?.n.replace(/^.* - /,'')].filter(Boolean).join(', '):'empty')}</small></span></div>`
+  $('#tab').innerHTML=`${U.add?`<p>Pick items to compare with the + on the right. They go to <b>Find the best</b>.</p>`:''}${racePick()}<div class="gear"><div class="slots">${[0,1,2,3,4,5,14,15,16,6,7,8,9,10,11,12,13].map(row).join('')}<button id="strip0">Reset to the default set</button></div>
+  <div class="pick"><div class="top fields"><label>${KIND[k]=='ranged'?ME.slot16:LAB[k]}<input id="q" type="search" placeholder="Search items" value="${esc(F.q)}"></label><label>Item level from<input id="il" type="number" value="${F.il}"></label><label>Items<select id="ph"><option value="1" ${F.ph==1?'selected':''}>In the game now (Phase 1)</option><option value="9" ${F.ph==9?'selected':''}>Also what is not in the game yet</option></select></label>
+   ${canEnch(k)?`<label class="all">Enchant<select id="en"><option value="0">No enchant</option>${goodEnch(k).filter(e=>(KIND[k]!='weapon'||two(w.id)||!e.two)&&(e.ph<=F.ph||e.id==w.ench)).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${stats(e.st)?': '+stats(e.st):e.wd?`: ${e.wd} weapon damage`:''}${e.ph>1?' (not in the game yet)':''}</option>`).join('')}${idleEnch(k).length?`<optgroup label="No DPS">${idleEnch(k).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${eStats(e)?': '+eStats(e):''}</option>`).join('')}</optgroup>`:''}</select></label>`:''}${I[w.id]?.sfx?.length?`<label class="all">Random suffix<select id="sx"><option value="0">No suffix</option>${I[w.id].sfx.map(x=>`<option value="${x[0]}" ${x[0]==w.sfx?'selected':''}>${esc(x[1])}: ${stats(x[2])}</option>`).join('')}</select></label>`:''}</div>
    <div class="list" id="list"></div></div></div>`
   if($('#sx'))$('#sx').onchange=e=>{w.sfx=+e.target.value;changed()}
   $$('.slot').forEach(b=>b.onclick=()=>{U.slot=+b.dataset.s;F.q='';D={};gearTab();deltas()})
@@ -632,9 +652,37 @@ const parseT=s=>{const p=(s||'').split('-');return T.map((t,i)=>t.t.map((x,j)=>M
 const showT=b=>b.map(t=>t.join('').replace(/0+$/,'')).join('-').replace(/-+$/,'')
 const sum=a=>a.reduce((x,y)=>x+y,0)
 function legal(b){return sum(b.map(sum))<=51&&T.every((t,i)=>t.t.every((x,j)=>!b[i][j]||(b[i][j]<=x.m&&sum(t.t.map((y,n)=>y.r<x.r?b[i][n]:0))>=5*x.r&&(x.p===undefined||b[i][x.p]>=t.t[x.p].m))))}
-let PV={},pvKey=''
-/// DPS of one point more or less, for the tooltips.
-async function pointValues(){const k=JSON.stringify(S.setup);if(k==pvKey)return;pvKey=k;PV={};await new Promise(r=>setTimeout(r,120));if(pvKey!=k)return;try{const r=await api('points',{setup:S.setup});if(pvKey==k)for(const[t,d,v]of r.points)(PV[t]??={})[d]=v}catch{}if(U.tab=='Talents'&&tipEl){const e=tipEl;tipEl=null;const b=e.getBoundingClientRect();if(e.isConnected)showTip(e,b.right-10,b.top)}}
+let PV={},pvKey='',BD=[],bdKey=''
+/// DPS of one point more or less, shown beside every talent, and what the ready-made builds do with the same character.
+async function pointValues(){
+  const k=JSON.stringify(S.setup),b=JSON.stringify({...S.setup,talents:0});if(k==pvKey&&b==bdKey)return
+  const more=b!=bdKey;pvKey=k;bdKey=b;await new Promise(r=>setTimeout(r,120));if(pvKey!=k){if(more&&bdKey==b)bdKey='';return}
+  try{
+    const r=await api('points',{setup:S.setup});if(pvKey==k){PV={};for(const[t,d,v]of r.points)(PV[t]??={})[d]=v;paintTalents()}
+    if(more){const v=await api('variants',{setup:S.setup,variants:INFO.talents.map(t=>({talents:t.talents}))});for(let i=0;i<200&&simmed!=k&&JSON.stringify(S.setup)==k;i++)await new Promise(r=>setTimeout(r,30));if(bdKey==b&&simmed==k){BD=v.rows.map(x=>last.dps+x[0]);paintTalents()}else if(bdKey==b)bdKey=''}
+  }catch{if(pvKey==k)pvKey='';if(bdKey==b&&more)bdKey=''}
+  if(U.tab=='Talents'&&pvKey!=JSON.stringify(S.setup))pointValues()
+  if(U.tab=='Talents'&&tipEl){const e=tipEl;tipEl=null;const b=e.getBoundingClientRect();if(e.isConnected)showTip(e,b.right-10,b.top)}
+}
+/// Mutilate does nothing without a dagger in the main hand.
+const noDagger=n=>ROGUE&&n=='Mutilate'&&I[S.setup.gear[14].id]?.wt!='Dagger'
+/// What to write beside a talent with `n` points: what its last point is worth, or what a first one would add.
+function worthOf(id,n){
+  const[i,j]=id.split('.').map(Number),v=PV[id];if(!v||!INFO.useful[i].includes(j)||noDagger(T[i].t[j].n))return null
+  if(n)return v[-1]===undefined?null:{v:-v[-1],t:v[-1]>.05?'−'+v[-1].toFixed(1):Math.max(0,-v[-1]).toFixed(1),c:v[-1]>.05?'bad':v[-1]>-.05?'dim':''}
+  return v[1]===undefined||Math.abs(v[1])<.05?null:{v:v[1],t:sign(v[1]),c:v[1]>0?'good':'bad'}
+}
+/// Writes the numbers into the talent page without redrawing it.
+function paintTalents(){
+  if(U.tab!='Talents'||!$('.trees'))return
+  const b=parseT(S.setup.talents),all=[]
+  T.forEach((t,i)=>t.t.forEach((x,j)=>{const id=`${i}.${j}`,w=worthOf(id,b[i][j]),e=$(`[data-v="${id}"]`);e.className='';e.textContent='';if(w){e.className=w.c;e.textContent=w.t}all.push({id,x,n:b[i][j],w})}))
+  const row=(a,plus)=>`<tr data-t="${a.id}"><td>${esc(a.x.n)}</td><td class="${plus?'good':''}">${a.w.t} DPS</td></tr>`,pad=l=>[...l,...Array(4).fill('<tr><td>&nbsp;</td><td></td></tr>')].slice(0,4).join('')
+  const mine=all.filter(a=>a.n&&a.w).sort((a,b)=>a.w.v-b.w.v),none=all.filter(a=>a.n&&!INFO.useful[a.id.split('.')[0]].includes(+a.id.split('.')[1])).reduce((t,a)=>t+a.n,0)
+  $('#weak').innerHTML=pad(mine.slice(0,4).map(a=>row(a)));$('#none').textContent=none?`${none} more add${none==1?'s':''} no DPS`:''
+  $('#strong').innerHTML=pad(all.filter(a=>!a.n&&a.w?.v>.05).sort((a,b)=>b.w.v-a.w.v).slice(0,4).map(a=>row(a,1)))
+  $$('[data-p]').forEach(e=>{const no=noDagger(INFO.talents[e.dataset.p].name),o=$('i',e);o.className=no?'dim':'';o.textContent=no?'needs a dagger':BD[e.dataset.p]?BD[e.dataset.p].toFixed(1):''})
+}
 function tipTalent(id){
   const[i,j]=id.split('.').map(Number),x=T[i].t[j],b=parseT(S.setup.talents),n=b[i][j],use=INFO.useful[i].includes(j),v=PV[id]||{},L=[]
   L.push(`<div class="nm">${esc(x.n)}</div><div>Rank ${n}/${x.m}</div>`)
@@ -645,15 +693,26 @@ function tipTalent(id){
   L.push('<hr>');if(!use)L.push('<div class="n">Does not change your damage</div>');else{if(v[-1]!==undefined)L.push(`<div>One point less: <span class="${v[-1]<-.05?'bad':'n'}">${sign(v[-1])} DPS</span></div>`);if(v[1]!==undefined)L.push(`<div>One point more: <span class="${v[1]>.05?'good':'n'}">${sign(v[1])} DPS</span></div>`)}
   return L.join('')
 }
-const TI=ME.trees, TX=c=>18+c*72, TY=r=>16+r*70
+const TI=ME.trees
+let CW=72,RH=69;const TX=c=>16+c*CW,TY=r=>14+r*RH
 function talentTab(){
   const b=parseT(S.setup.talents),left=51-sum(b.map(sum)),can=(i,j)=>{const n=clone(b);n[i][j]++;return n[i][j]<=T[i].t[j].m&&legal(n)}
-  const arrow=(i,t,j)=>{const x=t.t[j];if(x.p===undefined)return'';const p=t.t[x.p],ok=b[i][x.p]>=p.m,c=ok?'#e6b93c':'#5b676b',x1=TX(p.c)+22,y1=TY(p.r)+22,x2=TX(x.c)+22,y2=TY(x.r)+22
+  const arrow=(i,t,j)=>{const x=t.t[j];if(x.p===undefined)return'';const p=t.t[x.p],ok=b[i][x.p]>=p.m&&b[i][j]>0,c=ok?'#e6b93c':'#5b676b',x1=TX(p.c)+22,y1=TY(p.r)+22,x2=TX(x.c)+22,y2=TY(x.r)+22
     const d=p.r==x.r?`M${x1+(x2>x1?22:-22)} ${y1}H${x2+(x2>x1?-29:29)}`:p.c==x.c?`M${x1} ${y1+22}V${y2-29}`:`M${x1+(x2>x1?22:-22)} ${y1}H${x2}V${y2-29}`
-    return`<path d="${d}" fill="none" stroke="#000" stroke-width="8"/><path d="${d}" fill="none" stroke="${c}" stroke-width="4" marker-end="url(#h${ok?1:0})"/>`}
-  $('#tab').innerHTML=`<div class="row">${INFO.talents.map((t,i)=>`<button data-p="${i}">${t.name}</button>`).join('')}<input id="ts" value="${esc(S.setup.talents)}" style="width:285px" aria-label="Talent string"><button class="go" id="bt">Find the best talents</button><button id="ct">Compare</button><button id="tz">Reset</button><span style="color:var(--gold)">${left} point${left==1?'':'s'} left</span></div>
-  <div class="trees">${T.map((t,i)=>`<div class="tw"><header>${icon(TI[i],'m')}${t.n}<span>${sum(b[i])}</span></header><div class="tree" style="background-image:linear-gradient(#0d1416b0,#0d1416c8),url('${t.bg}')"><svg aria-hidden="true"><defs>${[0,1].map(o=>`<marker id="h${o}" viewBox="0 0 8 8" refX="3" refY="4" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${o?'#e6b93c':'#5b676b'}"/></marker>`).join('')}</defs>${t.t.map((x,j)=>arrow(i,t,j)).join('')}</svg>${t.t.map((x,j)=>`<button class="t ${b[i][j]==x.m?'full has':b[i][j]?'has':can(i,j)?'can':''}" style="left:${TX(x.c)}px;top:${TY(x.r)}px" data-t="${i}.${j}" aria-label="${esc(x.n)}, ${b[i][j]} of ${x.m}">${pic(x.i)}<span>${b[i][j]}</span></button>`).join('')}</div></div>`).join('')}</div>
-  <p class="dim small" style="margin-top:12px">Click adds a point, right-click or Shift-click takes one. Hover a talent to see what one point more or less is worth to you.</p>`
+    return`<path d="${d}" fill="none" stroke="#000" stroke-width="8"/><path d="${d}" fill="none" stroke="${c}" stroke-width="4" marker-end="url(#h${i}${ok?1:0})"/>`}
+  const n=INFO.talents.length,same=t=>showT(parseT(t))==showT(b)
+  $('#tab').innerHTML=`<div class="builds" style="--n:${n}">${INFO.talents.map((t,i)=>`<button data-p="${i}" class="${n<4?'few':''}" aria-pressed="${same(t.talents)}" data-tip="With your gear, buffs and rotation"><span>${t.name}</span><i></i></button>`).join('')}</div>
+  <div class="trees">${T.map((t,i)=>`<div class="tw"><header>${icon(TI[i],'m')}${t.n}<span>${sum(b[i])}</span></header><div class="tree" style="background-image:linear-gradient(#0d1416c4,#0d1416d8),url('${t.bg}')"><svg aria-hidden="true"></svg>${t.t.map((x,j)=>`<button class="t ${b[i][j]==x.m?'full has':b[i][j]?'has':can(i,j)?'can':''}" data-t="${i}.${j}" aria-label="${esc(x.n)}, ${b[i][j]} of ${x.m}">${pic(x.i)}<span>${b[i][j]}</span></button><div class="tv ${b[i][j]?'has':''}"><b>${b[i][j]}/${x.m}</b><i data-v="${i}.${j}"></i></div>`).join('')}</div></div>`).join('')}</div>
+  <div class="g3" style="margin-top:16px"><section class="panel"><h3 class="head">Your weakest points<span id="none"></span></h3><table class="pts" id="weak"></table></section><section class="panel"><h3 class="head">Strongest points you don't have</h3><table class="pts" id="strong"></table></section>
+  <section class="panel"><h3 class="head">${51-left} of 51 points spent<span>${left?`${left} left`:''}</span></h3><input id="ts" value="${esc(S.setup.talents)}" style="width:100%" aria-label="Talent string"><button class="go" id="bt" style="width:100%;margin:10px 0">Find the best talents</button><div class="acts"><button id="ct">Compare</button><button id="tz">Reset</button></div></section></div>
+  <p class="dim small" style="margin-top:12px;max-width:none">Click adds a point, right-click or Shift-click takes one. White is what you would lose without the last point, green what a first point would add.</p>`
+  const lay=()=>{const box=$('.trees');if(!box)return;const w=$('.tree').clientWidth;CW=(w-20)/4;box.classList.toggle('slim',CW<86);const slim=CW<86,rest=$('.trees').nextElementSibling
+    // as high as the window allows, so that the page neither scrolls nor ends halfway
+    const high=innerWidth<1181?500:Math.max(500,Math.min(660,innerHeight-($('.tree').getBoundingClientRect().top+scrollY)-rest.offsetHeight-76));RH=(high-17)/7
+    $$('.tree').forEach(el=>el.style.height=high+'px')
+    $$('.tree').forEach((el,i)=>{const t=T[i],at=$$('.t',el),v=$$('.tv',el);t.t.forEach((x,j)=>{at[j].style.left=TX(x.c)+'px';at[j].style.top=TY(x.r)+'px';v[j].style.left=TX(x.c)+(slim?-9:51)+'px';v[j].style.top=TY(x.r)+(slim?46:0)+'px'})
+      $('svg',el).innerHTML=`<defs>${[0,1].map(o=>`<marker id="h${i}${o}" viewBox="0 0 8 8" refX="3" refY="4" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${o?'#e6b93c':'#5b676b'}"/></marker>`).join('')}</defs>${t.t.map((x,j)=>arrow(i,t,j)).join('')}`})}
+  lay();new ResizeObserver(lay).observe($('.trees'));paintTalents()
   $$('[data-p]').forEach(e=>e.onclick=()=>{S.setup.talents=INFO.talents[e.dataset.p].talents;changed()})
   $('#ts').onchange=async e=>{const v=e.target.value.trim();try{const c=await api('check',{...S.setup,talents:v});if(c.problem)throw Error(c.problem);S.setup.talents=showT(parseT(v));changed()}catch(x){alertBox(x.message[0].toUpperCase()+x.message.slice(1)+'.');e.target.value=S.setup.talents}}
   $('#tz').onclick=()=>{S.setup.talents='';changed()}
@@ -677,22 +736,20 @@ const bare=t=>norm(t).replace(/^(let \w+\s*=\s*)[\d.]+/gm,'$1#')
 const rotKin=t=>{const k=INFO.rotations.find(r=>bare(r.text)==bare(t));return k&&norm(k.text)!=norm(t)?k:null}
 const rotName=t=>INFO.rotations.find(r=>norm(r.text)==norm(t))?.name||Object.entries(S.sets).find(([,x])=>norm(x)==norm(t))?.[0]||'Edited'
 /// What comparing the rogue with Warcraft Logs has shown, in totals.
-const LESSONS=`<h3>What real rogues do</h3><p>From 889 ranked kills on Warcraft Logs, December 2026, each simulated with the player's own gear, talents and fight length.</p>
-  <table class="small" style="max-width:560px;margin-bottom:12px"><tr><th>Build</th><th>Fights</th><th>Real against simulated</th></tr>${[['Death Mark',288,105],['Mutilate',277,101],['Combat with Venom',216,102],['Combat with Adrenaline Rush',84,104],['Hemorrhage',18,97]].map(([n,f,p])=>`<tr><td>${n}</td><td>${f}</td><td>${p}%</td></tr>`).join('')}</table>
-  <ul style="max-width:680px;margin:0 0 12px;padding-left:20px;line-height:1.45"><li>They follow the guides: Eviscerate at 3 to 4 combo points with Mutilate and at 5 with Combat, Slice and Dice at 1 to 3. Death Mark builds use Death Mark and Rupture at 4 to 5 and leave Slice and Dice out.</li>
+const LESSONS=`<section class="panel"><h2>What real rogues do</h2><p>From 889 ranked kills on Warcraft Logs, December 2026, each simulated with the player's own gear, talents and fight length.</p>
+  <div class="g2"><div><table class="small"><tr><th>Build</th><th>Fights</th><th>Real against simulated</th></tr>${[['Death Mark',288,105],['Mutilate',277,101],['Combat with Venom',216,102],['Combat with Adrenaline Rush',84,104],['Hemorrhage',18,97]].map(([n,f,p])=>`<tr><td>${n}</td><td>${f}</td><td>${p}%</td></tr>`).join('')}</table><p class="small dim" style="margin:10px 0 0">The table shows the median player, without 6 fights with other talents. Rankings hold each player's best kill, so this is how good evenings go, and 18 Hemorrhage fights are too few to say much.</p></div>
+  <ul style="margin:0;padding-left:20px;line-height:1.45"><li>They follow the guides: Eviscerate at 3 to 4 combo points with Mutilate and at 5 with Combat, Slice and Dice at 1 to 3. Death Mark builds use Death Mark and Rupture at 4 to 5 and leave Slice and Dice out.</li>
   <li>Combat players save up 5 combo points, while Tuned Combat uses Eviscerate from 1 on. The hits in the logs support it, but no raid has shown it yet. It needs clean play and a fight that is not too short.</li>
   <li>Nobody plays Backstab.</li>
-  <li>570 of the 889 use Goblin Sapper Charge. You can switch explosives on under Fight and buffs. Much of their damage goes to adds, which are not simulated.</li></ul>
-  <p class="small dim">The table shows the median player, without 6 fights with other talents. Rankings hold each player's best kill, so this is how good evenings go, and 18 Hemorrhage fights are too few to say much.</p>`
+  <li>570 of the 889 use Goblin Sapper Charge. You can switch explosives on under Fight and buffs. Much of their damage goes to adds, which are not simulated.</li></ul></div></section>`
 function rotTab(){
   const cur=rotName(S.setup.apl)
-  $('#tab').innerHTML=`<div class="row"><label>Rotation <select id="rs">${cur=='Edited'?`<option selected value="Edited">${rotKin(S.setup.apl)?rotKin(S.setup.apl).name+', numbers changed':'Edited'}</option>`:''}${INFO.rotations.map(r=>`<option value="${esc(r.name)}" ${r.name==cur?'selected':''}>${r.name}, ${r.source}</option>`).join('')}${Object.keys(S.sets).map(n=>`<option ${n==cur?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button id="cmp" class="go">Compare all rotations</button><button id="tune">Tune the numbers</button><button id="keep">Save as</button></div>
-  <div class="rot"><section><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. Energy costs, cooldowns and standing behind the boss are checked on their own.</p><ol id="plain"></ol></section>
-  <section><h2>The same as text, to edit</h2><p class="dim small">Every change is simulated as you type.</p><div class="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="apl" spellcheck="false" aria-label="Rotation"></textarea></div><p id="msg" class="small" style="min-height:1.5em"></p></section></div>
+  $('#tab').innerHTML=`<div class="stack"><section class="panel fields"><label style="grid-column:span 2">Rotation<select id="rs">${cur=='Edited'?`<option selected value="Edited">${rotKin(S.setup.apl)?rotKin(S.setup.apl).name+', numbers changed':'Edited'}</option>`:''}${INFO.rotations.map(r=>`<option value="${esc(r.name)}" ${r.name==cur?'selected':''}>${r.name}, ${r.source}</option>`).join('')}${Object.keys(S.sets).map(n=>`<option ${n==cur?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button id="cmp" class="go">Compare all rotations</button><button id="tune">Tune the numbers</button><button id="keep">Save as</button></section>
+  <div class="rot"><section class="panel"><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. Energy costs, cooldowns and standing behind the boss are checked on their own.</p><ol id="plain"></ol></section>
+  <section class="panel"><h2>The same as text, to edit</h2><p class="dim small">Every change is simulated as you type.</p><div class="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="apl" spellcheck="false" aria-label="Rotation"></textarea></div><p id="msg" class="small" style="min-height:1.5em"></p></section></div>
   ${ROGUE?LESSONS:''}
-  <h3>How to write one</h3><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Tune the numbers searches for better ones. Everything after <code>#</code> is a note.</p>
-  <table class="small" style="margin-bottom:14px">${ME.help.map(([a,b])=>`<tr><td><code>${a}</code></td><td style="text-align:left">${b}</td></tr>`).join('')}</table>
-  <table class="small"><tr><td>Actions</td><td style="text-align:left">${ME.sayActions}</td></tr><tr><td>Constants</td><td style="text-align:left">${ME.consts}</td></tr></table>`
+  <section class="panel"><h2>How to write one</h2><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Tune the numbers searches for better ones. Everything after <code>#</code> is a note.</p>
+  <table class="small words">${ME.help.concat([['Actions',ME.sayActions],['Constants',ME.consts]]).map(([a,b],i)=>`<tr><td>${i<ME.help.length?`<code>${a}</code>`:a}</td><td>${b}</td></tr>`).join('')}</table></section></div>`
   const a=$('#apl');a.value=S.setup.apl;let t;const paint=()=>{$('#hl').innerHTML=colour(a.value)+'\n '};paint()
   const say=async()=>{try{const c=await api('check',S.setup);if($('#plain')){C=c.consts;IDLE=c.idle;$('#plain').innerHTML=plainList(S.setup.apl)}}catch{}};say()
   $('#plain').onpointerover=$('#plain').onfocusin=e=>{const n=e.target.closest('li')?.dataset.n;$$('#hl .ln').forEach(x=>x.classList.toggle('at',x.dataset.n===n))};$('#plain').onpointerleave=()=>$$('#hl .at').forEach(x=>x.classList.remove('at'))
@@ -782,7 +839,7 @@ const BUFF=MINE({mark_of_the_wild:'Gift of the Wild',kings:'Blessing of Kings',m
 /// The spells behind the buffs, in the rank that is simulated.
 const BSPELL={mark_of_the_wild:21850,kings:25898,might:25782,battle_shout:11551,strength_totem:10442,agility_totem:10627,windfury_totem:10614,leader_of_the_pack:17007,furious_howl:24597,arcane_intellect:23028,divine_spirit:27681,mana_spring:10497,blessing_of_wisdom:25894,sunder:11597,faerie_fire:9907,curse_of_recklessness:11717,gift_of_arthas:11371,judgement_of_wisdom:20355,sharpening_wheel:1307392,lodestone:1307254,enchanted_lute:1307234}
 const CAMP={sharpening_wheel:'Sharpening Wheel',lodestone:'Lodestone',enchanted_lute:'Enchanted Lute'}
-const BTIP={mark_of_the_wild:'+16 to all attributes',kings:'+10% to all attributes',might:'+112 attack power',battle_shout:'+115 attack power',strength_totem:'+42 Strength',agility_totem:'+77 Agility',windfury_totem:'20% chance on hit for an extra strike with 246 more attack power',leader_of_the_pack:'+3% crit',furious_howl:'+83 attack power, or Battle Shout',sharpening_wheel:'+34 Strength, or the Strength totem',lodestone:'+90 attack power, or Might',enchanted_lute:'+13 to all attributes, or Gift of the Wild',arcane_intellect:'+31 Intellect',divine_spirit:'+40 Spirit',mana_spring:'25 mana per 5 s',blessing_of_wisdom:'36 mana per 5 s',sunder:'2250 less armor, built up over the first seconds',faerie_fire:ROGUE?'505 less armor':'505 less armor, and you save the casts',curse_of_recklessness:'505 less armor, the same as Faerie Fire: only one counts',gift_of_arthas:'+8 physical damage per hit',judgement_of_wisdom:'hits restore 59 mana half the time'}
+const BTIP={mark_of_the_wild:'+16 to all attributes',kings:'+10% to all attributes',might:'+112 attack power',battle_shout:'+115 attack power',strength_totem:'+42 Strength',agility_totem:'+77 Agility',windfury_totem:'20% chance for an extra strike with 246 more attack power',leader_of_the_pack:'+3% crit',furious_howl:'+83 attack power, or Battle Shout',sharpening_wheel:'+34 Strength, or the Strength totem',lodestone:'+90 attack power, or Might',enchanted_lute:'+13 to all attributes, or Gift of the Wild',arcane_intellect:'+31 Intellect',divine_spirit:'+40 Spirit',mana_spring:'25 mana per 5 s',blessing_of_wisdom:'36 mana per 5 s',sunder:'2250 less armor, built up over the first seconds',faerie_fire:ROGUE?'505 less armor':'505 less armor, and you save the casts',curse_of_recklessness:'505 less armor, the same as Faerie Fire: only one counts',gift_of_arthas:'+8 physical damage per hit',judgement_of_wisdom:'hits restore 59 mana half the time'}
 const DEB=MINE({sunder:'Sunder Armor, 5 stacks',faerie_fire:ROGUE?'Faerie Fire':'Faerie Fire from someone else',curse_of_recklessness:'Curse of Recklessness',gift_of_arthas:'Gift of Arthas',judgement_of_wisdom:'Judgement of Wisdom'})
 const ONE=[['Food and drinks',x=>x.type==3&&!x.fx],['Flask',x=>x.type==2],['Weapon',x=>x.type==6],['Potion',x=>x.type==1]]
 const consWhat=x=>{const f=x.fx?.[0],a=f?.act?.[0],w=x.vs?.length?`${stats(x.vs[0][1])} for ${x.dur/60} min, only against ${x.vs.map(v=>MOB[v[0]]).join(' and ')}`:f?.k=='use'?`${Math.round(a.min)} to ${Math.round(a.max)} fire damage, every ${f.cd/60} min${f.cast?`, takes ${f.cast} s`:''}`:a?`${+(100*f.ch).toFixed(1)}% chance on hit for ${Math.round(a.min)} to ${Math.round(a.max)} fire damage`:stats({...x.st,sta:0})||x.d||(x.wd?`${x.wd} weapon damage`:'');return w&&w+(x.zone?', only in Hyjal and the Barrow Deeps':'')+(x.holiday?', holiday only':'')}
@@ -831,22 +888,23 @@ const worthTip=(n,label)=>{const w=W[n];return w?`<div class="nm">${esc(label)}<
 /// Writes the values onto the tiles without redrawing them.
 function paintWorth(){
   for(const t of $$('[data-w]')){const w=W[t.dataset.w],o=$('.v',t);if(!o)continue;o.textContent=w?Math.abs(w.v)<.05?'0':w.on?w.v.toFixed(1):sign(w.v):'';o.className='v '+(w&&!w.on&&w.v>.05?'good':w&&w.v<-.05?'bad':'');t.dataset.tip=w?worthTip(t.dataset.w,$('.l',t).textContent):''}
-  const x=$('#wsum');if(x)x.textContent=W.allc?`Your raid buffs and boss debuffs add ${W.allb.v.toFixed(0)} DPS together, your consumables ${W.allc.v.toFixed(0)}.`:'Working out the values.'
+  if($('#wsb')){$('#wsb').textContent=W.allb?`${W.allb.v.toFixed(0)} DPS together`:'Working out the values';$('#wsc').textContent=W.allc?`${W.allc.v.toFixed(0)} DPS together`:''}
 }
 function fightTab(){
   const s=S.setup,e=s.encounter,c=consAll(),on=id=>s.consumes.includes(id),one=ONE,what=consWhat,good=()=>true
   const chk=(o,k,l)=>`<label><input type="checkbox" data-o="${o}" data-k2="${k}" ${s[o][k]?'checked':''}>${l}</label>`
-  const buff=(k,l)=>`<div role="button" tabindex="0" class="tile ${s.buffs[k]?'on':''}" data-b="${k}" data-w="b.${k}" aria-pressed="${!!s.buffs[k]}">${icon(TIP.icons.buff[k],'m')}<span><span class="l">${named('spell',BSPELL[k],l)}</span><small>${BTIP[k]||''}</small></span><i class="v"></i></div>`
-  const cons=(x,g)=>`<div role="button" tabindex="0" class="tile ${on(x.id)?'on':''}" data-cn="${x.id}" data-g="${g}" data-w="c.${x.id}" aria-pressed="${on(x.id)}">${icon(TIP.icons.cons[x.id],'m')}<span><span class="l">${named('item',x.id,x.n)}</span><small>${esc(what(x))}</small></span><i class="v"></i></div>`
-  $('#tab').innerHTML=`<h2>Fight</h2><div class="row"><label>Length <input type="number" data-n="duration" value="${e.duration}" min="5" max="900"> s</label><label>give or take <input type="number" data-n="variation" value="${e.variation}" min="0"> s</label><label>Boss armor <input type="number" data-n="armor" value="${e.armor}"></label><label>Boss type <select data-n="mob_type">${['Other','Beast','Demon','Dragonkin','Elemental','Giant','Humanoid','Mechanical','Undead'].map((n,i)=>`<option value="${i}" ${i==e.mob_type?'selected':''}>${n}</option>`).join('')}</select></label></div>
-  <div class="cols">${ME.options.map(([k,l])=>chk('encounter',k,l)).join('')}${ME.own.map(([k,l])=>`<label><input type="checkbox" data-s1="${k}" ${s[k]?'checked':''}>${l}</label>`).join('')}</div>${ROGUE?poisonHtml():''}<div></div>
-  ${skillHtml()}
-  <h3>Raid buffs</h3><p class="small dim">The number on a tile is its DPS on this character: what you would lose without it, or, with a plus, what it would add. <span id="wsum"></span></p><div class="tiles">${Object.entries(BUFF).map(([k,l])=>buff(k,l)).join('')}</div><h3>On the boss</h3><div class="tiles">${Object.entries(DEB).map(([k,l])=>buff(k,l)).join('')}</div>
-  <details ${Object.keys(CAMP).some(k=>s.buffs[k])?'open':''}><summary>Campfire buffs, which do not work in raids</summary><div class="tiles">${Object.entries(CAMP).map(([k,l])=>buff(k,l)).join('')}</div></details>
-  <h3>Consumables</h3><div class="row"><button id="craid">Full raid set</button><button id="cnone">None</button></div>
-  ${one.map(([n,f])=>`<p class="dim small" style="margin:0 0 4px">${n}, one at a time</p><div class="tiles">${c.filter(f).filter(good).map(x=>cons(x,n)).join('')}</div>`).join('')}
-  <p class="dim small" style="margin:0 0 4px">Elixirs, scrolls and the rest. For each stat only the strongest elixir, scroll or Juju counts, and only one elixir with crit. Ground Scorpok Assay and R.O.I.D.S. stack with those, but not with each other.</p><div class="tiles">${c.filter(x=>!one.some(([,f])=>f(x))&&x.type!=5).map(x=>cons(x,'')).join('')}</div>
-  ${ROGUE?`<p class="dim small" style="margin:0 0 4px">Explosives, thrown when nothing else can be pressed. After any of them the others wait a minute. The first two need Engineering.</p><div class="tiles">${c.filter(x=>x.type==5).map(x=>cons(x,'')).join('')}</div>`:''}`
+  const buff=(k,l)=>`<div role="button" tabindex="0" class="tile ${s.buffs[k]?'on':''}" data-b="${k}" data-w="b.${k}" aria-pressed="${!!s.buffs[k]}">${icon(TIP.icons.buff[k])}<span><span class="l">${named('spell',BSPELL[k],l)}</span><small>${BTIP[k]||''}</small></span><i class="v"></i></div>`
+  const cons=(x,g)=>`<div role="button" tabindex="0" class="tile ${on(x.id)?'on':''}" data-cn="${x.id}" data-g="${g}" data-w="c.${x.id}" aria-pressed="${on(x.id)}">${icon(TIP.icons.cons[x.id])}<span><span class="l">${named('item',x.id,x.n)}</span><small>${esc(what(x))}</small></span><i class="v"></i></div>`
+  const num=(k,l,x='')=>`<label>${l}<input type="number" data-n="${k}" value="${e[k]}" ${x}></label>`,grid=x=>`<div class="tiles">${x}</div>`,say=t=>`<p class="dim small" style="margin:0 0 6px;max-width:none">${t}</p>`
+  $('#tab').innerHTML=`<div class="stack"><section class="panel"><h2>Fight</h2><div class="fields">${num('duration','Length in seconds','min="5" max="900"')}${num('variation','Give or take','min="0"')}${num('armor','Boss armor')}<label>Boss type<select data-n="mob_type">${['Other','Beast','Demon','Dragonkin','Elemental','Giant','Humanoid','Mechanical','Undead'].map((n,i)=>`<option value="${i}" ${i==e.mob_type?'selected':''}>${n}</option>`).join('')}</select></label>${ROGUE?poisonHtml():''}</div>
+  <div class="cols" style="margin:14px 0 0">${ME.options.map(([k,l])=>chk('encounter',k,l)).join('')}${ME.own.map(([k,l])=>`<label><input type="checkbox" data-s1="${k}" ${s[k]?'checked':''}>${l}</label>`).join('')}</div>
+  ${skillHtml()}</section>
+  <section><h3 class="head">Raid buffs and boss debuffs<span id="wsb"></span></h3>${say('The number on a tile is its DPS on this character: what you would lose without it or, with a plus, what it would add.')}${grid(Object.entries(BUFF).map(([k,l])=>buff(k,l)).join('')+Object.entries(DEB).map(([k,l])=>buff(k,l)).join(''))}
+  <details style="margin:12px 0 0" ${Object.keys(CAMP).some(k=>s.buffs[k])?'open':''}><summary>Campfire buffs, which do not work in raids</summary>${grid(Object.entries(CAMP).map(([k,l])=>buff(k,l)).join(''))}</details></section>
+  <section><h3 class="head">Consumables<span id="wsc"></span></h3><div class="row"><button id="craid">Full raid set</button><button id="cnone">None</button></div>
+  ${one.map(([n,f])=>say(`${n}, one at a time`)+grid(c.filter(f).filter(good).map(x=>cons(x,n)).join(''))).join('')}
+  ${say('Elixirs, scrolls and the rest. For each stat only the strongest elixir, scroll or Juju counts, and only one elixir with crit. Ground Scorpok Assay and R.O.I.D.S. stack with those, but not with each other.')}${grid(c.filter(x=>!one.some(([,f])=>f(x))&&x.type!=5).map(x=>cons(x,'')).join(''))}
+  ${ROGUE?say('Explosives, thrown when nothing else can be pressed. After any of them the others wait a minute. The first two need Engineering.')+grid(c.filter(x=>x.type==5).map(x=>cons(x,'')).join('')):''}</section></div>`
   const flip=(b,v)=>{b.classList.toggle('on',v);b.setAttribute('aria-pressed',v)}
   $$('[data-o]').forEach(x=>x.onchange=()=>{s[x.dataset.o][x.dataset.k2]=x.checked;changed(false)})
   $$('[data-b]').forEach(x=>x.onclick=()=>{const k=x.dataset.b;s.buffs[k]=!s.buffs[k];flip(x,s.buffs[k]);changed(false)})
@@ -859,7 +917,7 @@ function fightTab(){
 }
 /// Poisons, one for each hand. Automatic takes what is best for the build; tried on every build of wowsims.
 const POISON=[[0,'Automatic'],[8928,'Instant Poison'],[8985,'Deadly Poison IV'],[20844,'Deadly Poison V, from a book'],[1,'None']]
-const poisonHtml=()=>`<div class="row" style="margin-top:10px">${['Poison on the main hand','Off hand'].map((l,h)=>`<label>${l} <select data-psn="${h}">${POISON.map(([v,n])=>`<option value="${v}" ${v==(S.setup.poisons?.[h]||0)?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}<span class="dim small">Automatic puts Instant and Deadly Poison where they do more for your build.</span></div>`
+const poisonHtml=()=>['Main hand poison','Off hand poison'].map((l,h)=>`<label data-tip="Automatic puts Instant and Deadly Poison where they do more for your build.">${l}<select data-psn="${h}">${POISON.map(([v,n])=>`<option value="${v}" ${v==(S.setup.poisons?.[h]||0)?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')
 const showWorth=()=>worth()?.then(()=>{if(U.tab=='Fight and buffs')paintWorth()})
 
 // ------------------------------------------------------------ find the best
@@ -919,21 +977,21 @@ function mustWire(){
 function bulkTab(){
   const B=S.bulk,mine=B.mode=='mine',picked=LAB.map((_,k)=>k).filter(k=>B.slots[k].length||B.ench[k].length)
   $('#tab').innerHTML=`<div class="modes" role="radiogroup" aria-label="What to search">${[['db','Search every item in the game','Finds the best gear, enchants, talents and rotation for you. Nothing to pick.'],['mine','Only compare items I pick','For choosing between items you have or could get.']].map(([v,t,d])=>`<label class="mode"><input type="radio" name="m" value="${v}" ${B.mode==v?'checked':''}><span><b>${t}</b><small>${d}</small></span></label>`).join('')}</div>
-  <section id="what"><h2>What to try</h2>
+  <section id="what" class="g2"><section class="panel"><h2>What to try</h2>
   ${mine?`<p>${picked.length?`Every combination of these items with what you wear${B.enc!==false?', each with the enchants that suit it best':''}.`:`You have not picked any items, so this only looks for better ${[B.enc!==false&&'enchants',B.freeMine&&'talents',B.rot.length&&'rotations'].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')||'enchants or talents, once you tick them below,'} for what you wear. To find the best items too, choose <b>Search every item in the game</b>.`}</p>
     ${picked.map(k=>`<div class="pool"><span class="dim">${LAB[k]}</span><span>${B.slots[k].map(id=>`<span class="chip">${nameI({id})}<button class="bare" data-del="${k}.${id}" aria-label="Remove">×</button></span>`).join('')}${B.slots[k].length?`<span class="dim small">against</span> `:''}<span class="chip plain">${nameI(S.setup.gear[k],k)}</span>${B.ench[k].length?`<span class="chip plain">${B.ench[k].length} enchant${B.ench[k].length>1?'s':''} picked<button class="bare" data-noen="${k}" aria-label="Remove the picked enchants">×</button></span>`:''}</span></div>`).join('')}
     <p class="small dim" style="margin:12px 0 4px">Add items for</p><div class="row slots">${LAB.map((l,k)=>`<button class="small" data-add="${k}">${l}</button>`).join('')}</div>
     ${B.enc===false?`<p class="small dim" style="margin:10px 0 4px">Pick enchants for</p><div class="row slots">${LAB.map((l,k)=>canEnch(k)?`<button class="small" data-en="${k}">${l}</button>`:'').join('')}</div>`:''}
     <div class="row" style="margin-top:12px"><button id="paste">Paste items</button>${picked.length?'<button id="clr">Clear the list</button>':''}</div>`
   :`<p>Starts from your character and climbs: every item, enchant and talent that could help, then every combination of the ones that came close. Items and enchants that another one beats in every stat are skipped.</p>
-    <div class="row"><label>Item level up to <input type="number" id="mil" value="${B.maxil}"></label><label><select id="mph"><option value="1" ${B.phase==1?'selected':''}>In the game now (Phase 1)</option><option value="9" ${B.phase==9?'selected':''}>Also what is not in the game yet</option></select></label><label>Quality up to <select id="mq">${['','','Uncommon','Rare','Epic','Legendary'].map((n,i)=>n?`<option value="${i}" ${(B.quality||5)==i?'selected':''}>${n}</option>`:'').join('')}</select></label></div>
-    <p class="small dim" style="margin-bottom:2px">Keep the item I wear in</p><div class="row">${LAB.map((l,k)=>`<label class="small"><input type="checkbox" data-lock="${k}" ${B.lock.includes(k)?'checked':''}>${l}</label>`).join('')}</div>
+    <div class="fields f3"><label>Item level up to<input type="number" id="mil" value="${B.maxil}"></label><label>Items<select id="mph"><option value="1" ${B.phase==1?'selected':''}>In the game now (Phase 1)</option><option value="9" ${B.phase==9?'selected':''}>Also what is not in the game yet</option></select></label><label>Quality up to<select id="mq">${['','','Uncommon','Rare','Epic','Legendary'].map((n,i)=>n?`<option value="${i}" ${(B.quality||5)==i?'selected':''}>${n}</option>`:'').join('')}</select></label></div>
+    <p class="small dim" style="margin:14px 0 6px">Keep the item I wear in</p><div class="keep">${LAB.map((l,k)=>`<label class="small"><input type="checkbox" data-lock="${k}" ${B.lock.includes(k)?'checked':''}>${l}</label>`).join('')}</div>
     ${B.ban.length?`<p class="small">Never use: ${B.ban.map(id=>`<span class="chip">${nameI({id})}<button class="bare" data-unban="${id}" aria-label="Allow again">×</button></span>`).join('')}</p>`:''}`}
-  ${mustHtml()}
-  <h3>Enchants, talents and rotation</h3><div class="row"><label><input type="checkbox" id="fe" ${B.enc!==false?'checked':''}>Also find the best enchants</label>${mine&&B.enc!==false?`<select id="mph" aria-label="Enchants from"><option value="1" ${B.phase==1?'selected':''}>In the game now (Phase 1)</option><option value="9" ${B.phase==9?'selected':''}>Also what is not in the game yet</option></select>`:''}<label><input type="checkbox" id="fr" ${(mine?B.freeMine:B.free)?'checked':''}>Also find the best talents</label>${mine?'':`<label><input type="checkbox" id="fn" ${B.num?'checked':''}>Also tune the numbers of the rotation</label>`}</div>
+  </section><section class="panel">${mustHtml()}
+  <h3>Enchants, talents and rotation</h3><div class="cols"><label><input type="checkbox" id="fe" ${B.enc!==false?'checked':''}>Also find the best enchants</label>${mine&&B.enc!==false?`<select id="mph" aria-label="Enchants from"><option value="1" ${B.phase==1?'selected':''}>In the game now (Phase 1)</option><option value="9" ${B.phase==9?'selected':''}>Also what is not in the game yet</option></select>`:''}<label><input type="checkbox" id="fr" ${(mine?B.freeMine:B.free)?'checked':''}>Also find the best talents</label>${mine?'':`<label><input type="checkbox" id="fn" ${B.num?'checked':''}>Also tune the rotation's numbers</label><label><input type="checkbox" id="ar" ${B.allrot?'checked':''}>Also find the best rotation</label>`}</div>
   ${B.talents.length?`<p>Builds to try: ${B.talents.map((t,i)=>`<span class="chip">${esc(INFO.talents.find(x=>x.talents==t)?.name||t)}<button class="bare" data-dt="${i}" aria-label="Remove">×</button></span>`).join('')}</p>`:''}
-  ${mine?'':`<div class="row"><label><input type="checkbox" id="ar" ${B.allrot?'checked':''}>Also find the best rotation</label></div>`}<div class="row" ${!mine&&B.allrot?'hidden':''}><span class="dim">Rotations to try:</span>${[...INFO.rotations.map(r=>r.name),...Object.keys(S.sets)].map(n=>`<label class="small"><input type="checkbox" data-rot="${esc(n)}" ${B.rot.includes(n)||n==rotName(S.setup.apl)?'checked':''} ${n==rotName(S.setup.apl)?'disabled':''}>${esc(n)}</label>`).join('')}</div>
-  </section><div class="row" id="go"><button class="go" id="run">Find the best</button><span id="cnt" class="dim"></span></div><div id="res"></div>`
+  <div class="row" ${!mine&&B.allrot?'hidden':''}><span class="dim">Rotations to try:</span>${[...INFO.rotations.map(r=>r.name),...Object.keys(S.sets)].map(n=>`<label class="small"><input type="checkbox" data-rot="${esc(n)}" ${B.rot.includes(n)||n==rotName(S.setup.apl)?'checked':''} ${n==rotName(S.setup.apl)?'disabled':''}>${esc(n)}</label>`).join('')}</div>
+  </section></section><div class="row" id="go" style="margin:16px 0"><button class="go" id="run" style="min-width:200px;min-height:42px">Find the best</button><span id="cnt" class="dim"></span></div><div id="res"></div>`
   $$('[name=m]').forEach(x=>x.onchange=()=>{B.mode=x.value;save();bulkTab()})
   const on=(q,ev,f)=>$$(q).forEach(x=>x[ev]=()=>{f(x);save();bulkTab()})
   on('[data-del]','onclick',x=>{const[k,id]=x.dataset.del.split('.').map(Number);B.slots[k]=B.slots[k].filter(y=>y!=id)})
@@ -1178,7 +1236,7 @@ function fetchBar(){
 }
 function drawLogs(){
   clearTimeout(rTimer);if(RS.job.running)rTimer=setTimeout(async()=>{try{RS=await api('logs')}catch{}if(U.tab!='Real logs')return;RS.job.running?($('#lbar').innerHTML=fetchBar(),drawLogs.wire(),drawLogs.again()):logTab()},900)
-  if(!RS.key&&!R.parses.length||U.key){$('#tab').innerHTML=keyForm();$('#lsave').onclick=async()=>{const b=$('#lsave');b.disabled=true;$('#lerr').textContent='';try{await api('logs/key',{id:$('#lid').value,secret:$('#lsec').value});U.key=false;logTab()}catch(e){$('#lerr').textContent=e.message+'.'}finally{b.disabled=false}};$('#tab').querySelector('[data-l=keep]')?.addEventListener('click',()=>{U.key=false;drawLogs()});return}
+  if(!RS.key&&!R.parses.length||U.key){$('#tab').innerHTML=`<section class="panel">${keyForm()}</section>`;$('#lsave').onclick=async()=>{const b=$('#lsave');b.disabled=true;$('#lerr').textContent='';try{await api('logs/key',{id:$('#lid').value,secret:$('#lsec').value});U.key=false;logTab()}catch(e){$('#lerr').textContent=e.message+'.'}finally{b.disabled=false}};$('#tab').querySelector('[data-l=keep]')?.addEventListener('click',()=>{U.key=false;drawLogs()});return}
   $('#tab').innerHTML=`<h2>Compare with real parses</h2><div id="lbar">${fetchBar()}</div><div id="lout"></div>`
   drawLogs.wire();if(R.parses.length)compare();else if(!RS.job.running)$('#lout').innerHTML=`<p>Get parses downloads the ${ME.spec} damage rankings of every raid boss, with the gear and talents each parse was made with. It keeps them, so later updates only fetch what changed.</p>`
 }
