@@ -17,7 +17,7 @@ Switch between cat and rogue at the top of the page; each has its own address an
 - **Gear**: pick a slot and every item shows its simulated DPS difference for your character.
 - **Talents, Rotation, Fight and buffs**: every change is simulated at once. Beside each talent stands what its last point is worth, or what a first one would add.
 - **Find the best**
-  - *Search every item in the game*: climbs to the best gear, enchants, talents and rotation, from a Shred and a Claw build, and can tune the rotation's numbers too.
+  - *Search every item in the game*: climbs to the best gear, enchants, talents and rotation, from a Shred and a Claw build, and can tune the rotation's numbers too. *Keep all* leaves every item as it is, to find the talents and rotation for the gear you wear.
   - *Must have*: talents, items, enchants or a minimum of a stat that every result has to have, such as 2 of 2 in Feral Swiftness or a speed enchant on the boots. The search finds the best of everything else around it.
   - *Only compare items I pick*: every combination of the items, talent builds and rotations you list, each set of items with the enchants that suit it best.
 - **What each buff and consumable is worth** on your character: on its tile, and ranked under *Buff values*.
