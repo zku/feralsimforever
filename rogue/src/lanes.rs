@@ -158,7 +158,7 @@ pub struct Lanes<'a> {
     q_at: A<i32>, q_act: A<i32>,
     /// the next event of the slow path; the next end of Slice and Dice, Blade Flurry or Death Mark
     slow_at: A<i32>, fade_at: A<i32>, p_ready: Vec<A<i32>>,
-    late: [A<i32>; 3], early: [A<i32>; 3],
+    late: [A<i32>; 3], early: [A<i32>; 3], bomb: [A<i32>; NBOMB], bomb_at: A<i32>,
     key: A<u32>, rw: A<u32>, rs: A<u32>, rr: A<u32>, rx: A<u32>,
     dmg: A<f32>,
 }
@@ -219,7 +219,7 @@ impl<'a> Lanes<'a> {
             stacking: fi.uses.iter().any(|u| u.stack.is_some_and(|k| k.p > 0.0)), dagger: [on(fi.mh.extra), on(fi.oh.extra)],
             instant: [&fi.mh, &fi.oh].map(|h| if h.deadly { 0.0 } else { h.poison }), deadly_p: [&fi.mh, &fi.oh].map(|h| if h.deadly { h.poison } else { 0.0 }),
             swing: [ZI; 2], look: ZI, end: ZI, gcd: ZI, pend: ZI, pend_at: ZI, later: ZI, energy: Z, e_at: ZI, cp: Z, t: [ZI; 32], p: [Z; 64], rupture_next: ZI, rupture: Z, rupture_ap: Z, garrote_next: ZI, deadly: ZI, deadly_next: ZI, stacks: Z, held: Z, mark_cp: Z,
-            hack: ZI, again_at: ZI, wf: ZI, seal: ZI, grave: ZI, poised: ZI, knife: ZI, cold: ZI, stealth: ZI, flaw: ZI, q_at: ZI, q_act: ZI, slow_at: ZI, fade_at: ZI, p_ready: vec![ZI; fi.procs.len()], late: [ZI; 3], early: [ZI; 3],
+            hack: ZI, again_at: ZI, wf: ZI, seal: ZI, grave: ZI, poised: ZI, knife: ZI, cold: ZI, stealth: ZI, flaw: ZI, q_at: ZI, q_act: ZI, slow_at: ZI, fade_at: ZI, p_ready: vec![ZI; fi.procs.len()], late: [ZI; 3], early: [ZI; 3], bomb: [ZI; NBOMB], bomb_at: ZI,
             key: zero, rw: zero, rs: zero, rr: zero, rx: zero, dmg: Z,
         }
     }
@@ -251,7 +251,7 @@ impl<'a> Lanes<'a> {
         self.poised = zi(-1); self.knife = ZI; self.cold = ZI; self.stealth = zi(-(fi.stealth as i32)); self.flaw = ZI; self.q_at = zi(NEVER); self.q_act = ZI;
         self.slow_at = zi(self.s[0].armor_next); self.fade_at = zi(NEVER);
         for p in self.p_ready.iter_mut() { *p = ZI }
-        self.late = [ZI; 3]; self.early = [ZI; 3];
+        self.late = [ZI; 3]; self.early = [ZI; 3]; self.bomb = [ZI; NBOMB]; self.bomb_at = zi(if fi.bombs.is_empty() { NEVER } else { 0 });
         self.dmg = Z;
         if fi.prepull {
             // pressed 3 and 2 seconds before the pull; the energy for it is back by then
@@ -829,6 +829,10 @@ impl<'a> Lanes<'a> {
         look = si(any, gcd, look);
         self.look.put(m, look);
 
+        // ---- nothing to press: time for an explosive
+        let bomb = if fi.bombs.is_empty() { 0 } else { bits(m & !done & q.simd_ge(i(NEVER)) & !wait & !stealth & now.simd_ge(self.bomb_at.v())) };
+        if bomb != 0 { let (t, b) = (now.to_array(), best.to_array()); for l in each(bomb) { self.throw(l, t[l], b[l]) } }
+
         // ---- what the hits set off. Death Mark carries no poison
         let struck = landed;
         if bits(struck) != 0 { self.on_cast(&Landed { m: struck, off: i(0), totem: i(-1), venom: struck & !mark, w: i(0), sp: struck & (build | evis), dry: struck & (rupture | garrote), mk: struck & (expose | mark) }, b, now) }
@@ -910,6 +914,19 @@ impl<'a> Lanes<'a> {
         }
         if !instant { self.gcd[l] = now + GCD + if fi.gap > 0 { (self.s[l].rng.f() * fi.gap as f32) as i32 } else { 0 } }
         self.look[l] = if instant { now } else { self.gcd[l] };
+    }
+    /// As in engine.rs.
+    #[cold]
+    #[inline(never)]
+    fn throw(&mut self, l: usize, now: i32, n: f32) {
+        let v = &self.f.bombs;
+        let Some(k) = (0..v.len()).find(|&k| self.bomb[k][l] <= now) else { return };
+        let b = v[k];
+        if n < b.cast as f32 * 0.55e-6 { return }
+        for j in 0..v.len() { self.bomb[j][l] = if j == k { now + b.cd } else { self.bomb[j][l].max(now + b.wait) } }
+        self.bomb_at[l] = (0..v.len()).map(|j| self.bomb[j][l]).min().unwrap();
+        self.dmg[l] += (b.min + b.max) * 0.5 * self.d[SPELL][l];
+        if b.cast > 0 { self.gcd[l] = now + b.cast; self.look[l] = self.gcd[l] }
     }
     fn lane(l: usize) -> I { let mut a = ZI; a[l] = -1; a.v() }
     fn settle_one(&mut self, l: usize, now: i32) { self.settle(Self::lane(l), i(now)) }

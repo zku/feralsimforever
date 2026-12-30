@@ -28,8 +28,9 @@ pub const A_INSTANT: usize = 15;
 pub const A_DEADLY: usize = 16;
 pub const A_PROC: usize = 17;
 pub const A_EXTRA: usize = 18;
-pub const NA: usize = 19;
-pub const ANAME: [&str; NA] = ["Main hand", "Off hand", "Windfury Totem", "Sinister Strike", "Backstab", "Hemorrhage", "Mutilate (main hand)", "Mutilate (off hand)", "Ghostly Strike", "Shank", "Ambush", "Garrote", "Eviscerate", "Rupture", "Death Mark", "Instant Poison", "Deadly Poison", "Item procs", "Extra attacks"];
+pub const A_BOMB: usize = 19;
+pub const NA: usize = 20;
+pub const ANAME: [&str; NA] = ["Main hand", "Off hand", "Windfury Totem", "Sinister Strike", "Backstab", "Hemorrhage", "Mutilate (main hand)", "Mutilate (off hand)", "Ghostly Strike", "Shank", "Ambush", "Garrote", "Eviscerate", "Rupture", "Death Mark", "Instant Poison", "Deadly Poison", "Item procs", "Extra attacks", "Explosives"];
 
 pub const S1: i32 = 1_000_000;
 pub const NEVER: i32 = i32::MAX / 2;
@@ -198,6 +199,7 @@ pub struct Ready<'a> { pub f: &'a Fighter, /// the average damage of all plain s
     pub list: Vec<usize>, /// by stacks of Sunder Armor
     pub table: [Derived; 6] }
 pub const NBUF: usize = 24;
+pub const NBOMB: usize = 3;
 pub struct LogLine { pub t: f32, pub msg: String }
 
 impl<'a> Ready<'a> {
@@ -270,6 +272,8 @@ struct Sim<'a, 'b, const EXACT: bool, const LOG: bool> {
     held: f32, mark_cp: f32,
     hack: i32, again: i32, wf: i32, seal: i32, rushed: i32, grave: i32,
     poised: bool, knife: bool, cold: bool, stealth: bool, flaw: bool, exposed: bool,
+    /// when each explosive can be used again, and the first of them
+    bomb: [i32; NBOMB], bomb_at: i32,
     react: i32, gcd: i32, queued: Action, queued_at: i32,
     // mistakes: how late the end of Slice and Dice and of each bleed is noticed, and whether it is put up again too early
     late: [i32; 3], early: [bool; 3],
@@ -302,7 +306,7 @@ impl<'a, 'b, const EXACT: bool, const LOG: bool> Sim<'a, 'b, EXACT, LOG> {
         let mut s = Sim {
             f, r, det, log, dv: r.table[start], end, now: 0, swing: [0, if f.dual { (f.oh.speed * 5e5) as i32 } else { NEVER }], every: [0; 2], haste: 1.0, look: 0, energy: f.max_energy, e_tick: 0, e_phase: ph, cp: 0, t,
             rupture_next: NEVER, rupture_cp: 0, garrote_next: NEVER, deadly: -1, deadly_next: NEVER, stacks: 0, held: 0.0, mark_cp: 0.0, hack: 0, again: 0, wf: 0, seal: 0, rushed: -1, grave: 0,
-            poised: true, knife: false, cold: false, stealth: f.stealth, flaw: false, exposed: false, react: 250_000, gcd: 0, queued: Action::Pool, queued_at: NEVER, late: [0; 3], early: [false; 3],
+            poised: true, knife: false, cold: false, stealth: f.stealth, flaw: false, exposed: false, bomb: [0; NBOMB], bomb_at: if f.bombs.is_empty() { NEVER } else { 0 }, react: 250_000, gcd: 0, queued: Action::Pool, queued_at: NEVER, late: [0; 3], early: [false; 3],
             sunders: start, armor_next: if f.sunder { 1_500_000 } else { NEVER },
             aux: NEVER, b_exp: [NEVER; NBUF], b_n: [0; NBUF], b_from: [0; NBUF], p_ready: [0; NBUF], u_ready: [0; NBUF], stack_next: NEVER, pdot: [(NEVER, 0, 0.0, 0, S1, false); 8], dy: Dyn::default(), bh: 1.0,
             rw: Rng(mix(h ^ 1)), rs: Rng(mix(h ^ 2)), rr, rx: Rng(mix(h ^ 4)), dmg: [0.0; NA],
@@ -903,6 +907,33 @@ impl<'a, 'b, const EXACT: bool, const LOG: bool> Sim<'a, 'b, EXACT, LOG> {
         for i in 0..f.uses.len() { if f.uses[i].cat != CAT_POT { next = next.min(self.u_ready[i]) } }
         self.t[F_USE] = next;
     }
+    /// Nothing to press for the next `n` seconds: time for an explosive. True if the throw takes a moment.
+    #[cold]
+    #[inline(never)]
+    fn throw(&mut self, n: f32) -> bool {
+        let f = self.f;
+        let Some(k) = (0..f.bombs.len()).find(|&k| self.bomb[k] <= self.now) else { return false };
+        let b = f.bombs[k];
+        // at least half of the throw has to fit (a little more, as waiting times come in tenths of a second)
+        if n < b.cast as f32 * 0.55e-6 { return false }
+        for j in 0..f.bombs.len() { self.bomb[j] = if j == k { self.now + b.cd } else { self.bomb[j].max(self.now + b.wait) } }
+        self.bomb_at = (0..f.bombs.len()).map(|j| self.bomb[j]).min().unwrap();
+        let mean = (b.min + b.max) * 0.5;
+        let d = if !EXACT { self.spell_hit(b.min, b.max, false) } else {
+            self.det.casts[A_BOMB] += 1;
+            if self.rx.f() < self.dv.spell_miss { self.det.avoided[A_BOMB] += 1; 0.0 } else {
+                let crit = self.rx.f() < self.dv.spell_crit;
+                if crit { self.det.crits[A_BOMB] += 1 } else { self.det.hits[A_BOMB] += 1 }
+                (mean + (b.max - b.min) * (self.rx.f() - 0.5)) * if crit { 1.5 } else { 1.0 }
+            }
+        };
+        self.dmg[A_BOMB] += d;
+        if LOG { self.tell(format!("Explosive {d:.0}")) }
+        if b.cast == 0 { return false }
+        self.gcd = self.now + b.cast;
+        self.look = self.gcd;
+        true
+    }
     /// The rotation's turn, with the global cooldown ready.
     #[inline(always)]
     fn act_now(&mut self) {
@@ -915,7 +946,7 @@ impl<'a, 'b, const EXACT: bool, const LOG: bool> Sim<'a, 'b, EXACT, LOG> {
             let st = state(self.cp, self.stealth, self.t[F_WINDOW] > self.now, self.poised, knife, self.cold, self.f.eureka && self.t[F_RACE] > self.now);
             let a = if self.queued_at <= self.now { self.queued } else {
                 if EXACT { self.det.looks += 1 }
-                match self.r.f.prog.split().look(st, &x) { Ok(a) => a, Err(n) => return self.idle(n) }
+                match self.r.f.prog.split().look(st, &x) { Ok(a) => a, Err(n) => { if self.now >= self.bomb_at && !self.stealth && self.throw(n) { return } return self.idle(n) } }
             };
             let f = self.f;
             let a = if f.slips { self.slip(a) } else { a };

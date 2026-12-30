@@ -215,7 +215,13 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         for z in &zone { for (k, v) in z { *st.entry(k).or_default() += v } }
         let vs: Vec<Value> = list(&c["mobTypeStats"]).flat_map(|m| { let x = conv(&m["unitStats"]["stats"], &m["unitStats"]["pseudoStats"]); list(&m["mobTypes"]).filter(|_| !x.is_empty()).map(|t| json!([u(t), x])).collect::<Vec<_>>() }).collect();
         // Dragonbreath Chili: a fire proc in place of stats
-        let fx: Vec<Value> = if u(&c["id"]) != CHILI { vec![] } else { list(&c["itemEffects"]).filter_map(|e| {
+        let bomb = class::BOMBS.contains(&u(&c["id"]));
+        let fx: Vec<Value> = if bomb { list(&c["itemEffects"]).filter_map(|e| {
+            // the first damage is the enemy's; the sapper's second one is for whoever carries it
+            let (b, o) = (u(&e["buffId"]), &e["onUse"]);
+            let act = s.actions(b).into_iter().find(|a| a["t"] == "dmg")?;
+            Some(json!({"k": "use", "cd": f(&o["cooldownMs"]).max(f(&o["categoryCooldownMs"])) / 1000.0, "cat": u(&o["categoryId"]), "catcd": f(&o["categoryCooldownMs"]) / 1000.0, "dur": 0, "cast": f(&s.get(b)?["CastTimeMs"]) / 1000.0, "act": [act]}))
+        }).collect() } else if u(&c["id"]) != CHILI { vec![] } else { list(&c["itemEffects"]).filter_map(|e| {
             let b = u(&e["buffId"]); let r = s.get(b)?; let act = s.actions(s.fx(b).iter().map(|q| u(&q["TriggerID"])).find(|t| *t > 0)?);
             (!act.is_empty()).then(|| json!({"k": "proc", "mask": s.mask(b).unwrap_or(0) | s.dry(b), "ch": f(&r["ProcChance"]) / 100.0, "icd": f(&r["ICDMs"]) / 1000.0, "act": act}))
         }).collect() };

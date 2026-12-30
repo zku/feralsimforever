@@ -39,6 +39,10 @@ Everything above works for the rogue too: both hands with their own weapons and 
 - Poisons are set under *Fight and buffs*. *Automatic* puts Instant and Deadly Poison on the hand where they do more for the build.
 - *Find the best* picks weapons that fit the talents, so that Mutilate is judged with two daggers and not with the swords you wear.
 - The Adaptive rotation is wowsims' own, translated line by line. It picks its lines by your talents and weapons.
+- The other rotations: my reading of Wowhead's Combat, Assassination and Subtlety guides, and four that this simulator tuned, one for each way to play. Every rotation is meant for its own talents; Adaptive and *Find the best* choose for you.
+- At 180 s in good Phase 1 gear with full buffs and consumables: Combat with Sinister Strike 1188 (tuned), 1142 (Adaptive), 1132 (Wowhead); Venom 1213, 1154, 1150; Mutilate 1155, 1151, 1143; Hemorrhage 1211, 1202, 1175; Death Mark 1306, 1289, 1252. The tuned Combat list gains by using Eviscerate from one combo point on, because Ruthlessness often gives the point back and Relentless Strikes and the finisher itself pay for the energy. wowsims' own simulator agrees (Sinister Strike 977 to 1014, Venom 995 to 1051 with its preset gear). Players who react slowly or make many mistakes gain nothing from it.
+- Explosives (Goblin Sapper Charge, Dense Dynamite, SAF-T Clever Dynamite) are thrown when nothing else can be pressed. On one target they add 4 to 8 DPS over 180 s and 7 to 11 over 60 s. The player has to be able to use them: the first two need Engineering.
+- Compared with 889 ranked fights from Warcraft Logs, each simulated with the player's own gear, talents and fight length: the median player does 97% to 105% of the simulated DPS, depending on the build, with nearly the same number of button presses.
 - It has an engine of its own (`rogue/src/engine.rs`), which plays sixteen fights at a time like the cat's (`rogue/src/lanes.rs`): about 100,000 fights a second on one core. The cat does about 175,000, because a rogue has two weapons, poisons and extra attacks to look after. The two rogue engines agree within 0.05% for all builds and within 0.2% for every item, talent and kind of fight that was compared.
 
 How well it agrees with wowsims (version 1.0.167):
@@ -134,7 +138,7 @@ wowsims/forever checks the game for hotfixes every hour and publishes its data o
 
 ## Not modelled
 
-More than one target, pets from trinkets, explosives, weapon swapping, threat, and anything the boss does to you.
+More than one target (so no second target for Blade Flurry), pets from trinkets, explosives for the cat, weapon swapping, threat, and anything the boss does to you.
 
 ## Files
 

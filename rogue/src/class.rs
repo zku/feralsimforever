@@ -8,6 +8,8 @@ pub const NAME: &str = "rogue";
 pub const ID: u64 = 4;
 /// How Warcraft Logs calls class and spec.
 pub const LOGS: (&str, Option<&str>) = ("Rogue", None); // every tree
+/// Explosives that work on bosses: Goblin Sapper Charge, Dense Dynamite, SAF-T Clever Dynamite.
+pub const BOMBS: &[u64] = &[10646, 18641, 260814];
 pub const LOG_FILE: &str = "logs-rogue.json";
 /// db.json, tips.json, talents.json and meta.json, built in.
 pub const BUILT_IN: [&str; 4] = [include_str!("../../data/rogue/db.json"), include_str!("../../data/rogue/tips.json"), include_str!("../../data/rogue/talents.json"), include_str!("../../data/rogue/meta.json")];

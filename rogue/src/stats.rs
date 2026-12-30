@@ -142,6 +142,10 @@ pub struct Use { pub cd: i32, pub cat: u32, pub catcd: i32, pub buff: Option<usi
 #[derive(Clone, Copy, Debug)]
 pub struct UseStack { pub every: i32, pub p: f32, pub buff: usize }
 
+/// An explosive: its own cooldown and the one it puts on all of them, how long it takes to throw, and its fire damage.
+#[derive(Clone, Copy, Debug)]
+pub struct Bomb { pub cd: i32, pub wait: i32, pub cast: i32, pub min: f32, pub max: f32 }
+
 /// One weapon.
 #[derive(Clone, Copy, Debug, Default)]
 pub struct Hand {
@@ -192,13 +196,15 @@ pub struct Fighter {
     pub racial: Option<usize>, pub racial_cd: i32, pub eureka: bool, /// the undead's drain
     pub grave: f32,
     // --- temporary effects
-    pub buffs: Vec<BuffDelta>, pub buff_names: Vec<String>, pub procs: Vec<Proc>, pub uses: Vec<Use>, pub proc_names: Vec<String>, /// the offensive potion among the uses
+    pub buffs: Vec<BuffDelta>, pub buff_names: Vec<String>, pub procs: Vec<Proc>, pub uses: Vec<Use>, /// the one with the longest cooldown first
+    pub bombs: Vec<Bomb>, pub proc_names: Vec<String>, /// the offensive potion among the uses
     pub potion: Option<usize>,
     pub spell_crit: f32, pub spell_miss: f32,
     pub prog: std::sync::Arc<Program>,
 }
 
 pub const CAT_POT: u32 = 4;
+const BOMB: u32 = 24;
 pub const TEA: u32 = 7676;
 const JUJU_FLURRY: u32 = 12450;
 
@@ -292,7 +298,7 @@ impl Fighter {
             match c.ty {
                 1 => {
                     let dur = if c.dur > 0.0 { c.dur } else { 20.0 };
-                    fx.push((c.n.clone(), Fx::Use { cd: 120.0, cat: CAT_POT, catcd: 120.0, dur, stats: st, stack: None, charges: 0, act: vec![] }, 0));
+                    fx.push((c.n.clone(), Fx::Use { cd: 120.0, cat: CAT_POT, catcd: 120.0, dur, stats: st, stack: None, charges: 0, act: vec![], cast: 0.0 }, 0));
                 }
                 // one on each weapon that it fits; its crit is that weapon's alone
                 6 => for h in 0..2 { if let Some(i) = held[h] { let bit = match i.wt.as_deref() { Some("Axe") => 0, Some("Mace") => 4, Some("Sword") => 7, Some("Fist") => 13, Some("Dagger") => 15, _ => 31 }; if c.mask == 0 || c.mask >> bit & 1 == 1 { flat_dmg[h] += c.wd; stone_crit[h] += c.st.critp; raw.ap += c.st.ap } } },
@@ -361,6 +367,7 @@ impl Fighter {
         let mut procs: Vec<Proc> = vec![];
         let mut proc_names = vec![];
         let mut uses: Vec<Use> = vec![];
+        let mut bombs: Vec<Bomb> = vec![];
         let (mut head_rush, mut flaw, mut again_icd) = (false, 0.0f32, 0);
         let delta = |st: &St, dur: f64, max: u32| -> BuffDelta {
             let mut r2 = flat.raw; r2.add(st);
@@ -389,6 +396,8 @@ impl Fighter {
                     procs.push(Proc { mask: *mask, p: [p(0), p(1)], icd: us(*icd), act: a, src: proc_names.len() });
                     proc_names.push(name.clone());
                 }
+                // explosives wait for a moment without anything to press
+                Fx::Use { cat: BOMB, cd, catcd, cast, act, .. } => if let Some(Act::Dmg { min, max, .. }) = act.first() { bombs.push(Bomb { cd: us(*cd), wait: us(*catcd), cast: us(*cast), min: *min as f32, max: *max as f32 }) },
                 Fx::Use { cd, cat, catcd, dur, stats, stack, act, .. } => {
                     let a = acts(act, &mut buffs, &mut buff_names);
                     let buff = if *dur > 0.0 { buffs.push(delta(stats, *dur, 1)); buff_names.push(name.clone()); Some(buffs.len() - 1) } else { None };
@@ -414,6 +423,8 @@ impl Fighter {
             _ => (None, 0.0),
         };
         let racial = r.map(|(n, x)| { buffs.push(x); buff_names.push(n.into()); buffs.len() - 1 });
+        bombs.sort_by_key(|b| -b.cd);
+        bombs.truncate(crate::engine::NBOMB);
         if buffs.len() > crate::engine::NBUF { return Err("too many temporary effects at once".into()) }
 
         let (muti_ok, stab_ok) = (t.a(16) > 0.0 && hands[0].dagger && hands[1].dagger, hands[0].dagger && e.behind);
@@ -466,7 +477,7 @@ impl Fighter {
             slips: e.slips != Slips::default(), gap: longest(e.slips.gap_ms), late_cd: longest(e.slips.shift_ms), late_down: longest(e.slips.bleed_ms), early: chance(e.slips.early), wrong: chance(e.slips.wrong),
             dur: e.duration, var: e.variation, stealth: s.stealth, prepull: s.prepull,
             racial, racial_cd: us(racial_cd), eureka: gnome, grave: if is("Undead") { kn(health * k.grave_share) } else { 0.0 },
-            buffs, buff_names, procs, uses, proc_names, potion, spell_crit: kn(spell_crit), spell_miss: kn(spell_miss), prog,
+            buffs, buff_names, procs, uses, bombs, proc_names, potion, spell_crit: kn(spell_crit), spell_miss: kn(spell_miss), prog,
         })
     }
 }

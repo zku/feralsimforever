@@ -66,7 +66,8 @@ pub struct Stack {
 pub enum Fx {
     Proc { mask: u32, #[serde(default)] ch: f64, #[serde(default)] ppm: f64, #[serde(default)] icd: f64, #[serde(default)] weapon: bool, /// main hand hits only
         #[serde(default)] mh: bool, #[serde(default)] only: u32, act: Vec<Act> },
-    Use { cd: f64, #[serde(default)] cat: u32, #[serde(default)] catcd: f64, dur: f64, #[serde(default)] stats: St, stack: Option<Stack>, #[serde(default)] charges: u32, #[serde(default)] act: Vec<Act> },
+    Use { cd: f64, #[serde(default)] cat: u32, #[serde(default)] catcd: f64, dur: f64, #[serde(default)] stats: St, stack: Option<Stack>, #[serde(default)] charges: u32, #[serde(default)] act: Vec<Act>, /// seconds it takes to use
+        #[serde(default)] cast: f64 },
     Wolfshead { energy: f64 },
     RipDur { s: f64 },
     ShiftCd { s: f64 },
@@ -189,7 +190,7 @@ pub struct Meta {
     /// the versions of the files it was made from
     pub tags: HashMap<String, String>,
 }
-pub const FORMAT: u32 = 5;
+pub const FORMAT: u32 = 6;
 impl Data {
     pub fn parse(json: [String; 3], meta: Meta) -> Result<Data, String> {
         let r: Raw = serde_json::from_str(&json[0]).map_err(|e| format!("db.json: {e}"))?;

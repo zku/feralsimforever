@@ -244,7 +244,7 @@ impl Fighter {
             match c.ty {
                 1 => { // offensive potion
                     let dur = if c.dur > 0.0 { c.dur } else { 20.0 };
-                    fx.push((c.n.clone(), Fx::Use { cd: 120.0, cat: CAT_POT, catcd: 120.0, dur, stats: st, stack: None, charges: 0, act: vec![] }, false));
+                    fx.push((c.n.clone(), Fx::Use { cd: 120.0, cat: CAT_POT, catcd: 120.0, dur, stats: st, stack: None, charges: 0, act: vec![], cast: 0.0 }, false));
                 }
                 6 => { wflat += c.wd; raw.add(&c.st) }
                 _ if matches!(c.ty, 4 | 11) || c.el => {
