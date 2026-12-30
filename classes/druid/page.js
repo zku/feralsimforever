@@ -23,4 +23,16 @@ PAGES.druid={title:'Feral druid',one:'cat',cls:'druid',spec:'feral',icon:'abilit
   hot:['rip','Rip','rake','Rake','ff','Faerie Fire'],cds:{shift:'Shifting Power',innervate:'Innervate',tea:'Thistle Tea',potion:'Mana Potion',rune:'Demonic Rune',ff:'Faerie Fire'},
   yes:{clearcasting:['Clearcasting is up','Clearcasting is not up'],stealth:['you are in Prowl','you are not in Prowl']},
   short:{'rip.missing':'(rip.down>=0)','rake.missing':'(rake.down>=0)','ff.missing':'(ff.remains<=0)'},
-  fight:['encounter','prowl','pummeler','prepull_clearcasting','bite_book','extra','extra_dps']}
+  fight:['encounter','prowl','pummeler','prepull_clearcasting','bite_book','extra','extra_dps'],
+  // what comparing with Warcraft Logs has shown, in totals
+  lessons:`<section class="panel"><h2>What real cats do</h2><p>From 890 ranked kills on Warcraft Logs, December 2026, each simulated with the player's own gear, talents and fight length.</p>
+  <div class="g2"><div><table class="small"><tr><th>Boss</th><th>Fights</th><th>Real against simulated</th></tr>${[['Bandalar',99,105],['Anara Chillwind',89,103],['Ancient of Decay',100,101],['Old Gloomlurker',100,100],['Sylvestris Dusksong',100,96],['Kathris the Haunted',99,94],['Gharalis the Abyssal',100,87],['Onyxia',100,85],['Time-Lost Battalion',100,84]].map(([n,f,p])=>`<tr><td>${n}</td><td>${f}</td><td>${p}%</td></tr>`).join('')}</table><p class="small dim" style="margin:10px 0 0">The table shows the median player, without 3 fights whose talents could not be read. Above 100% the fight adds something, such as explosives and other targets. Below, the cat has to move or wait. Rankings hold each player's best kill, so this is how good evenings go.</p></div>
+  <ul style="margin:0;padding-left:20px;line-height:1.45"><li>Nearly everybody plays the Shred build. A third of them leave out Feral Charge for a second point in Nature's Reach. With gear that is short of hit, that is worth about 12 DPS.</li>
+  <li>If another druid in the group has Leader of the Pack, you can leave it out and lose nothing, as 98 of them do.</li>
+  <li>750 of the 890 drink Mighty Rage, 38 Major Frenzy. They are right: for a cat it adds 1 to 2 DPS more.</li>
+  <li>633 have Flask of Natural Aggression, about 17 DPS in Hyjal and the Barrow Deeps, where it works.</li>
+  <li>617 throw explosives, most of them Goblin Sapper Charge. They work in Cat Form and add 6 to 10 DPS on the boss in a fight of 100 seconds.</li>
+  <li>256 start with the Manual Crowd Pummeler and change weapons after 30 seconds: 5 to 10 DPS over 100 seconds, less the better your real weapon is. You can switch both on under Fight and buffs.</li>
+  <li>They put Rip up with 5 combo points nine times out of ten and Bite with 5 and about 65 energy. That is what the simulator recommends too.</li>
+  <li>They press Shifting Power every 9.5 seconds. Every 8.2 would be possible.</li>
+  <li>They spend a third of their Clearcasting on Rake, Rip or Bite. On Shred it saves the most energy.</li></ul></div></section>`}
