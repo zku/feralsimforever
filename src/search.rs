@@ -385,7 +385,7 @@ impl<'a> Search<'a> {
         let first = kinds(&base).await;
         let Some(top) = first.first() else { return Ok((vec![], Row { p: base, a: Acc::default() })) };
         let mut done: Vec<Point> = vec![]; // where the climbs ended, and the best of what they passed
-        let mut lead = self.climb(sp, vec![top.p.clone()], &mut loss, &mut done, false).await.unwrap_or(top.p.clone());
+        let mut lead = self.climb(sp, vec![top.p.clone()], &mut loss, &mut done, false, 128).await.unwrap_or(top.p.clone());
         if !self.stopped() && (tals.len() > 1 || apls.len() > 1) {
             // the other kinds start from the gear just found: most of it suits any cat
             let row = kinds(&lead).await;
@@ -400,7 +400,7 @@ impl<'a> Search<'a> {
                 if self.stopped() { break }
                 self.view(|w| { w.phase = format!("climbing from start {} of {}", k + 2, n + 1); w.progress = 0.0 });
                 let mut l: Loss = HashMap::new();
-                self.climb(sp, vec![p], &mut l, &mut done, false).await;
+                self.climb(sp, vec![p], &mut l, &mut done, false, 48).await;
             }
             // every rotation as written, on the winners of the climbs
             let mut v = done.clone();
@@ -410,6 +410,49 @@ impl<'a> Search<'a> {
             if let Some(r) = ends.first() { if r.p != lead { loss.clear(); lead = r.p.clone() } }
             done = ends.into_iter().map(|r| r.p).collect();
         }
+        // A set pays only with several pieces at once, and often only after the rest has moved to suit it. So every set, and
+        // every two sets, are put on whole, and the best of them get climbs of their own.
+        let mut tried: Vec<Point> = vec![];
+        for turn in 0..3 {
+            if self.stopped() { break }
+            self.view(|w| w.phase = "whole sets".into());
+            // what every single change costs this very character
+            let mut set: HashSet<Point> = HashSet::from([lead.clone()]);
+            sp.around(&lead, &loss, &mut set, false);
+            let v: Vec<Point> = set.into_iter().filter(|p| p.wearable()).collect();
+            loss.clear();
+            learn_loss(&self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), 3000, 16).await.0, Some(&lead), &mut loss);
+            let mut set: HashSet<Point> = HashSet::new();
+            sp.set_moves(&lead, &loss, &mut set);
+            let ok = |p: &Point| p.wearable() && learn(&p.tal);
+            let v: Vec<Point> = std::iter::once(lead.clone()).chain(set.into_iter().filter(ok)).collect();
+            if v.len() < 2 { break }
+            let one = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), 24, 64).await.0;
+            let mut set: HashSet<Point> = one.iter().map(|r| r.p.clone()).collect();
+            for r in one.iter().filter(|r| r.p != lead).take(12) { sp.set_moves(&r.p, &loss, &mut set) }
+            let v: Vec<Point> = std::iter::once(lead.clone()).chain(set.into_iter().filter(ok)).collect();
+            let rows = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), 24, 128).await.0;
+            let top = rows.first().map_or(0.0, |r| r.a.dps());
+            let starts: Vec<Point> = rows.iter().filter(|r| r.p != lead && !tried.contains(&r.p) && r.a.dps() > 0.96 * top).take(if turn == 0 { 3 } else { 1 }).map(|r| r.p.clone()).collect();
+            if starts.is_empty() { break }
+            // what is far behind now does not come back because of a set: these climbs are short
+            let mut few = sp.clone();
+            for k in 0..NSLOT { few.slots[k].retain(|g| *g == lead.gear[k] || loss.get(&(k, *g)).is_some_and(|l| *l < 18.0)) }
+            for (k, p) in starts.iter().enumerate() {
+                if self.stopped() { break }
+                self.view(|w| { w.phase = format!("climbing from set {} of {}", k + 1, starts.len()); w.progress = 0.0 });
+                tried.push(p.clone());
+                let mut l: Loss = HashMap::new();
+                self.climb(&few, vec![p.clone()], &mut l, &mut done, false, 32).await;
+            }
+            if !done.contains(&lead) { done.push(lead.clone()) }
+            let ends = self.race(done.len() as u64, &|i| Some(done[i as usize].clone()), 24, 512).await.0;
+            let Some(r) = ends.first() else { break };
+            let same = r.p == lead;
+            lead = r.p.clone();
+            done = ends.into_iter().map(|r| r.p).collect();
+            if same { break }
+        }
         let mut list: Vec<Row> = vec![];
         // a minimum of some stat is a price first and a hard line in the last rounds
         let line = self.rules.filter(|r| !r.must.stats.is_empty());
@@ -417,7 +460,7 @@ impl<'a> Search<'a> {
         for round in 0..if hard { 3 } else { 6 } {
             if self.stopped() { break }
             if !hard && round == 3 { hard = true; line.unwrap().set_price(1000.0) }
-            if let Some(p) = self.climb(sp, std::iter::once(lead.clone()).chain(done.iter().take(3).cloned()).collect(), &mut loss, &mut done, true).await { lead = p }
+            if let Some(p) = self.climb(sp, std::iter::once(lead.clone()).chain(done.iter().take(3).cloned()).collect(), &mut loss, &mut done, true, 128).await { lead = p }
             if self.stopped() { break }
             // everything within reach of the winner, in every combination
             let mut near = Space::default();
@@ -427,7 +470,7 @@ impl<'a> Search<'a> {
             for (_, k, g) in close {
                 near.slots[k].push(g);
                 let n: u64 = near.dims(self.from()).iter().fold(1u64, |a, d| a.saturating_mul(d.len() as u64));
-                if n > 20_000 { near.slots[k].pop(); break }
+                if n > 5_000 { near.slots[k].pop(); break }
             }
             let d = near.dims(self.from());
             let total = d.iter().map(|x| x.len() as u64).product();
@@ -484,7 +527,7 @@ impl<'a> Search<'a> {
 
     /// Tries every single change to the few best characters until none helps; returns the best and adds it and its
     /// neighbours to `done`. `loss` collects how much each option costs against the best character.
-    async fn climb(&self, sp: &Space, mut beam: Vec<Point>, loss: &mut Loss, done: &mut Vec<Point>, thorough: bool) -> Option<Point> {
+    async fn climb(&self, sp: &Space, mut beam: Vec<Point>, loss: &mut Loss, done: &mut Vec<Point>, thorough: bool, last: u32) -> Option<Point> {
         const BEAM: usize = 4;
         let mut found: Vec<Point> = vec![];
         // plain steps until they stop paying, then, in a thorough climb, one with pairs of changes in talents and rotation numbers
@@ -503,8 +546,7 @@ impl<'a> Search<'a> {
             self.view(|w| w.total = v.len() as u64);
             let rows = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), 600, 16).await.0;
             if rows.is_empty() { break }
-            let lead = rows[0].a.dps();
-            for r in &rows { let diff: Vec<usize> = (0..NSLOT).filter(|&k| r.p.gear[k] != rows[0].p.gear[k]).collect(); if diff.len() == 1 && r.p.tal == rows[0].p.tal && r.p.apl == rows[0].p.apl { loss.insert((diff[0], r.p.gear[diff[0]]), lead - r.a.dps()); } }
+            learn_loss(&rows, None, loss);
             // gains in different slots nearly add up, so also take the best change of every slot at once: the best, the two best, ...
             let p0 = &beam[0];
             let mut jump = p0.clone();
@@ -518,7 +560,7 @@ impl<'a> Search<'a> {
             }
             // settle the front with more fights
             let front: Vec<Point> = rows.iter().take(48).map(|r| r.p.clone()).chain(beam.iter().take(1).cloned()).chain(jumps.into_iter().filter(|p| p.wearable())).collect::<HashSet<_>>().into_iter().collect();
-            let rows = self.race(front.len() as u64, &|i| Some(front[i as usize].clone()), 32, 128).await.0;
+            let rows = self.race(front.len() as u64, &|i| Some(front[i as usize].clone()), 32, last).await.0;
             if rows.is_empty() { break }
             let old = rows.iter().find(|r| r.p == beam[0]).map_or(f64::MIN, |r| r.a.mean());
             let stuck = rows[0].p == beam[0] || rows[0].a.mean() - old < 0.05;
@@ -543,6 +585,11 @@ fn distinct(rows: Vec<Row>, own: &str) -> Vec<Row> {
         }
     }
     o
+}
+/// Notes how far every item is behind the best row, or behind `to`, from the rows that differ from it in one slot.
+fn learn_loss(rows: &[Row], to: Option<&Point>, loss: &mut Loss) {
+    let Some(a) = to.map_or(rows.first(), |p| rows.iter().find(|r| r.p == *p)) else { return };
+    for r in rows { let diff: Vec<usize> = (0..NSLOT).filter(|&k| r.p.gear[k] != a.p.gear[k]).collect(); if diff.len() == 1 && r.p.tal == a.p.tal && r.p.apl == a.p.apl { loss.insert((diff[0], r.p.gear[diff[0]]), a.a.dps() - r.a.dps()); } }
 }
 /// (slot, item) -> DPS behind the best
 type Loss = HashMap<(usize, Gear), f64>;
@@ -645,7 +692,7 @@ impl Space {
         if self.free_talents { for t in talent_moves(&p.tal, wide) { out.insert(Point { tal: t.into(), ..p.clone() }); } }
         if self.free_numbers { for t in number_moves(&p.apl, wide) { out.insert(Point { apl: t.into(), ..p.clone() }); } }
     }
-    /// For every set bonus: the cheapest pieces that reach it, all at once.
+    /// For every set bonus: the cheapest pieces that reach it, all at once. For sets already worn: another piece in place of one.
     fn set_moves(&self, p: &Point, loss: &HashMap<(usize, Gear), f64>, out: &mut HashSet<Point>) {
         let d = db();
         for (name, bonuses) in &d.sets {
@@ -653,10 +700,16 @@ impl Space {
             let mut add: Vec<(f64, usize, Gear)> = vec![];
             for k in 0..NSLOT {
                 if worn.contains(&k) { continue }
-                let c = self.slots[k].iter().filter(|g| d.item(g.id).map_or(false, |i| i.set.as_deref() == Some(name))).map(|g| (loss.get(&(k, *g)).copied().unwrap_or(9.0), k, *g)).min_by(|a, b| a.0.total_cmp(&b.0));
-                if let Some(c) = c { add.push(c) }
+                // with the enchant that is on now, if it fits: what is known about the others can be from another character
+                let of = |same: bool| self.slots[k].iter().filter(|g| (!same || g.ench == p.gear[k].ench) && d.item(g.id).map_or(false, |i| i.set.as_deref() == Some(name))).map(|g| (loss.get(&(k, *g)).copied().unwrap_or(9.0), k, *g)).min_by(|a, b| a.0.total_cmp(&b.0));
+                if let Some(c) = of(true).or_else(|| of(false)) { add.push(c) }
             }
             add.sort_by(|a, b| a.0.total_cmp(&b.0));
+            if worn.len() >= 2 { for &k in &worn {
+                let of = |same: bool| self.slots[k].iter().filter(|g| (!same || g.ench == p.gear[k].ench) && d.item(g.id).map_or(false, |i| i.set.as_deref() != Some(name))).filter_map(|g| Some((*loss.get(&(k, *g))?, *g))).min_by(|a, b| a.0.total_cmp(&b.0));
+                let Some((_, other)) = of(true).or_else(|| of(false)) else { continue };
+                for (_, j, g) in &add { let mut q = p.clone(); q.gear[k] = other; q.gear[*j] = *g; out.insert(q.canon()); }
+            } }
             for (need, _) in bonuses {
                 let miss = (*need as usize).saturating_sub(worn.len());
                 if miss < 2 || miss > add.len() { continue }

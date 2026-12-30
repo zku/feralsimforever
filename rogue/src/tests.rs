@@ -128,6 +128,21 @@ fn a_search_finds_weapons_for_every_build() {
     assert!(v.iter().any(|r| Talents::parse(&r.talents).a(16) > 0.0) || v[0].dps > 1000.0);
     assert!(rows.iter().all(|r| r.p.wearable()));
 }
+/// Where a search starts must not change where it ends, also when that is a set of which no single piece is worth wearing.
+#[test]
+fn a_search_ends_at_the_same_place_from_anywhere() {
+    let end = |gear: Option<[u32; NSLOT]>| {
+        let mut base = presets::default_setup(); base.talents = presets::TALENTS[5].1.into(); base.consumes = RAID.into();
+        if let Some(g) = gear { base.gear = g.iter().map(|id| Gear { id: *id, ench: 0, sfx: 0 }).collect() }
+        let job = Job::default();
+        let s = Search { base: &base, job: &job, seed: 1, keep: 10, goal: 0.3, t0: Instant::now(), rules: None };
+        let sp = Pool { max_ilvl: 80, min_ilvl: 60, phase: 1, ..Default::default() }.space(&base);
+        let (rows, b) = now(s.best(&sp, 1024)).unwrap();
+        views(&rows, &b, 1)[0].dps
+    };
+    let (a, b) = (end(None), end(Some([16707, 12026, 16708, 11626, 252483, 16710, 15063, 16713, 15062, 10257, 18500, 17713, 22321, 260205, 811, 280021, 2100])));
+    assert!((a - b).abs() < 1.5, "{a:.1} from the default gear, {b:.1} from an imported one without enchants");
+}
 #[test]
 fn rotation_names() {
     let s = presets::default_setup();
