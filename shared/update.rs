@@ -220,7 +220,7 @@ impl Wowsims {
         let p = &mut q["raid"]["parties"][0]["players"][0];
         p["race"] = json!(format!("Race{}", s.race.replace(' ', "")));
         p["talents_string"] = json!(s.talents);
-        p["equipment"]["items"] = s.gear.iter().map(|g| { let mut o = json!({}); if g.id > 0 { o["id"] = json!(g.id) } if g.ench > 0 { o["enchant"] = json!(g.ench) } if g.sfx > 0 { o["random_suffix"] = json!(g.sfx) } o }).collect();
+        p["equipment"]["items"] = s.gear.iter().map(|g| { let mut o = json!({}); if g.id > 0 { o["id"] = json!(g.id) } if g.ench > 0 { o["enchant"] = json!(g.ench) } if g.sfx > 1 { o["random_suffix"] = json!(g.sfx) } o }).collect();
         crate::class::dress(p, s);
         q["encounter"]["duration"] = json!(s.encounter.duration); q["encounter"]["duration_variation"] = json!(s.encounter.variation);
         q["sim_options"] = json!({"iterations": fights, "random_seed": 11});

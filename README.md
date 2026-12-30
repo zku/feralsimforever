@@ -31,7 +31,7 @@ Switch between cat and rogue at the top of the page; each has its own address an
 
 Icons are loaded by your browser from Wowhead's image server. Without internet the frames stay empty and everything else works. About 400 of the newest items have no icon in the data and show a typical one of their kind.
 
-*Import* takes the text of the [WowSims Exporter](https://www.curseforge.com/wow/addons/wowsimsexporter) addon or a wowsims JSON export, shows what is in it and lets you choose what to take over: everything, or only the items and enchants, so that soloing talents stay out. Items it does not know are named. The addon's bag export goes on the list of items to compare. The item box takes any text with item ids or names.
+*Import* takes the text of the [WowSims Exporter](https://www.curseforge.com/wow/addons/wowsimsexporter) addon or a wowsims JSON export, shows what is in it and lets you choose what to take over: everything, or only the items and enchants, so that soloing talents stay out. Items it does not know are named. The addon does not say which random suffix an item has ("of the Tiger"): Forever keeps it in another place of the item link. So the import asks for it, and remembers the answer for the next time. An item without its suffix is marked on the Gear tab. The addon's bag export goes on the list of items to compare. The item box takes any text with item ids or names.
 
 ## The druid
 

@@ -62,6 +62,11 @@ try {
   need((await page.innerText('.gone')).includes('999999'), 'the import names an item that it does not know')
   await page.click('#ioi'); await page.waitForFunction("!$('#dlg').open")
   need(await page.evaluate(([t, id]) => S.setup.talents == t && S.setup.gear[16].id == id && !S.setup.gear[1].id && S.setup.gear[4].ench > 0, [was, mine[16].id]), 'importing only items leaves the talents alone')
+  // the addon leaves suffixes out: asked for once, known the next time
+  const neck = [...mine]; neck[1] = { id: 12046 }; const say = JSON.stringify({ class: rogue ? 'rogue' : 'druid', flavor: 'forever', gear: { items: neck } })
+  await page.click('#io'); await page.fill('#iot', say); await page.waitForSelector('[data-ask]'); await page.selectOption('[data-ask]', '12727')
+  need(await page.evaluate(() => S.sfx[12046] == 12727), 'the import asks for a suffix'); await page.fill('#iot', ''); await page.fill('#iot', say)
+  need(await page.waitForFunction(() => document.querySelector('[data-ask]')?.value == '12727', null, { timeout: 5000 }), 'and remembers it'); await page.click('#dlg [data-x]')
   await page.click('#io'); await page.click('#iou')
   need(await page.evaluate('S.setup.gear[1].id>0'), 'an import can be undone')
   if (rogue) { await page.click('#cls a:has-text("Feral druid")'); await page.waitForURL(home); await page.waitForSelector('.dps', { timeout: 60000 }); need(await dps() > 300 && await page.evaluate("INFO.class=='cat'"), 'the switch leads back to the cat, which kept its own character') }
