@@ -51,6 +51,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 372px;align-items:start}
 .f2{--f:var(--q2)}.f3{--f:var(--q3)}.f4{--f:var(--q4)}.f5{--f:var(--q5)}
 /* gear */
 .gear{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,2.15fr);gap:0 14px;align-items:start}
+.races{display:flex;flex-wrap:wrap;gap:6px 26px;margin:0 0 14px} .races>div{display:flex;align-items:center} .races h3{margin:0;width:62px;flex:none;font-size:13.5px;font-weight:400;color:var(--dim)} .races>div>div{display:flex;flex-wrap:wrap;gap:6px}
+.rc{display:grid;grid-template-columns:44px auto;grid-template-rows:auto auto;gap:0 9px;align-items:center;text-align:left;padding:4px 11px 4px 4px;min-width:128px;background:var(--tile,#1b2628);color:var(--dim);line-height:1.2} .rc .ic{width:44px;height:44px;grid-row:1/3} .rc b{font-weight:500;align-self:end} .rc i{font-style:normal;font-size:13.5px;min-height:1.2em;align-self:start}
+@media(max-width:700px){.races>div{display:block}.races h3{margin-bottom:4px}} .rc[aria-pressed=true]{background:var(--raise);color:var(--text);border-color:var(--druid);box-shadow:inset 0 0 0 1px var(--druid)} .rc[aria-pressed=true] .ic{--f:var(--druid)}
 .gear .foot{grid-column:1/3;grid-row:2;margin-top:12px} .gear .pick{grid-column:3;grid-row:1/4}
 @media(max-width:1280px){.gear{grid-template-columns:minmax(210px,2fr) minmax(0,3fr)}.gear .col{grid-column:1}.gear .foot{grid-column:1;grid-row:3}.gear .pick{grid-column:2;grid-row:1/5}}
 @media(max-width:700px){.gear{grid-template-columns:minmax(0,1fr)}.gear .pick,.gear .foot{grid-column:1;grid-row:auto}}
@@ -291,7 +294,7 @@ function changed(redraw=true){save();if(redraw)draw();clearTimeout(timer);timer=
 async function simulate(fights,show){
   const me=++seq,q={setup:S.setup},key=JSON.stringify(S.setup);if(fights)q.fights=fights;if(show)q.show=show.range
   try{const r=await api('sim',q);if(me!=seq)return;if(show){await show.end();if(me!=seq)return}if(simmed&&simmed!=key)PREV=JSON.parse(simmed);simmed=key;prev=last;last=r;side()}catch(e){if(me==seq){$('#side').innerHTML=`<h2>Cannot simulate</h2><p class="err">${esc(e.message)}</p>`}}
-  if(U.tab=='Gear')deltas()
+  if(U.tab=='Gear'){races();deltas()}
   if(U.tab=='Fight and buffs')showWorth()
 }
 
@@ -562,11 +565,23 @@ const goodEnch=k=>DB.enchants.filter(e=>e.s==KIND[k]&&!e.idle&&!(ROGUE&&e.two)&&
 const idleEnch=k=>DB.enchants.filter(e=>e.s==KIND[k]&&e.idle)
 const eStats=e=>[stats(e.st),e.what].filter(Boolean).join(', ')
 let F={q:'',il:55,ph:1},D={},DX={}
+/// What each race does here, in the order Alliance, Horde. [picture, side, what it does]
+const RACE={Human:['human_male',0,'1% crit'],Dwarf:['dwarf_male',0,'1% hit, and 5% more damage against beasts'],'Night Elf':['nightelf_male',0,'Elune\'s Light: 10% crit for 15 s, every 3 min'],Gnome:['gnome_male',0,'Eureka!: abilities cost 10% less energy and hit 10% harder for 8 s, every 2 min'],'High Order Skyborne':['skyborne_male',0,ROGUE?'2% attack speed, and 5% more damage against elementals':'2% attack speed'],Orc:['orc_male',1,'Blood Fury: 10% attack power for 15 s, every 2 min'],Undead:['scourge_male',1,'Touch of the Grave: hits sometimes drain a little health'],Tauren:['tauren_male',1,'the most Strength'],Troll:['troll_male',1,'Berserking: 10% attack speed for 15 s, every 3 min, and 5% more damage against beasts'],'Windshaper Skyborne':['skyborne_female',1,ROGUE?'2% attack speed, and 5% more damage against elementals':'2% attack speed']}
+let RD={},rdKey=''
+const raceVal=r=>{const d=RD[r];return r==S.setup.race?'yours':d===undefined?'':Math.abs(d)<.05?'0':sign(d)+' DPS'}
+const raceTip=r=>`<div class="nm">${esc(r)}</div>${esc(RACE[r][2])}. Races also differ in Strength and Agility.${r==S.setup.race||RD[r]===undefined?'':`<br>${Math.abs(RD[r]).toFixed(1)} DPS ${RD[r]<0?'less':'more'} than ${esc(S.setup.race)}`}`
+const racePick=()=>`<div class="races" id="races" role="group" aria-label="Race">${['Alliance','Horde'].map((n,k)=>`<div><h3>${n}</h3><div>${INFO.races.filter(r=>RACE[r][1]==k).map(r=>`<button class="rc" data-r="${r}" aria-pressed="${r==S.setup.race}" data-tip="${esc(raceTip(r))}">${icon('race_'+RACE[r][0])}<b>${r}</b><i></i></button>`).join('')}</div></div>`).join('')}</div>`
+function paintRaces(){for(const b of $$('.rc')){const r=b.dataset.r,i=$('i',b),d=RD[r];i.textContent=raceVal(r);i.className=r==S.setup.race||d===undefined||Math.abs(d)<.05?'':d>0?'good':'bad';b.dataset.tip=raceTip(r)}}
+/// What the other races would do with this character.
+async function races(){
+  const key=JSON.stringify(S.setup);if(key==rdKey)return paintRaces();rdKey=key
+  try{const r=await api('variants',{setup:S.setup,variants:INFO.races.map(race=>({race}))});if(rdKey!=key)return;RD=Object.fromEntries(INFO.races.map((n,i)=>[n,r.rows[i][0]]));if(U.tab=='Gear')paintRaces()}catch{if(rdKey==key)rdKey=''}
+}
 function gearTab(){
   const g=S.setup.gear,k=U.slot,w=g[k]
   const row=j=>`<div role="button" tabindex="0" class="slot" data-s="${j}" aria-pressed="${j==k}">${itemIcon(g[j],'',j)}<span>${I[g[j].id]?`<b class="q${I[g[j].id].q}"><span>${esc(I[g[j].id].n+sfn(g[j]))}</span>${wh('item',g[j].id,I[g[j].id].n)}</b>`:`<b class="dim">${LAB[j]}</b>`}<small>${esc(S.bulk.slots[j].length?`${S.bulk.slots[j].length} to compare`:EN(g[j].ench,j)?.n||(I[g[j].id]?LAB[j]:'empty'))}</small></span></div>`
-  $('#tab').innerHTML=`${U.add?`<p>Pick items to compare with the + on the right. They go to <b>Find the best</b>.</p>`:''}<div class="gear"><div class="col">${[0,1,2,3,4,5,14,15,16].map(row).join('')}</div><div class="col">${[6,7,8,9,10,11,12,13].map(row).join('')}</div>
-  <div class="foot row"><label>Race <select id="race">${INFO.races.map(r=>`<option ${r==S.setup.race?'selected':''}>${r}</option>`).join('')}</select></label><button id="strip0">Reset to the default set</button></div>
+  $('#tab').innerHTML=`${U.add?`<p>Pick items to compare with the + on the right. They go to <b>Find the best</b>.</p>`:''}${racePick()}<div class="gear"><div class="col">${[0,1,2,3,4,5,14,15,16].map(row).join('')}</div><div class="col">${[6,7,8,9,10,11,12,13].map(row).join('')}</div>
+  <div class="foot row"><button id="strip0">Reset to the default set</button></div>
   <div class="pick"><div class="top"><input id="q" type="search" placeholder="Search ${KIND[k]=='ranged'?ME.slot16.toLowerCase():LAB[k].toLowerCase()} items" value="${esc(F.q)}" style="flex:1;min-width:130px"><label class="small">Item level from <input id="il" type="number" style="width:62px" value="${F.il}"></label><select id="ph"><option value="1" ${F.ph==1?'selected':''}>In the game now (Phase 1)</option><option value="9" ${F.ph==9?'selected':''}>Also what is not in the game yet</option></select>
    ${canEnch(k)?`<select id="en" style="width:100%"><option value="0">No enchant</option>${goodEnch(k).filter(e=>(KIND[k]!='weapon'||two(w.id)||!e.two)&&(e.ph<=F.ph||e.id==w.ench)).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${stats(e.st)?': '+stats(e.st):e.wd?`: ${e.wd} weapon damage`:''}${e.ph>1?' (not in the game yet)':''}</option>`).join('')}${idleEnch(k).length?`<optgroup label="No DPS">${idleEnch(k).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${eStats(e)?': '+eStats(e):''}</option>`).join('')}</optgroup>`:''}</select>`:''}${I[w.id]?.sfx?.length?`<select id="sx" style="width:100%" aria-label="Random suffix"><option value="0">No suffix</option>${I[w.id].sfx.map(x=>`<option value="${x[0]}" ${x[0]==w.sfx?'selected':''}>${esc(x[1])}: ${stats(x[2])}</option>`).join('')}</select>`:''}</div>
    <div class="list" id="list"></div></div></div>`
@@ -575,7 +590,8 @@ function gearTab(){
   $('#q').oninput=e=>{F.q=e.target.value;list();deltas()}
   $('#il').onchange=e=>{F.il=+e.target.value;list();deltas()}
   $('#ph').onchange=e=>{F.ph=+e.target.value;gearTab();deltas()}
-  $('#race').onchange=e=>{S.setup.race=e.target.value;changed()}
+  paintRaces()
+  $$('.rc').forEach(b=>b.onclick=()=>{const r=b.dataset.r,d=RD[r]||0;for(const k in RD)RD[k]-=d;S.setup.race=r;hideTip();changed();$('.rc[aria-pressed=true]').focus({preventScroll:true})})
   $('#strip0').onclick=()=>{S.setup.gear=clone(INFO.setup.gear);D={};changed()}
   if($('#en'))$('#en').onchange=e=>{w.ench=+e.target.value;changed()}
   list()
