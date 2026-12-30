@@ -134,6 +134,7 @@ fn compare(a: &Value, b: &Value) -> Change {
             let Some(o) = old.get(&key(i)) else { c.items.push(format!("{n}: new")); continue };
             let mut d = vec![];
             if o["st"] != i["st"] { d.push(format!("{} to {}", if words(&o["st"]).is_empty() { "nothing".into() } else { words(&o["st"]) }, words(&i["st"]))) }
+            if o["ph"] != i["ph"] { d.push(if i["ph"].as_u64() == Some(1) { "in the game now" } else { "not in the game yet" }.into()) }
             if o["dps"] != i["dps"] { d.push(format!("weapon DPS {} to {}", o["dps"], i["dps"])) }
             if o["wd"] != i["wd"] && o["dps"] == i["dps"] { d.push("weapon damage".into()) }
             if o["fx"] != i["fx"] { d.push("its effect".into()) }

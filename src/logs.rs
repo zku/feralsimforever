@@ -101,14 +101,16 @@ pub fn read_gear(v: &Value) -> (Vec<Gear>, f64, u32) {
     (g, sum / n as f64, odd)
 }
 /// Talents as `{id, rank}` lists. Warcraft Logs numbers them by trait entry, a fixed distance from the trait definitions
-/// the simulator's data has; some later talents sit at another distance, Shifting Power on its own.
+/// the simulator's data has; some later talents sit at another distance, and a few on their own.
+/// Shifting Power; Flawless Execution, Lightning Reflexes, Relentless Strikes, Dual Wield Specialization.
+const MOVED: [(u32, u32); 5] = [(141188, 145859), (133482, 138268), (140697, 145370), (141295, 145964), (141297, 145965)];
 pub fn read_talents(v: &Value) -> Option<String> {
     let mut b = [[0u8; 20]; 3];
     let mut any = false;
     for x in v.as_array()? {
         let rank = [&x["rank"], &x["points"]].iter().map(|r| int(r)).find(|r| *r > 0).unwrap_or(0);
         let ids: Vec<u32> = ["id", "talentID", "spellID", "guid"].iter().map(|k| int(&x[*k])).filter(|i| *i > 0).collect();
-        let hit = ids.iter().find_map(|&i| trees().iter().enumerate().find_map(|(t, tr)| tr.t.iter().position(|y| (y.def == i + 4801 || y.def == i + 4754 || y.def == i || y.spell == i || (i == 141188 && y.def == 145859)) && rank <= y.m).map(|k| (t, k))));
+        let hit = ids.iter().find_map(|&i| trees().iter().enumerate().find_map(|(t, tr)| tr.t.iter().position(|y| (y.def == i + 4801 || y.def == i + 4754 || y.def == i || y.spell == i || MOVED.contains(&(i, y.def))) && rank <= y.m).map(|k| (t, k))));
         if let Some((t, k)) = hit { if rank > 0 { b[t][k] = rank as u8; any = true } }
     }
     if any && legal(&b) { Some(show(&b)) } else { None }

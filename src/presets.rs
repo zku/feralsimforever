@@ -12,9 +12,9 @@ pub const ROTATIONS: [(&str, &str, &str); 8] = [
     ("Simple", "a baseline", include_str!("../data/rotations/simple.apl")),
 ];
 use crate::stats::{Encounter, Gear, Setup, Slips};
-fn gear(v: &[(u32, u32)]) -> Vec<Gear> { v.iter().map(|&(id, ench)| Gear { id, ench, sfx: 0 }).collect() }
-/// wowsims/forever's default cat set
-pub fn cat_gear() -> Vec<Gear> { gear(&[(226792, 1508), (19491, 904), (226790, 2488), (13340, 7667), (252484, 1891), (226788, 7656), (19049, 8206), (272396, 0), (15065, 1508), (226794, 1887), (19325, 0), (272408, 0), (13965, 0), (280065, 0), (19323, 1896), (0, 0), (220606, 0)]) }
+/// wowsims/forever's default cat set: item and enchant by slot. A search also starts from it.
+pub const SETS: &[&[(u32, u32)]] = &[&[(226792, 1508), (19491, 904), (226790, 2488), (13340, 7667), (252484, 1891), (226788, 7656), (19049, 8206), (272396, 0), (15065, 1508), (226794, 1887), (19325, 0), (272408, 0), (13965, 0), (280065, 0), (19323, 1896), (0, 0), (220606, 0)]];
+pub fn cat_gear() -> Vec<Gear> { SETS[0].iter().map(|&(id, ench)| Gear { id, ench, sfx: 0 }).collect() }
 /// Items the game no longer has are left out.
 pub fn default_setup() -> Setup { Setup { gear: cat_gear().into_iter().map(|g| if crate::data::db().item(g.id).is_some() { g } else { Gear::default() }).collect(), apl: ADAPTIVE.into(), prowl: true, ..Default::default() } }
 

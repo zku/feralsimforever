@@ -81,12 +81,23 @@ const HASTE: [&str; 3] = ["A_MOD_MELEE_HASTE_3", "A_MOD_MELEE_HASTE", "A_MOD_MEL
 /// The game's creature types to the simulator's.
 fn mob(game: usize) -> Option<u32> { Some(match game { 1 => 1, 2 => 3, 3 => 2, 4 => 4, 5 => 5, 6 => 8, 7 => 6, 9 => 7, _ => return None }) }
 
+/// Items that wowsims knows no source of, but players have: quest rewards, and what somebody wore in a log or got from a boss.
+const SEEN: [u64; 5] = [227935, 266152, 266153, 276786, 278972];
+/// 1: can be had now. The game's files also hold what comes later, or what belongs to other versions of the game. wowsims
+/// marks what comes from raids and events that are not open; an item without any source, or from the old PvP ranks, which
+/// nobody sells, counts as later too.
+fn phase(i: &Value) -> u64 {
+    let nowhere = list(&i["sources"]).all(|s| s.get("pvp").is_some_and(|p| p["rankGear"].as_bool() != Some(true)));
+    if nowhere && !SEEN.contains(&u(&i["id"])) { 2 } else { i["phase"].as_u64().unwrap_or(1) }
+}
+
 fn source(i: &Value, zone: &HashMap<u64, &str>, npc: &HashMap<u64, &str>) -> String {
     for s in list(&i["sources"]) {
         if let Some(d) = s.get("drop") { let v: Vec<&str> = [npc.get(&u(&d["npcId"])), zone.get(&u(&d["zoneId"]))].into_iter().flatten().copied().filter(|x| !x.is_empty()).collect(); return if v.is_empty() { "Drop".into() } else { v.join(" · ") } }
         if s.get("crafted").is_some() { return "Crafted".into() }
         if let Some(q) = s.get("quest") { return format!("Quest: {}", text(&q["name"])) }
         if s.get("rep").is_some() { return "Reputation".into() }
+        if let Some(p) = s.get("pvp") { return if p["rankGear"].as_bool() == Some(true) { "PvP rank" } else { "PvP" }.into() }
         if let Some(q) = s.get("soldBy") { return format!("Vendor: {}", text(&q["npcName"])) }
     }
     String::new()
@@ -121,7 +132,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         let sc = &i["scalingOptions"]["0"];
         let mut o = Map::new();
         let st = conv(&sc["stats"], &i["pseudoStats"]);
-        for (k, v) in [("id", json!(id)), ("n", i["name"].clone()), ("s", json!(SLOT[ty])), ("il", sc["ilvl"].clone()), ("q", json!(i["quality"].as_u64().unwrap_or(1))), ("ph", json!(i["phase"].as_u64().unwrap_or(1))), ("src", json!(source(i, &zone, &npc))), ("ic", json!(text(&i["icon"]))), ("st", json!(st))] { o.insert(k.into(), v); }
+        for (k, v) in [("id", json!(id)), ("n", i["name"].clone()), ("s", json!(SLOT[ty])), ("il", sc["ilvl"].clone()), ("q", json!(i["quality"].as_u64().unwrap_or(1))), ("ph", json!(phase(i))), ("src", json!(source(i, &zone, &npc))), ("ic", json!(text(&i["icon"]))), ("st", json!(st))] { o.insert(k.into(), v); }
         if i["unique"].as_bool() == Some(true) { o.insert("u".into(), json!(1)); }
         if u(&i["limitCategory"]) != 0 { o.insert("lc".into(), json!([i["limitCategory"], u(&i["limitQuantity"]).max(1)])); }
         if !text(&i["setName"]).is_empty() { o.insert("set".into(), i["setName"].clone()); }

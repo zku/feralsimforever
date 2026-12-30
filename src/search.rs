@@ -382,10 +382,20 @@ impl<'a> Search<'a> {
             self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), v.len(), 64).await.0
         };
         self.view(|w| w.phase = "first look at every build and rotation".into());
-        let first = kinds(&base).await;
+        let mut first = kinds(&base).await;
+        // wowsims' own sets as well, with what is worn wherever one of their items is not allowed
+        let mut from = vec![];
+        if let Some(own) = first.first() { from.push(own.p.clone()) }
+        for v in crate::presets::SETS {
+            let mut p = base.clone();
+            for (k, &(id, ench)) in v.iter().enumerate() { if let Some(g) = sp.slots[k].iter().filter(|g| g.id == id).max_by_key(|g| g.ench == ench) { p.gear[k] = *g } }
+            if p.gear != base.gear && p.wearable() { first.extend(kinds(&p.canon()).await) }
+        }
+        first.sort_by(|a, b| b.a.mean().total_cmp(&a.a.mean()));
+        if let Some(r) = first.first() { from.retain(|p| *p != r.p); from.insert(0, r.p.clone()) }
         let Some(top) = first.first() else { return Ok((vec![], Row { p: base, a: Acc::default() })) };
         let mut done: Vec<Point> = vec![]; // where the climbs ended, and the best of what they passed
-        let mut lead = self.climb(sp, vec![top.p.clone()], &mut loss, &mut done, false, 128).await.unwrap_or(top.p.clone());
+        let mut lead = self.climb(sp, from, &mut loss, &mut done, false, 128).await.unwrap_or(top.p.clone());
         if !self.stopped() && (tals.len() > 1 || apls.len() > 1) {
             // the other kinds start from the gear just found: most of it suits any cat
             let row = kinds(&lead).await;
@@ -464,13 +474,13 @@ impl<'a> Search<'a> {
             if self.stopped() { break }
             // everything within reach of the winner, in every combination
             let mut near = Space::default();
-            let mut close: Vec<(f64, usize, Gear)> = loss.iter().map(|(k, l)| (*l, k.0, k.1)).filter(|x| x.0 < 6.0).collect();
+            let mut close: Vec<(f64, usize, Gear)> = loss.iter().map(|(k, l)| (*l, k.0, k.1)).filter(|x| x.0 < if line.is_some() { 15.0 } else { 6.0 }).collect();
             close.sort_by(|a, b| a.0.total_cmp(&b.0));
             for k in 0..NSLOT { near.slots[k].push(lead.gear[k]) }
             for (_, k, g) in close {
                 near.slots[k].push(g);
                 let n: u64 = near.dims(self.from()).iter().fold(1u64, |a, d| a.saturating_mul(d.len() as u64));
-                if n > 5_000 { near.slots[k].pop(); break }
+                if n > if line.is_some() { 20_000 } else { 5_000 } { near.slots[k].pop(); break }
             }
             let d = near.dims(self.from());
             let total = d.iter().map(|x| x.len() as u64).product();
