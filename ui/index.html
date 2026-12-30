@@ -32,15 +32,15 @@ input[type=number]{width:84px}
 h2{font-size:18px;font-weight:600;margin:0 0 8px} h3{font-size:15px;font-weight:600;margin:20px 0 7px}
 p{margin:0 0 10px;max-width:74ch} .dim{color:var(--dim)} .small{font-size:13px} .err{color:#ff9c8f} .good{color:var(--good)} .bad{color:#ef7a6e}
 a{color:inherit;text-decoration-color:var(--dim);text-underline-offset:2px}
-header{display:flex;align-items:center;gap:20px;padding:0 18px;background:#121b1df2;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
+header{display:flex;align-items:center;gap:20px;padding:0 max(18px,calc(50% - 900px));background:#121b1df2;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5;flex-wrap:wrap}
 header .logo{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:600;letter-spacing:-.01em} header nav{display:flex;gap:2px;flex-wrap:wrap}
 nav button{min-height:0;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 12px 10px;color:var(--dim)} nav button:hover{color:var(--text);background:none}
 nav button[aria-selected=true]{color:var(--text);border-color:var(--druid)}
 @media(max-width:1440px){#cls a{min-width:0;gap:6px;padding-right:7px}} @media(max-width:1330px){header .end{gap:4px 8px}header .end button{padding-left:8px;padding-right:8px}nav button{padding-left:7px!important;padding-right:7px!important}header{gap:10px!important}}
 @media(max-width:1760px){header .credit,header #cores{display:none} header{gap:14px} nav button{padding-left:9px;padding-right:9px}}
 header .end{margin-left:auto;display:flex;gap:4px 12px;align-items:center;padding:7px 0;white-space:nowrap} @media(max-width:760px){body>header{position:static;gap:0 20px;padding:8px 14px 0}header .end{flex-wrap:wrap;margin-left:0}}
-/* one grid for every tab: 16px between boxes, 8px between tiles, controls 36px high */
-main{display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:16px;align-items:start;padding:16px}
+/* one grid for every tab: 16px between boxes, 8px between tiles, controls 36px high; on a wide screen it stands in the middle */
+main{max-width:1832px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:16px;align-items:start;padding:16px}
 #tab{min-width:0} #side{padding:14px 16px 16px;border:1px solid var(--line);border-radius:8px;position:sticky;top:67px;max-height:calc(100vh - 83px);overflow:auto;background:var(--aside,#1b2629)}
 @media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}#side{position:static;max-height:none;order:-1}} @media(max-width:560px){main{padding:10px}}
 .panel{border:1px solid var(--line);border-radius:8px;background:var(--pane);padding:14px 16px;min-width:0} .panel>:first-child{margin-top:0} .panel>:last-child{margin-bottom:0} .stack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
@@ -60,13 +60,14 @@ button,select,input:not([type=checkbox],[type=radio],[type=range]){min-height:36
 .ic.s{width:20px;height:20px;border-radius:3px} .ic.s::after{border-width:1px} .ic.m{width:28px;height:28px}
 .f2{--f:var(--q2)}.f3{--f:var(--q3)}.f4{--f:var(--q4)}.f5{--f:var(--q5)}
 /* gear */
-.gear{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) minmax(0,2.05fr);gap:8px 16px;margin-top:16px} .gear .slots{grid-column:1/3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,minmax(56px,1fr));grid-auto-flow:column;gap:8px} .gear .pick{grid-column:3}
-@media(min-width:1281px){.gear{height:clamp(600px,calc(100vh - 155px),920px)}.rogue .gear{height:clamp(600px,calc(100vh - 217px),920px)}.gear .slots,.gear .pick{height:100%;min-height:0}}
-@media(min-width:1840px){.rogue .gear{height:clamp(600px,calc(100vh - 155px),920px)}}
-@media(max-width:1280px){.gear{grid-template-columns:minmax(210px,2fr) minmax(0,3fr)}.gear .slots{grid-column:1;grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(56px,auto);grid-auto-flow:row}.gear .pick{grid-column:2;position:sticky;top:67px;max-height:calc(100vh - 83px);align-self:start}}
-@media(max-width:700px){.gear{grid-template-columns:minmax(0,1fr)}.gear .pick,.gear .slots{grid-column:1}.gear .pick{position:static;max-height:75vh}}
-/* nine races in one row, or the Alliance above the Horde */
-.races{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px} @media(max-width:1839px){.rogue .races{grid-template-columns:repeat(5,minmax(0,1fr))}} @media(max-width:1180px){.races.races{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}}
+.gear{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px} .gear .worn{display:flex;flex-direction:column;gap:16px;min-height:0} .gear .slots{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,minmax(56px,1fr));grid-auto-flow:column;gap:8px} .gear .sheet{display:none}
+/* as high as the window; when that is more than the slots need, your stats stand below them */
+@media(min-width:1281px){.gear{height:clamp(600px,calc(100vh - 155px),1130px)}.rogue .gear{height:clamp(600px,calc(100vh - 217px),1130px)}.gear .worn,.gear .pick{height:100%;min-height:0}}
+@media(min-width:1281px) and (min-height:1000px){.gear .sheet{display:block}} .sheet div{columns:2;column-gap:32px} .sheet p{display:flex;justify-content:space-between;margin:0;padding:5px 0;border-top:1px solid var(--line);break-inside:avoid;max-width:none}
+@media(max-width:1280px){.gear{grid-template-columns:minmax(210px,2fr) minmax(0,3fr)}.gear .slots{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(56px,auto);grid-auto-flow:row}.gear .pick{position:sticky;top:67px;max-height:calc(100vh - 83px);align-self:start}}
+@media(max-width:700px){.gear{grid-template-columns:minmax(0,1fr)}.gear .pick{position:static;max-height:75vh}}
+/* the rogue's nine races stand in two rows, the Alliance above the Horde */
+.races{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px} .rogue .races{grid-template-columns:repeat(5,minmax(0,1fr))} @media(max-width:1180px){.races.races{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}}
 .rc{display:flex;gap:9px;align-items:center;text-align:left;padding:4px 9px 4px 5px;min-height:54px;border-radius:6px;background:var(--pane);color:var(--dim);line-height:1.2;font-size:14px} .rc .ic{width:42px;height:42px} .rc>span:last-child{min-width:0} .rc b{display:block;font-weight:500} .rc i{display:block;font-style:normal;font-size:13px;min-height:1.2em}
 .rc[aria-pressed=true]{background:var(--raise);color:var(--text);border-color:var(--druid)} .rc[aria-pressed=true] .ic{--f:var(--druid)}
 .slot,.tile{border:1px solid var(--line);border-radius:5px;cursor:pointer} .tile:hover{border-color:#5d767b;background:#304144}
@@ -284,8 +285,10 @@ function side(){
   <div id="extra"></div>
   <h3>Uptime and resources</h3><table>${[...ME.up(i),...r.buffs.map(b=>[b.name,pc(b.up)]),...r.procs.map(b=>[b.name+' procs',b.n.toFixed(1)])].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join('')}</table>
   <h3>${ME.sheet[0]}</h3><table>${ME.sheet[1](s).map(([a,b])=>`<tr><td>${a}</td><td>${typeof b=='number'?+b.toFixed(1):b}</td></tr>`).join('')}</table>`
-  hist(x)
+  hist(x);sheet()
 }
+/// The stats once more beside the gear, where they change.
+const sheet=()=>{const e=$('#sheet');if(e&&last)e.innerHTML=`<h3 class="head">${ME.sheet[0]}<span>with your buffs</span></h3><div>${ME.sheet[1](last.sheet).map(([a,b])=>`<p><span>${a}</span><span>${typeof b=='number'?+b.toFixed(1):b}</span></p>`).join('')}</div>`}
 const pc=x=>(100*x).toFixed(1)+'%'
 function ctx(c){const w=c.clientWidth,h=+c.getAttribute('height'),k=devicePixelRatio||1;c.width=w*k;c.height=h*k;c.style.height=h+'px';const g=c.getContext('2d');g.scale(k,k);return[g,w,h]}
 function hist(x){const[g,w,h]=ctx($('#hist')),n=x.bins.length,m=Math.max(...x.bins);g.fillStyle='#5b7378';x.bins.forEach((b,i)=>g.fillRect(i*w/n,h-(h-2)*b/m,w/n-1,(h-2)*b/m));g.fillStyle=ME.accent;g.fillRect((x.dps-x.lo)/(x.hi-x.lo)*w-1,0,2,h)}
@@ -554,7 +557,7 @@ async function races(){
 function gearTab(){
   const g=S.setup.gear,k=U.slot,w=g[k]
   const row=j=>`<div role="button" tabindex="0" class="slot" data-s="${j}" aria-pressed="${j==k}">${itemIcon(g[j],'',j)}<span>${I[g[j].id]?`<b class="q${I[g[j].id].q}"><span>${esc(I[g[j].id].n+sfn(g[j]))}</span>${wh('item',g[j].id,I[g[j].id].n)}</b>`:`<b class="dim">${LAB[j]}</b>`}<small>${esc(S.bulk.slots[j].length?`${S.bulk.slots[j].length} to compare`:I[g[j].id]?[LAB[j],EN(g[j].ench,j)?.n.replace(/^.* - /,'')].filter(Boolean).join(', '):'empty')}</small></span></div>`
-  $('#tab').innerHTML=`${U.add?`<p>Pick items to compare with the + on the right. They go to <b>Find the best</b>.</p>`:''}${racePick()}<div class="gear"><div class="slots">${[0,1,2,3,4,5,14,15,16,6,7,8,9,10,11,12,13].map(row).join('')}<button id="strip0">Reset to the default set</button></div>
+  $('#tab').innerHTML=`${U.add?`<p>Pick items to compare with the + on the right. They go to <b>Find the best</b>.</p>`:''}${racePick()}<div class="gear"><div class="worn"><div class="slots">${[0,1,2,3,4,5,14,15,16,6,7,8,9,10,11,12,13].map(row).join('')}<button id="strip0">Reset to the default set</button></div><section class="panel sheet" id="sheet"></section></div>
   <div class="pick"><div class="top fields"><label>${KIND[k]=='ranged'?ME.slot16:LAB[k]}<input id="q" type="search" placeholder="Search items" value="${esc(F.q)}"></label><label>Item level from<input id="il" type="number" value="${F.il}"></label><label>Items<select id="ph"><option value="1" ${F.ph==1?'selected':''}>In the game now (Phase 1)</option><option value="9" ${F.ph==9?'selected':''}>Also what is not in the game yet</option></select></label>
    ${canEnch(k)?`<label class="all">Enchant<select id="en"><option value="0">No enchant</option>${goodEnch(k).filter(e=>(KIND[k]!='weapon'||two(w.id)||!e.two)&&(e.ph<=F.ph||e.id==w.ench)).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${stats(e.st)?': '+stats(e.st):e.wd?`: ${e.wd} weapon damage`:''}${e.ph>1?' (not in the game yet)':''}</option>`).join('')}${idleEnch(k).length?`<optgroup label="No DPS">${idleEnch(k).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${eStats(e)?': '+eStats(e):''}</option>`).join('')}</optgroup>`:''}</select></label>`:''}${I[w.id]?.sfx?.length?`<label class="all">Random suffix<select id="sx"><option value="0">No suffix</option>${I[w.id].sfx.map(x=>`<option value="${x[0]}" ${x[0]==w.sfx?'selected':''}>${esc(x[1])}: ${stats(x[2])}</option>`).join('')}</select></label>`:''}</div>
    <div class="list" id="list"></div></div></div>`
@@ -567,7 +570,7 @@ function gearTab(){
   $$('.rc').forEach(b=>b.onclick=()=>{const r=b.dataset.r,d=RD[r]||0;for(const k in RD)RD[k]-=d;S.setup.race=r;hideTip();changed();$('.rc[aria-pressed=true]').focus({preventScroll:true})})
   $('#strip0').onclick=()=>{S.setup.gear=clone(INFO.setup.gear);D={};changed()}
   if($('#en'))$('#en').onchange=e=>{w.ench=+e.target.value;changed()}
-  list()
+  list();sheet()
 }
 let shown=[]
 function list(){
@@ -661,7 +664,7 @@ function talentTab(){
   <p class="dim small" style="margin-top:12px;max-width:none">Click adds a point, right-click or Shift-click takes one. White is what you would lose without the last point, green what a first point would add.</p>`
   const lay=()=>{const box=$('.trees');if(!box)return;const w=$('.tree').clientWidth;CW=(w-20)/4;box.classList.toggle('slim',CW<86);const slim=CW<86,rest=$('.trees').nextElementSibling
     // as high as the window allows, so that the page neither scrolls nor ends halfway
-    const high=innerWidth<1181?500:Math.max(500,Math.min(660,innerHeight-($('.tree').getBoundingClientRect().top+scrollY)-rest.offsetHeight-76));RH=(high-17)/7
+    const high=innerWidth<1181?500:Math.max(500,Math.min(740,innerHeight-($('.tree').getBoundingClientRect().top+scrollY)-rest.offsetHeight-76));RH=(high-17)/7
     $$('.tree').forEach(el=>el.style.height=high+'px')
     $$('.tree').forEach((el,i)=>{const t=T[i],at=$$('.t',el),v=$$('.tv',el);t.t.forEach((x,j)=>{at[j].style.left=TX(x.c)+'px';at[j].style.top=TY(x.r)+'px';v[j].style.left=TX(x.c)+(slim?-9:51)+'px';v[j].style.top=TY(x.r)+(slim?46:0)+'px'})
       $('svg',el).innerHTML=`<defs>${[0,1].map(o=>`<marker id="h${i}${o}" viewBox="0 0 8 8" refX="3" refY="4" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${o?'#e6b93c':'#5b676b'}"/></marker>`).join('')}</defs>${t.t.map((x,j)=>arrow(i,t,j)).join('')}`})}
