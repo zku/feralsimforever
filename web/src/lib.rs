@@ -1,17 +1,24 @@
 //! The simulator as a WebAssembly module, called by site/worker.js. Texts and numbers go in and out through this module's
 //! memory: `room` makes space for input, `out_at` and `out_len` say where the last result lies.
+//! Built twice: for the cat, and with the feature `rogue` for the rogue.
 #![allow(dead_code)] // the program uses more of the shared files than this does
 #[path = "../../src/api.rs"] mod api;
-#[path = "../../src/apl.rs"] mod apl;
-#[path = "../../src/class.rs"] mod class;
+#[cfg_attr(feature = "rogue", path = "../../rogue/src/apl.rs")]
+#[cfg_attr(not(feature = "rogue"), path = "../../src/apl.rs")] mod apl;
+#[cfg_attr(feature = "rogue", path = "../../rogue/src/class.rs")]
+#[cfg_attr(not(feature = "rogue"), path = "../../src/class.rs")] mod class;
 #[path = "../../src/data.rs"] mod data;
-#[path = "../../src/engine.rs"] mod engine;
-#[path = "../../src/lanes.rs"] mod lanes;
+#[cfg_attr(feature = "rogue", path = "../../rogue/src/engine.rs")]
+#[cfg_attr(not(feature = "rogue"), path = "../../src/engine.rs")] mod engine;
+#[cfg_attr(feature = "rogue", path = "../../rogue/src/lanes.rs")]
+#[cfg_attr(not(feature = "rogue"), path = "../../src/lanes.rs")] mod lanes;
 #[path = "../../src/must.rs"] mod must;
-#[path = "../../src/presets.rs"] mod presets;
+#[cfg_attr(feature = "rogue", path = "../../rogue/src/presets.rs")]
+#[cfg_attr(not(feature = "rogue"), path = "../../src/presets.rs")] mod presets;
 #[path = "../../src/rules.rs"] mod rules;
 #[path = "../../src/search.rs"] mod search;
-#[path = "../../src/stats.rs"] mod stats;
+#[cfg_attr(feature = "rogue", path = "../../rogue/src/stats.rs")]
+#[cfg_attr(not(feature = "rogue"), path = "../../src/stats.rs")] mod stats;
 #[path = "../../src/work.rs"] mod work;
 
 use std::cell::RefCell;

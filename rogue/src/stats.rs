@@ -179,7 +179,7 @@ pub struct Fighter {
     pub cd: [i32; apl::NACT],
     pub slice: f32, pub rupture_ticks: i32, pub garrote_ticks: i32,
     // --- chances out of 65536
-    pub ruthless: u32, pub relentless: f32, pub seal: u32, pub wounds: u32, pub knife: u32, pub initiative: u32, pub hack: u32, pub flaw: f32, pub again_icd: i32,
+    pub ruthless: u32, pub relentless: f32, pub seal: u32, pub wounds: u32, pub knife: u32, pub initiative: u32, pub hack: u32, pub flaw: f32, pub again_icd: i32, pub mutilates: bool, pub precision: f32,
     pub shank_energy: f32, pub venom: bool, pub head_rush: bool, pub hemo_on: bool,
     pub wf: bool, pub goa: f32, pub sunder: bool, pub armor: f32, pub armor_static: f32,
     pub behind: bool, pub bleed_immune: bool,
@@ -380,12 +380,12 @@ impl Fighter {
                 })).collect()
             };
             match x {
-                Fx::Proc { mask, ch, ppm, icd, weapon, only, act } => {
+                Fx::Proc { mask, ch, ppm, icd, weapon, mh, only, act } => {
                     if *only != 0 && *only != e.mob_type { continue }
                     let a = acts(act, &mut buffs, &mut buff_names);
                     if a.is_empty() { continue }
                     // so many per minute: the slower the weapon that hits, the likelier; a weapon's own effect needs that weapon
-                    let p = |h: usize| if *weapon && *hand != h + 1 || hands[h].speed == 0.0 { 0.0 } else if *ppm > 0.0 { *ppm as f32 * hands[h].speed / 60.0 } else { *ch as f32 };
+                    let p = |h: usize| if *weapon && *hand != h + 1 || *mh && h == 1 || hands[h].speed == 0.0 { 0.0 } else if *ppm > 0.0 { *ppm as f32 * hands[h].speed / 60.0 } else { *ch as f32 };
                     procs.push(Proc { mask: *mask, p: [p(0), p(1)], icd: us(*icd), act: a, src: proc_names.len() });
                     proc_names.push(name.clone());
                 }
@@ -457,7 +457,7 @@ impl Fighter {
             cost: cost.map(kn), max_energy: kn(max_energy), poised: kn(k.poised_cost + rank(&k.composure, t.c(9))), knife_off: kn(k.knife_cost), regen_rush: kn(1.0 + k.rush_regen), cd,
             slice: kn(1.0 + rank(&k.better_slice, t.a(5))),
             rupture_ticks: ((k.rupture_dur + if t.a(7) > 0.0 { k.splatter_rupture } else { 0.0 }) / 2.0).round() as i32, garrote_ticks: ((k.garrote_dur + if t.a(7) > 0.0 { k.splatter_garrote } else { 0.0 }) / 3.0).round() as i32,
-            again_icd, ruthless: chance(rank(&k.ruthlessness, t.a(3))), relentless: kn(rank(&k.relentless, t.a(12))), seal: chance(rank(&k.seal_fate, t.a(15))), wounds: chance(rank(&k.wounds_cp, t.c(3))), knife: chance(rank(&k.boot_knife, t.s(16))), initiative: chance(rank(&k.initiative, t.s(7))), hack: chance(rank(&k.hack_extra, hack)), flaw,
+            again_icd, mutilates: muti_ok, precision: kn(rank(&k.precision, t.c(5)) / 100.0), ruthless: chance(rank(&k.ruthlessness, t.a(3))), relentless: kn(rank(&k.relentless, t.a(12))), seal: chance(rank(&k.seal_fate, t.a(15))), wounds: chance(rank(&k.wounds_cp, t.c(3))), knife: chance(rank(&k.boot_knife, t.s(16))), initiative: chance(rank(&k.initiative, t.s(7))), hack: chance(rank(&k.hack_extra, hack)), flaw,
             shank_energy: kn(k.shank_energy + rank(&k.steel_energy, t.c(17))), venom: t.a(13) > 0.0, head_rush, hemo_on: t.s(15) > 0.0,
             wf: b.windfury_totem, goa: if b.gift_of_arthas { kn(k.arthas) } else { 0.0 }, sunder: b.sunder, armor: kn(e.armor), armor_static: if minor { kn(k.faerie_fire) } else { 0.0 },
             behind: e.behind, bleed_immune: e.bleed_immune,

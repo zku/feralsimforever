@@ -1,14 +1,15 @@
 # feralsim
 
-A feral druid (cat) DPS simulator for WoW Forever. Rust engine, runs on your machine, opens in your browser.
+A DPS simulator for the feral druid (cat) and the rogue in WoW Forever. Rust engine, runs on your machine, opens in your browser.
 
-**Try it without installing anything: <https://zku.github.io/feralsimforever/>.** That page runs the same engine inside your browser. It gives the same results, at about a quarter of the speed, and leaves out the comparison with real logs.
+**Try it without installing anything: [cat](https://zku.github.io/feralsimforever/), [rogue](https://zku.github.io/feralsimforever/rogue/).** The page runs the same engine inside your browser. It gives the same results, at about a quarter of the speed, and leaves out the comparison with real logs.
 
 The program itself:
 
     cargo run --release          # builds, starts http://localhost:7373 and opens it
 
 Needs Rust 1.90 or newer ([rustup.rs](https://rustup.rs)). The build targets the CPU it runs on, so build it on the machine you use it on.
+Switch between cat and rogue at the top of the page; each has its own address and keeps its own character.
 `--port 8000` picks another port, `--no-open` keeps the browser closed.
 
 ## What it does
@@ -30,6 +31,25 @@ Needs Rust 1.90 or newer ([rustup.rs](https://rustup.rs)). The build targets the
 Icons are loaded by your browser from Wowhead's image server. Without internet the frames stay empty and everything else works. About 400 of the newest items have no icon in the data and show a typical one of their kind.
 
 *Import* takes the text of the [WowSims Exporter](https://www.curseforge.com/wow/addons/wowsimsexporter) addon or a wowsims JSON export, shows what is in it and lets you choose what to take over: everything, or only the items and enchants, so that soloing talents stay out. Items it does not know are named. The addon's bag export goes on the list of items to compare. The item box takes any text with item ids or names.
+
+## The rogue
+
+Everything above works for the rogue too: both hands with their own weapons and enchants, all three trees, Stealth openers, and seven builds from wowsims (Combat with Sinister Strike, Backstab or Venom, Mutilate, Hemorrhage, and Death Mark with or without Slice and Dice).
+
+- Poisons are set under *Fight and buffs*. *Automatic* puts Instant and Deadly Poison on the hand where they do more for the build.
+- *Find the best* picks weapons that fit the talents, so that Mutilate is judged with two daggers and not with the swords you wear.
+- The Adaptive rotation is wowsims' own, translated line by line. It picks its lines by your talents and weapons.
+- It has an engine of its own (`rogue/src/engine.rs`), about 33,000 fights a second on one core. That is far faster than wowsims, but a fifth of the cat's speed, because there is no version yet that runs sixteen fights at a time.
+
+How well it agrees with wowsims (version 1.0.167):
+
+- The seven builds in the default gear: 0.15% apart at most.
+- 16 characters with random gear, race and fight length: 0.4% at most, most of them within 0.15%.
+- All 107 enchants, 23 kinds of weapon, and 107 talent changes, one at a time: within 0.5%, except one point less in Dirty Deeds, where wowsims' rotation stops using Ghostly Strike and this one does not.
+- 134 items with effects and set bonuses from item level 55 up: within 0.4%, except the full Madcap's Outfit (0.6%) and the druid set Wildheart Raiment, whose bonus is not counted for a rogue.
+- A gnome does up to 1.2% more or 0.5% less here, because Eureka! is used at once and not saved up for.
+
+Not modelled besides what is listed below: Expose Armor kept up in place of the warriors' Sunder Armor is possible in your own rotation, but not part of Adaptive; Riposte, Setup, Remorseless Attacks and Improved Kidney Shot do nothing here.
 
 ## Speed
 
@@ -55,7 +75,7 @@ Why it is fast:
 - All candidates play the same fights with the same luck. Two sets are compared by their paired difference, whose error is about 0.02 DPS after 16,000 fights.
 - Hopeless candidates are dropped after 16 fights, the rest get four times as many each round.
 
-## Accuracy
+## Accuracy of the cat
 
 wowsims/forever is the reference; differences below are the DPS of this simulator against it.
 
@@ -118,9 +138,13 @@ More than one target, pets from trinkets, explosives, weapon swapping, threat, a
 
 ## Files
 
+    rogue/          the rogue: engine, character sheet, rotation words and presets of its own; the rest of src/ is compiled a second time for it
+    data/rogue/     its items, enchants, talents and rotations
+    src/class.rs    what the shared files have to know about the cat (rogue/src/class.rs for the rogue)
     src/lanes.rs    sixteen fights at a time, used by every comparison
     src/engine.rs   one fight at a time: every hit rolled, the breakdown and the log
-    src/apl.rs      the rotation language
+    src/rules.rs    the rotation language
+    src/apl.rs      the words a cat's rotation can use
     src/logs.rs     Warcraft Logs: fetching, reading and simulating parses
     src/stats.rs    character sheet, talents, effects
     src/search.rs   bulk ranking and the search
@@ -131,7 +155,7 @@ More than one target, pets from trinkets, explosives, weapon swapping, threat, a
     src/update.rs   fetches new data, checks it, and compares with the newest wowsims release
     tools/oracle.go the program that made the reference results
 
-Command line: `feralsim bench [fights] [setup.json]`, `feralsim rotations [setup.json]`, `feralsim tune rotation.apl [setup.json]`, `feralsim update`, `feralsim verify [setup.json]`.
+Command line: `feralsim bench [fights] [setup.json]`, `feralsim rotations [setup.json]`, `feralsim tune rotation.apl [setup.json]`, `feralsim update`, `feralsim verify [setup.json]`. With `rogue` in front, such as `feralsim rogue verify`, they do the same for the rogue.
 
 ## Credits
 
@@ -151,9 +175,9 @@ Enchants that another one beats in every stat are dropped first; about one to tw
 
 ## Tests
 
-`cargo test --release` runs them. On GitHub they run for every change (`.github/workflows/tests.yml`):
+`cargo test --release -p feralsim -p roguesim` runs them. On GitHub they run for every change (`.github/workflows/tests.yml`):
 
-- on Linux and Windows, where the built program is also started once and has to simulate the default cat;
+- on Linux and Windows, where the built program is also started once and has to simulate the default cat and the default rogue;
 - for browsers, where `web/check.mjs` compares the results with those of the program. If all is well, the page is published.
 
 `.github/workflows/data.yml` looks for new game data in wowsims at every push and, when GitHub starts it, every hour (it leaves out many of these runs). What passes the tests is committed and published; if something does not, it opens an issue and the last good data stays. When the DPS of the reference characters changes with the game, the newest wowsims simulates them again and both have to agree.
@@ -164,7 +188,9 @@ Enchants that another one beats in every stat are dropped first; about one to tw
 
     rustup target add wasm32-unknown-unknown
     cargo build --release -p feralsim-web --target wasm32-unknown-unknown
-    node web/build.mjs target/wasm32-unknown-unknown/release/feralsim_web.wasm dist
+    cp target/wasm32-unknown-unknown/release/feralsim_web.wasm cat.wasm
+    cargo build --release -p feralsim-web --features rogue --target wasm32-unknown-unknown
+    node web/build.mjs cat.wasm target/wasm32-unknown-unknown/release/feralsim_web.wasm dist
 
 `dist` can be served by any web server. GitHub's cannot send the headers that shared memory needs, so every core gets a copy of the module and work travels as messages (`src/work.rs`, `web/site/`). A request is split into shares that one copy puts together. A search is led by one copy, which hands out pieces and goes on when the answers arrive.
 

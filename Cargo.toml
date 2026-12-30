@@ -2,7 +2,7 @@
 name = "feralsim"
 version = "0.1.0"
 edition = "2021"
-description = "High performance feral druid (cat) DPS simulator for WoW Forever"
+description = "High performance DPS simulator for the feral druid (cat) and the rogue for WoW Forever"
 license = "MIT"
 
 [workspace]

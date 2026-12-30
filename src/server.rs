@@ -19,7 +19,9 @@ pub fn serve(port: u16, open: bool) -> Result<(), String> {
     let url = format!("http://localhost:{port}");
     println!("feralsim is running at {url}  ({} threads). Ctrl-C stops it.", crate::work::cores());
     db();
+    roguesim::data::db();
     crate::update::watch();
+    roguesim::update::watch();
     if open { let (c, a): (&str, &[&str]) = if cfg!(target_os = "macos") { ("open", &[]) } else if cfg!(windows) { ("cmd", &["/C", "start"]) } else { ("xdg-open", &[]) }; let _ = std::process::Command::new(c).args(a).arg(&url).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null()).spawn(); }
     let hs: Vec<_> = (0..6).map(|_| { let sv = sv.clone(); std::thread::spawn(move || { while let Ok(r) = sv.recv() { handle(r, port) } }) }).collect();
     for h in hs { let _ = h.join(); }
@@ -33,16 +35,18 @@ fn handle(mut r: Request, port: u16) {
     let url = r.url().split('?').next().unwrap_or("").to_string();
     let path = url.strip_prefix("/api/").unwrap_or("");
     if *r.method() == Method::Get {
-        match url.as_str() { "/" => return reply(r, 200, "text/html; charset=utf-8", UI), "/scene.js" => return reply(r, 200, "text/javascript; charset=utf-8", SCENE), _ => {} }
-        if let Some(f) = api::file(path) { return reply(r, 200, "application/json; charset=utf-8", f) }
+        match url.as_str() { "/" | "/rogue" | "/rogue/" => return reply(r, 200, "text/html; charset=utf-8", UI), "/scene.js" => return reply(r, 200, "text/javascript; charset=utf-8", SCENE), _ => {} }
+        // the same questions about a rogue are asked under rogue/
+        if let Some(f) = path.strip_prefix("rogue/").map_or_else(|| api::file(path), roguesim::api::file) { return reply(r, 200, "application/json; charset=utf-8", f) }
     }
     let mut b = String::new();
     if r.as_reader().take(16 << 20).read_to_string(&mut b).is_err() { return reply(r, 400, "text/plain", "unreadable body") }
-    let v = match (r.method(), path) {
-        (Method::Get, "data") => Ok(crate::update::status()), (Method::Get, "logs") => Ok(crate::logs::status()), (Method::Get, "logs/data") => Ok(crate::logs::data()),
-        (_, "data/check") => crate::update::check_now(), (_, "data/auto") => crate::update::auto(&b), (_, "data/reset") => crate::update::reset(), (_, "data/verify") => crate::update::compare_with_wowsims(&b),
-        (_, "logs/key") => crate::logs::set_key(&b), (_, "logs/get") => crate::logs::start(&b), (_, "logs/stop") => Ok(crate::logs::stop()), (_, "logs/sim") => crate::logs::simulate(&b),
-        _ => match api::call(path, &b) { Some(v) => v, None => return reply(r, 404, "text/plain", "not found") },
-    };
+    macro_rules! answer { ($c:tt, $path:expr) => { match (r.method(), $path) {
+        (Method::Get, "data") => Ok($c::update::status()), (Method::Get, "logs") => Ok($c::logs::status()), (Method::Get, "logs/data") => Ok($c::logs::data()),
+        (_, "data/check") => $c::update::check_now(), (_, "data/auto") => $c::update::auto(&b), (_, "data/reset") => $c::update::reset(), (_, "data/verify") => $c::update::compare_with_wowsims(&b),
+        (_, "logs/key") => $c::logs::set_key(&b), (_, "logs/get") => $c::logs::start(&b), (_, "logs/stop") => Ok($c::logs::stop()), (_, "logs/sim") => $c::logs::simulate(&b),
+        (_, p) => match $c::api::call(p, &b) { Some(v) => v, None => return reply(r, 404, "text/plain", "not found") },
+    } } }
+    let v = match path.strip_prefix("rogue/") { Some(p) => answer!(roguesim, p), None => answer!(crate, path) };
     match v { Ok(v) => reply(r, 200, "application/json; charset=utf-8", v.to_string()), Err(e) => reply(r, 400, "application/json", json!({"error": e}).to_string()) }
 }

@@ -29,7 +29,7 @@ defaults:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
       - name: Update Rust
@@ -39,24 +39,27 @@ jobs:
           path: |
             ~/.cargo/registry
             target
-          key: data-${{ hashFiles('Cargo.lock', 'src/**') }}
+          key: data-${{ hashFiles('Cargo.lock', 'src/**', 'rogue/**') }}
       - name: Build
         run: cargo build --release --locked
       - name: Look for new data
         id: look
         run: |
-          FERALSIM_DIR="$RUNNER_TEMP/feralsim" ./target/release/feralsim take data | tee "$RUNNER_TEMP/changes.txt"
+          export FERALSIM_DIR="$RUNNER_TEMP/feralsim"
+          { echo "The cat:"; ./target/release/feralsim take; echo "The rogue:"; ./target/release/feralsim rogue take; } | tee "$RUNNER_TEMP/changes.txt"
           if git diff --quiet -- data; then echo "new=no" >> "$GITHUB_OUTPUT"; else echo "new=yes" >> "$GITHUB_OUTPUT"; fi
       # A changed game changes the DPS of the reference characters too. Then the newest wowsims simulates them again, and
       # this simulator has to agree with it on the new data.
       - name: Tests on the new data
         if: steps.look.outputs.new == 'yes'
         run: |
-          cargo test --release --locked && exit 0
+          cargo test --release --locked -p feralsim -p roguesim && exit 0
           echo "::notice::The reference characters are simulated again by the newest wowsims"
           cargo build --release --locked
-          FERALSIM_DIR="$RUNNER_TEMP/feralsim" ./target/release/feralsim reference data/reference.json
-          cargo test --release --locked
+          export FERALSIM_DIR="$RUNNER_TEMP/feralsim"
+          ./target/release/feralsim reference
+          ./target/release/feralsim rogue reference
+          cargo test --release --locked -p feralsim -p roguesim
       - name: Commit and publish
         if: steps.look.outputs.new == 'yes'
         run: |

@@ -321,7 +321,7 @@ impl Fighter {
                 }).collect()
             };
             match x {
-                Fx::Proc { mask, ch, ppm, icd, weapon, only, act } => {
+                Fx::Proc { mask, ch, ppm, icd, weapon, only, act, .. } => {
                     if *weapon && !*mh || *only != 0 && *only != e.mob_type { continue }
                     let p = if *ppm > 0.0 { ppm / 60.0 } else { *ch };
                     let a = acts(act, &mut buffs, &mut buff_names);

@@ -71,7 +71,8 @@
       "t": "extra",
       "n": 2
      }
-    ]
+    ],
+    "mh": true
    }
   ],
   "13393": [
@@ -244,6 +245,40 @@
      "psn": 30
     }
    }
+  ],
+  "12798": [],
+  "13286": [],
+  "13952": [
+   {
+    "k": "proc",
+    "mask": 7,
+    "ch": 1.0,
+    "mh": true,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 52,
+      "max": 52,
+      "apc": 0
+     }
+    ]
+   },
+   {
+    "k": "proc",
+    "mask": 39,
+    "weapon": true,
+    "ppm": 2,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 73.5,
+      "max": 136.5,
+      "apc": 0
+     }
+    ]
+   }
   ]
  },
  "notes": {
@@ -253,6 +288,9 @@
   "10725": "summon not modelled (its 5% haste is worth about 3%)",
   "744": "on-use fire damage not modelled (about 2 DPS)",
   "13204": "Puncture Armor does not stack with Faerie Fire",
-  "19949": "approximated: 21 damage per hit for 11 s"
+  "19949": "approximated: 21 damage per hit for 11 s",
+  "12798": "Armor Shatter does not stack with Faerie Fire",
+  "13286": "Puncture Armor does not stack with Faerie Fire",
+  "13952": "the damage of every hit is an average"
  }
 }

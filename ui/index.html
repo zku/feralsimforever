@@ -4,19 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>feralsim</title>
+<script>/* each class has its own address: the rogue lives in a folder of its own */const ROGUE=/\/rogue(\/|\/index\.html)?$/.test(location.pathname);if(ROGUE){document.documentElement.className='rogue';document.title='Rogue, feralsim'}</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 2l2 12M8 2l1 12M13 2l0 12' stroke='%23ff7c0a' stroke-width='2' fill='none'/></svg>">
 <style>
 /* A druid's night: moonlit slate and forest dark. Class orange marks the DPS and the button that gets it; gold is kept for
    what the game itself writes in gold. */
 :root{--bg:#172022;--pane:#202c2f;--raise:#293739;--deep:#10181a;--line:#33444a;--text:#e9ede6;--dim:#9fb1ae;--druid:#ff8a24;--gold:#ffd26a;--energy:#e6cf57;--bleed:#d8574b;--good:#84cf7c;
  --q0:#9a9a9a;--q1:#e9ede6;--q2:#43d13f;--q3:#4c97f5;--q4:#b978f2;--q5:#ff9a3d}
+/* The rogue's: an alley after dark, and the yellow of the class. */
+.rogue{--bg:#17171c;--pane:#212129;--raise:#2c2c37;--deep:#101014;--line:#3b3b49;--text:#ecebf0;--dim:#a6a3b5;--druid:#f7dc4c;--glow:#373049;--glow2:#1d1c24;--tile:#1d1d25;--aside:#1b1b22}
 *{box-sizing:border-box}
-body{margin:0;background:radial-gradient(1100px 520px at 18% -160px,#2a3f43 0,#1b2729 55%,var(--bg) 100%) no-repeat var(--bg);color:var(--text);font:15px/1.45 "Avenir Next",Avenir,"Segoe UI Variable Text","Segoe UI","Noto Sans",Ubuntu,sans-serif;font-variant-numeric:tabular-nums}
+body{margin:0;background:radial-gradient(1100px 520px at 18% -160px,var(--glow,#2a3f43) 0,var(--glow2,#1b2729) 55%,var(--bg) 100%) no-repeat var(--bg);color:var(--text);font:15px/1.45 "Avenir Next",Avenir,"Segoe UI Variable Text","Segoe UI","Noto Sans",Ubuntu,sans-serif;font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}
 button{background:var(--raise);border:1px solid var(--line);border-radius:5px;padding:5px 12px;cursor:pointer}
 button:hover{border-color:#5d767b;background:#304144}
 button.go{background:linear-gradient(#ff9a3f,#f27a12);border-color:#c8610a;color:#231505;font-weight:600}
 button.go:hover{background:linear-gradient(#ffac5c,#ff8a24)}
+.rogue button:hover{border-color:#6a6780;background:#363544} .rogue header{background:#121217f2}
+.rogue button.go{background:linear-gradient(#ffe96b,#efcf31);border-color:#b79a14;color:#221d05} .rogue button.go:hover{background:linear-gradient(#fff08f,#f7dc4c)}
+#cls{display:flex;gap:2px} #cls a{display:flex;align-items:center;gap:6px;padding:3px 9px 3px 5px;border-radius:5px;color:var(--dim);text-decoration:none;font-size:14px} #cls a:hover{color:var(--text)} #cls a[aria-current]{background:var(--raise);color:var(--text)}
 button.bare{background:none;border:0;padding:2px 6px;color:var(--dim)} button.bare:hover{color:var(--text)}
 button:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--druid);outline-offset:1px}
@@ -30,9 +36,10 @@ header{display:flex;align-items:center;gap:20px;padding:0 18px;background:#121b1
 header .logo{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:600;letter-spacing:-.01em} header nav{display:flex;gap:2px;flex-wrap:wrap}
 nav button{background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 12px 10px;color:var(--dim)} nav button:hover{color:var(--text);background:none}
 nav button[aria-selected=true]{color:var(--text);border-color:var(--druid)}
+@media(max-width:1560px){header .credit,header #cores{display:none} header{gap:14px} nav button{padding-left:9px;padding-right:9px}}
 header .end{margin-left:auto;display:flex;gap:4px 12px;align-items:center;padding:7px 0;white-space:nowrap} @media(max-width:760px){body>header{position:static;gap:0 20px;padding:8px 14px 0}header .end{flex-wrap:wrap;margin-left:0}}
 main{display:grid;grid-template-columns:minmax(0,1fr) 372px;align-items:start}
-#tab{padding:18px 18px 60px;min-width:0} #side{padding:18px 18px 40px;border-left:1px solid var(--line);position:sticky;top:51px;max-height:calc(100vh - 51px);overflow:auto;background:#1a2426aa}
+#tab{padding:18px 18px 60px;min-width:0} #side{padding:18px 18px 40px;border-left:1px solid var(--line);position:sticky;top:51px;max-height:calc(100vh - 51px);overflow:auto;background:var(--aside,#1a2426aa)}
 @media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}#side{border-left:0;border-bottom:1px solid var(--line);position:static;max-height:none;order:-1}}
 *{scrollbar-color:#46595e transparent;scrollbar-width:thin}
 .q0{color:var(--q0)}.q1{color:var(--q1)}.q2{color:var(--q2)}.q3{color:var(--q3)}.q4{color:var(--q4)}.q5{color:var(--q5)}
@@ -109,9 +116,9 @@ textarea{width:100%;resize:vertical}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px} .row[hidden]{display:none}
 .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:6px 26px;margin-bottom:12px} .cols label{display:block;padding:1px 0}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(208px,1fr));gap:6px;margin-bottom:12px}
-.tile{display:flex;gap:9px;align-items:center;text-align:left;padding:5px 8px 5px 5px;background:#1b2628;color:var(--dim);line-height:1.25} .tile .ic img{filter:grayscale(1) brightness(.6)}
+.tile{display:flex;gap:9px;align-items:center;text-align:left;padding:5px 8px 5px 5px;background:var(--tile,#1b2628);color:var(--dim);line-height:1.25} .tile .ic img{filter:grayscale(1) brightness(.6)}
 .tile small{display:block;font-size:12.5px;color:var(--dim)} .tile .v{margin-left:auto;font-style:normal;font-size:14.5px;white-space:nowrap} .tile.on .v{color:var(--druid);font-weight:600} .tile>span:nth-child(2){min-width:0}
-.tile.on{background:var(--raise);color:var(--text);border-color:#c9742a} .tile.on .ic img{filter:none} .tile.on .ic{--f:var(--druid)}
+.tile.on{background:var(--raise);color:var(--text);border-color:color-mix(in srgb,var(--druid) 75%,#000)} .tile.on .ic img{filter:none} .tile.on .ic{--f:var(--druid)}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--pane);border:1px solid var(--line);border-radius:5px;padding:2px 4px 2px 3px;margin:2px 4px 2px 0;font-size:13.5px} .chip,.pool .bare{vertical-align:middle} .chip.plain{padding:3px 9px} .chip .bare{padding:0 5px}
 .pool{display:grid;grid-template-columns:86px minmax(0,1fr);gap:3px 10px;border-top:1px solid var(--line);padding:5px 0;align-items:center}
 .rain canvas{width:100%;display:block} .rain p{margin:0} .rain b{color:var(--druid);font-size:16px;margin-right:6px}
@@ -140,7 +147,7 @@ dialog{background:var(--pane);color:var(--text);border:1px solid #4d6368;border-
 </style>
 </head>
 <body>
-<header><div class="logo"><span class="ic m" id="logo"></span>feralsim</div><nav role="tablist" id="nav"></nav><div class="end"><a id="code" class="dim small" href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener" hidden>Code on GitHub</a><span class="dim small" title="Game data and mechanics">Based on <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a></span><span id="cores" class="dim small"></span><button id="gd" class="bare small"></button><button id="reset">Reset</button><button id="io">Import or export</button></div></header>
+<header><div class="logo">feralsim</div><nav id="cls" aria-label="Class"></nav><nav role="tablist" id="nav"></nav><div class="end"><a id="code" class="dim small" href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener" hidden>Code on GitHub</a><span class="dim small credit" title="Game data and mechanics">Based on <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a></span><span id="cores" class="dim small"></span><button id="gd" class="bare small"></button><button id="reset">Reset</button><button id="io">Import or export</button></div></header>
 <main><section id="tab"></section><aside id="side"></aside></main>
 <dialog id="dlg"></dialog><div id="tip" role="tooltip"></div>
 <script>
@@ -150,25 +157,81 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // the version for browsers brings its own answers (web/site/web.js), otherwise the program on this computer gives them
 const WEB=window.feralWeb
 if(WEB)document.getElementById('code').hidden=false
-const api=WEB?.api||(async(p,b)=>{const r=await fetch('/api/'+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j})
+const api=WEB?.api||(async(p,b)=>{const r=await fetch((ROGUE?'/api/rogue/':'/api/')+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j})
 const clone=x=>JSON.parse(JSON.stringify(x)), sign=(x,n=1)=>(x>=0?'+':'−')+Math.abs(x).toFixed(n), big=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.0','')+' million':Math.round(n).toLocaleString('en-US')
-const LAB=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Ring 1','Ring 2','Trinket 1','Trinket 2','Main hand','Off hand','Idol']
+/// What the page says about a class, and what differs between the two.
+const CAT={one:'cat',cls:'druid',spec:'feral',icon:'ability_druid_catform',accent:'#ff8a24',slot16:'Idol',off:'Held in off-hand',store:'feralsim',fights:65536,
+  raid:[13452,247755,12451,12460,8412,250072,12217,12643,250943,7676,12662],
+  extra:[{id:7676,n:'Thistle Tea',type:90,d:'fills energy'},{id:13444,n:'Major Mana Potion',type:1,d:'1350 to 2250 mana when low'},{id:12662,n:'Demonic Rune',type:91,d:'900 to 1500 mana when low'}],
+  trees:['spell_nature_starfall','ability_racial_bearform','spell_nature_healingtouch'],
+  up:i=>[['Rip on the boss',pc(i.rip_up)],['Rake on the boss',pc(i.rake_up)],['Shifting Power',i.shifts.toFixed(1)],['Clearcasting procs',i.omen.toFixed(1)],['Innervates',i.innervates.toFixed(2)],['Mana at the end',i.mana_end.toFixed(0)]],
+  sheet:['In Cat Form',s=>[['Strength',s.str],['Agility',s.agi],['Intellect',s.int],['Spirit',s.spi],['Attack power',s.ap],['Crit',s.crit.toFixed(2)+'%'],['Hit',s.hit.toFixed(2)+'%'],['Expertise',s.exp.toFixed(2)+'%'],['Haste',s.haste.toFixed(1)+'%'],['Armor penetration',s.arp],['Paw damage',`${s.weapon_min} to ${s.weapon_max}`],['Mana',s.mana]]],
+  slide:['Shifting Power late','Bleeds noticed late','Bleeds refreshed too early'],
+  sloppy:['Loses a quarter of a second per button and sees a dropped bleed a second late.','Long pauses, late bleeds and shifts, and a wrong button now and then.'],
+  early:'Too early means that a bleed is put up again in its last 3 seconds, which loses a tick. A wrong button is Rake for Shred or Claw, Bite for Rip, or the other way round.',
+  options:[['behind','You stand behind the boss'],['bleed_active','Someone else keeps a bleed on the boss'],['bleed_immune','The boss cannot bleed']],
+  own:[['prowl','Open from Prowl'],['prepull_clearcasting','Start with Clearcasting'],['bite_book','Ferocious Bite rank from the book']],
+  // lanes of the strip of one fight
+  lanes:[['Rip','#d8574b',/^Rip (applied|avoided)/],['Rake','#e08a80',/^Rake \(hit\)/],['Shred','#ff8a24',/^Shred/],['Claw','#ffb872',/^Claw/],['Bite','#f4e3b2',/^Ferocious/],['Shift','#6fb7e0',/^Shifting/],['Omen','#8fd6a8',/Clearcasting/]],
+  // head to head: what is kept up, the marked button, what is counted
+  bars:['Rip','Rake'],mark:/^Shifting Power/,marks:'Shifting Power',count:[['Shifting Power','Shifting Power'],['Rips','Rip'],['Bites','Ferocious Bite']],
+  dice:'the first special attack of each rolls the same number, and so on',
+  help:[['energy, cp, mana','what you have now; cp is combo points'],['mana.missing','how much mana you are below full'],['fight.left, time','seconds until the boss dies, and since the pull'],['rip.missing, rake.missing, ff.missing','the bleed, or Faerie Fire, is not on the boss'],['rip.remains, rake.remains, ff.remains','seconds it still has on the boss'],['rip.down, rake.down','seconds since you noticed the bleed is gone'],['clearcasting, stealth','the next ability is free; you are in Prowl'],['shift.cd, innervate.cd, tea.cd, potion.cd, rune.cd, ff.cd','seconds until it is ready again, 0 when it is'],['buff.remains','seconds left on your longest trinket, proc or racial bonus']],
+  consts:'cost.shred, cost.claw, cost.rake, cost.rip, cost.bite, cost.shift, talent.blood_frenzy, talent.predatory_discipline, talent.shredding_attacks, talent.ferocity, talent.shifting_power, behind, bleed_immune, fight.length, mana.max',
+  sayActions:'shred, claw, rake, rip, bite, shift, ff, ravage, innervate, tea, potion, rune, pool (wait: nothing below it is pressed)',
+  acts:{shred:'Shred',claw:'Claw',rake:'Rake',rip:'Rip',bite:'Ferocious Bite',shift:'Shifting Power',ff:'Faerie Fire',ravage:'Ravage',innervate:'Innervate',tea:'Thistle Tea',potion:'Mana Potion',rune:'Demonic Rune',pool:'Wait and let energy build',wait:'Wait and let energy build'},
+  aka:{ferocious_bite:'bite',shifting_power:'shift',faerie_fire:'ff',thistle_tea:'tea',mana_potion:'potion'},
+  hot:['rip','Rip','rake','Rake','ff','Faerie Fire'],cds:{shift:'Shifting Power',innervate:'Innervate',tea:'Thistle Tea',potion:'Mana Potion',rune:'Demonic Rune',ff:'Faerie Fire'},
+  yes:{clearcasting:['Clearcasting is up','Clearcasting is not up'],stealth:['you are in Prowl','you are not in Prowl']},
+  short:{'rip.missing':'(rip.down>=0)','rake.missing':'(rake.down>=0)','ff.missing':'(ff.remains<=0)'},
+  fight:['encounter','prowl','prepull_clearcasting','bite_book','extra','extra_dps']}
+const THIEF={one:'rogue',cls:'rogue',spec:'rogue',icon:'classicon_rogue',accent:'#f7dc4c',slot16:'Ranged',off:'Off-hand',store:'feralsim-rogue',fights:16384,
+  raid:[13452,247755,12451,12460,8412,250072,12217,18262,250943,274275,7676],
+  extra:[{id:7676,n:'Thistle Tea',type:90,d:'fills energy'}],
+  trees:['ability_rogue_eviscerate','ability_backstab','ability_stealth'],
+  up:i=>[['Slice and Dice',i.slice_up],['Rupture on the boss',i.rupture_up],['Garrote on the boss',i.garrote_up],['Hemorrhage on the boss',i.hemo_up]].filter(x=>x[1]>.0005).map(([n,v])=>[n,pc(v)]).concat([['Combo points made',i.cp.toFixed(1)],['Combo points lost',i.wasted_cp.toFixed(1)],['Energy lost at full',i.wasted_energy.toFixed(0)],['Adrenaline Rush',i.rushes],['Blade Flurry',i.flurries],['Cold Blood',i.colds],['Vanish',i.vanishes],['Premeditation',i.premeditations],['Preparation',i.preparations],['Thistle Tea',i.teas]].filter(x=>typeof x[1]!='number'||x[1]>.005).map(([n,v])=>[n,typeof v=='number'?v.toFixed(1):v])),
+  sheet:['Your character',s=>[['Strength',s.str],['Agility',s.agi],['Stamina',s.sta],['Attack power',s.ap],['Crit',s.crit.toFixed(2)+'%'],['Hit',s.hit.toFixed(2)+'%'],['Expertise',s.exp.toFixed(2)+'%'],['Haste',s.haste.toFixed(1)+'%'],['Armor penetration',s.arp],['Main hand',`${s.mh_min} to ${s.mh_max}`],...s.oh_speed?[['Off hand',`${s.oh_min} to ${s.oh_max}`]]:[],['Energy',s.energy]]],
+  slide:['Cooldowns late','Slice and Dice or a bleed noticed late','Slice and Dice or a bleed refreshed too early'],
+  sloppy:['Loses a quarter of a second per button and sees that Slice and Dice is gone a second late.','Long pauses, late cooldowns, and a wrong button now and then.'],
+  early:'Too early means that Slice and Dice or Rupture is put up again in its last 3 seconds. A wrong button is Eviscerate for Slice and Dice, Rupture or Death Mark, or the other way round, and Sinister Strike for Backstab.',
+  options:[['behind','You stand behind the boss'],['bleed_immune','The boss cannot bleed'],['poison_immune','The boss is immune to poison']],
+  own:[['stealth','Open from Stealth'],['prepull','Blade Flurry and Premeditation just before the pull'],['backstab_book','Backstab rank from the book'],['eviscerate_book','Eviscerate rank from the book']],
+  lanes:[['Slice','#8fd6a8',/^Slice and Dice  /],['Rupture','#d8574b',/^Rupture (applied|avoided)/],['Garrote','#e08a80',/^Garrote (applied|avoided)/],['Mark','#b978f2',/^Death Mark (applied|avoided)/],['Evisc.','#f4e3b2',/^Eviscerate/],['Shank','#6fb7e0',/^Shank/],['Builder','#f7dc4c',/^(Sinister Strike|Backstab|Hemorrhage|Mutilate|Ghostly Strike|Ambush)/],['Cooldown','#ff9a3d',/^(Adrenaline Rush|Blade Flurry|Cold Blood|Vanish|Preparation|Premeditation|Thistle Tea)$/]],
+  bars:['Slice and Dice','Rupture'],mark:/^(Adrenaline Rush|Blade Flurry|Cold Blood|Vanish)$/,marks:'Adrenaline Rush, Blade Flurry, Cold Blood or Vanish',count:[['Slice and Dice','Slice and Dice'],['Eviscerates','Eviscerate'],['Shanks','Shank']],
+  dice:'the first ability of each rolls the same number, and so on',
+  help:[['energy, cp','what you have now; cp is combo points'],['fight.left, time','seconds until the boss dies, and since the pull'],['slice.missing, rupture.missing, garrote.missing','it is not up'],['slice.remains, rupture.remains, garrote.remains, mark.remains, hemorrhage.remains, expose.remains, venom.remains, flurry.remains, rush.remains','seconds it still lasts'],['slice.down, rupture.down, garrote.down','seconds since you noticed that it is gone'],['stealth, cold_blood','you are in Stealth; your next ability will crit'],['ghostly.window, boot_knife.remains','seconds left to use Garrote without Stealth, or a cheaper finisher'],['shank.cd, ghostly.cd, mark.cd, cold_blood.cd, flurry.cd, rush.cd, premeditation.cd, vanish.cd, preparation.cd, tea.cd, potion.cd, racial.cd','seconds until it is ready again, 0 when it is'],['buff.remains, racial.remains','seconds left on your longest trinket or proc, and on your racial bonus']],
+  consts:'cost.sinister_strike, cost.backstab, cost.mutilate, cost.hemorrhage, cost.eviscerate, cost.rupture, cost.slice_and_dice, cost.garrote, talent.mutilate, talent.hemorrhage, talent.death_mark, talent.improved_slice_and_dice, talent.blood_splatter and other talents by name, dagger, deadly_poison, behind, bleed_immune, sundered, fight.length, energy.max',
+  sayActions:'sinister_strike, backstab, hemorrhage, mutilate, ghostly_strike, shank, ambush, garrote, eviscerate, rupture, slice_and_dice, expose_armor, death_mark, cold_blood, blade_flurry, adrenaline_rush, premeditation, vanish, preparation, items (trinkets), racial, potion, tea, pool (wait: nothing below it is pressed)',
+  acts:{sinister:'Sinister Strike',backstab:'Backstab',hemorrhage:'Hemorrhage',mutilate:'Mutilate',ghostly:'Ghostly Strike',shank:'Shank',ambush:'Ambush',garrote:'Garrote',eviscerate:'Eviscerate',rupture:'Rupture',slice:'Slice and Dice',expose:'Expose Armor',mark:'Death Mark',cold:'Cold Blood',flurry:'Blade Flurry',rush:'Adrenaline Rush',premeditation:'Premeditation',vanish:'Vanish',preparation:'Preparation',items:'Trinkets',racial:'Racial ability',potion:'Potion',tea:'Thistle Tea',pool:'Wait and let energy build',wait:'Wait and let energy build'},
+  aka:{sinister_strike:'sinister',hemo:'hemorrhage',ghostly_strike:'ghostly',slice_and_dice:'slice',expose_armor:'expose',death_mark:'mark',cold_blood:'cold',blade_flurry:'flurry',adrenaline_rush:'rush',thistle_tea:'tea'},
+  hot:['rupture','Rupture','garrote','Garrote','mark','Death Mark','hemorrhage','Hemorrhage','expose','Expose Armor'],
+  cds:{shank:'Shank',ghostly:'Ghostly Strike',mark:'Death Mark',cold_blood:'Cold Blood',flurry:'Blade Flurry',rush:'Adrenaline Rush',premeditation:'Premeditation',vanish:'Vanish',preparation:'Preparation',tea:'Thistle Tea',potion:'the potion',racial:'your racial ability'},
+  yes:{stealth:['you are in Stealth','you are not in Stealth'],cold_blood:['Cold Blood is on','Cold Blood is not on']},
+  short:{'slice.missing':'(slice.down>=0)','rupture.missing':'(rupture.down>=0)','garrote.missing':'(garrote.down>=0)'},
+  fight:['encounter','stealth','prepull','poisons','backstab_book','eviscerate_book','extra','extra_dps']}
+const ME=ROGUE?THIEF:CAT
+{ // the two classes at the top of the page, each at its own address
+  const at=o=>WEB?o==ROGUE?'./':o?'rogue/':'../':o?'/rogue':'/'
+  document.getElementById('cls').innerHTML=[[CAT,'Feral druid'],[THIEF,'Rogue']].map(([c,n])=>`<a href="${at(c==THIEF)}" ${c==ME?'aria-current="page"':''}><span class="ic m"><img src="https://wow.zamimg.com/images/wow/icons/large/${c.icon}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.className='x'"></span>${n}</a>`).join('')
+}
+const LAB=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Ring 1','Ring 2','Trinket 1','Trinket 2','Main hand','Off hand',ME.slot16]
 const KIND=['head','neck','shoulder','back','chest','wrist','hands','waist','legs','feet','finger','finger','trinket','trinket','weapon','weapon','ranged']
-const SN={str:'Strength',agi:'Agility',sta:'Stamina',int:'Intellect',spi:'Spirit',ap:'attack power',hit:'hit rating',crit:'crit rating',haste:'haste rating',exp:'expertise rating',arp:'armor penetration',phys:'weapon damage',mp5:'mana per 5 s',hitp:'% hit',critp:'% crit',hastep:'% attack speed',expp:'% expertise',wskill:'feral skill'}
+const SN={str:'Strength',agi:'Agility',sta:'Stamina',int:'Intellect',spi:'Spirit',ap:'attack power',hit:'hit rating',crit:'crit rating',haste:'haste rating',exp:'expertise rating',arp:'armor penetration',phys:'weapon damage',mp5:'mana per 5 s',hitp:'% hit',critp:'% crit',hastep:'% attack speed',expp:'% expertise',wskill:ROGUE?'weapon skill':'feral skill'}
 const stats=st=>Object.entries(st||{}).filter(([k,v])=>v&&SN[k]).map(([k,v])=>`${+(+v).toFixed(1)}${SN[k][0]=='%'?'':' '}${SN[k]}`).join(', ')
 let DB,I={},T,INFO,S,U={tab:'Gear',slot:14,job:null,add:false}
 const EN=(id,k)=>DB.enchants.find(e=>e.id==id&&e.s==KIND[k])
 const two=id=>I[id]?.hand=='2h'
 const ename=(id,k)=>{const e=EN(id,k);return e?e.n+(eStats(e)?` (${eStats(e)})`:''):'no enchant'}
-const RAID=[13452,247755,12451,12460,8412,250072,12217,12643,250943,7676,12662]
-const EXTRA=[{id:7676,n:'Thistle Tea',type:90,d:'fills energy'},{id:13444,n:'Major Mana Potion',type:1,d:'1350 to 2250 mana when low'},{id:12662,n:'Demonic Rune',type:91,d:'900 to 1500 mana when low'}]
+const RAID=ME.raid,EXTRA=ME.extra
+/// Does this slot take an enchant? A cat has nothing but a book or an orb in its off hand.
+const canEnch=k=>goodEnch(k).length>0&&(ROGUE||k!=15)
 
 // ------------------------------------------------------------ icons and tooltips
 const CDN='https://wow.zamimg.com/images/wow/icons/large/'
 const pic=n=>n?`<img src="${CDN}${encodeURIComponent(n)}.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.className='x'">`:''
 const icon=(n,cls='',at='')=>`<span class="ic ${cls}" ${at}>${pic(n)}</span>`
 // the database has no picture for the newest items: a typical one of their kind stands in
-const STAND={trinket:'inv_jewelry_talisman_05',Mace:'inv_hammer_02',Staff:'inv_staff_28',finger:'inv_jewelry_ring_40',hands:'inv_gauntlets_25',chest:'inv_chest_leather_07',neck:'inv_jewelry_necklace_08',legs:'inv_pants_06',Dagger:'inv_weapon_shortblade_15',head:'inv_helmet_09',back:'inv_misc_cape_18',feet:'inv_boots_08',waist:'inv_belt_17',wrist:'inv_bracer_09',Held:'inv_misc_book_06',shoulder:'inv_shoulder_02',Polearm:'inv_spear_08',Fist:'inv_misc_monsterclaw_04',ranged:'inv_relics_idolofferocity'}
+const STAND={trinket:'inv_jewelry_talisman_05',Mace:'inv_hammer_02',Staff:'inv_staff_28',finger:'inv_jewelry_ring_40',hands:'inv_gauntlets_25',chest:'inv_chest_leather_07',neck:'inv_jewelry_necklace_08',legs:'inv_pants_06',Dagger:'inv_weapon_shortblade_15',head:'inv_helmet_09',back:'inv_misc_cape_18',feet:'inv_boots_08',waist:'inv_belt_17',wrist:'inv_bracer_09',Held:'inv_misc_book_06',shoulder:'inv_shoulder_02',Polearm:'inv_spear_08',Fist:'inv_misc_monsterclaw_04',ranged:ROGUE?'inv_throwingknife_02':'inv_relics_idolofferocity',Sword:'inv_sword_04',Axe:'inv_axe_01'}
 const itemPic=i=>i.ic||STAND[i.wt||i.s]
 const itemIcon=(g,cls='',k)=>g&&I[g.id]?icon(itemPic(I[g.id]),`${cls} f${I[g.id].q}`,`data-i="${g.id}" data-e="${g.ench||0}" data-x="${g.sfx||0}" ${k===undefined?'':`data-k="${k}"`}`):icon('',cls)
 let TIP={items:{},sets:{},icons:{ability:{},buff:{},cons:{}}}
@@ -179,13 +242,13 @@ const named=(kind,id,name)=>{const w=esc(name).split(' '),l=w.pop();return`${w.j
 // a link inside a row or tile only opens its page
 document.addEventListener('click',e=>{if(e.target.closest?.('a.wh'))e.stopPropagation()},true)
 document.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches?.('div[role=button]')){e.preventDefault();e.target.click()}})
-const HANDS={mh:'Main hand','1h':'One-hand','2h':'Two-hand',oh:'Held in off-hand'}, MOB=['','beasts','demons','dragonkin','elementals','giants','humanoids','mechanicals','undead']
+const HANDS={mh:'Main hand','1h':'One-hand','2h':'Two-hand',oh:ME.off}, MOB=['','beasts','demons','dragonkin','elementals','giants','humanoids','mechanicals','undead']
 const WHITE=['str','agi','sta','int','spi']
 function tipItem(id,ench,k,sx){
   const i=I[id],suf=SF({id,sfx:sx}),x=TIP.items[id]||{},st=suf?Object.fromEntries([...new Set([...Object.keys(i.st||{}),...Object.keys(suf[2])])].map(k=>[k,(i.st?.[k]||0)+(suf[2][k]||0)])):i.st||{},e=ench&&k!==undefined?EN(ench,k):null,L=[]
   L.push(`<div class="nm q${i.q}">${esc(i.n+(suf?' '+suf[1]:''))}</div><div class="y">Item level ${i.il}</div>`)
   if(x.b==1)L.push('Binds when picked up');if(x.b==2)L.push('Binds when equipped');if(i.u)L.push('Unique')
-  L.push(`<div class="two"><span>${i.hand?HANDS[i.hand]:i.s=='ranged'?'Idol':i.s[0].toUpperCase()+i.s.slice(1)}</span><span>${i.wt&&i.hand!='oh'?i.wt:['','Cloth','Leather'][x.a]||''}</span></div>`)
+  L.push(`<div class="two"><span>${i.hand?HANDS[i.hand]:i.s=='ranged'?ME.slot16:i.s[0].toUpperCase()+i.s.slice(1)}</span><span>${i.wt&&(ROGUE||i.hand!='oh')?i.wt:['','Cloth','Leather'][x.a]||''}</span></div>`)
   if(i.wd&&i.dps)L.push(`<div class="two"><span>${i.wd[0]} to ${i.wd[1]} damage</span><span>Speed ${i.spd.toFixed(2)}</span></div>(${i.dps.toFixed(1)} damage per second)`)
   if(st.armor)L.push(`${st.armor} armor`)
   for(const s of WHITE)if(st[s])L.push(`+${st[s]} ${SN[s]}`)
@@ -219,8 +282,8 @@ document.addEventListener('focusin',e=>{const el=e.target.matches?.(':focus-visi
 document.addEventListener('scroll',hideTip,true)
 
 // ------------------------------------------------------------ state
-function save(){try{localStorage.setItem('feralsim',JSON.stringify(S))}catch{}}
-function fresh(){return{setup:{...clone(INFO.setup),consumes:RAID.slice()},bulk:{mode:'db',slots:LAB.map(()=>[]),ench:LAB.map(()=>[]),talents:[],rot:[],free:true,num:false,allrot:true,maxil:80,phase:1,lock:[],ban:[],must:{talents:[],items:[],enchants:[],stats:[]},fights:65536},sets:{}}}
+function save(){try{localStorage.setItem(ME.store,JSON.stringify(S))}catch{}}
+function fresh(){return{setup:{...clone(INFO.setup),consumes:RAID.slice()},bulk:{mode:'db',slots:LAB.map(()=>[]),ench:LAB.map(()=>[]),talents:[],rot:[],free:true,num:false,allrot:true,maxil:80,phase:1,lock:[],ban:[],must:{talents:[],items:[],enchants:[],stats:[]},fights:ME.fights},sets:{}}}
 let PREV=null
 let timer,seq=0,last=null,prev=null,simmed=''
 /// Anything about the character changed: save, redraw, simulate.
@@ -240,16 +303,16 @@ function side(){
   $('#side').innerHTML=`<div class="dps">${r.dps.toFixed(1)}<small>DPS</small></div>
   <p class="small dim" style="margin-top:6px">${Math.abs(d)>.05?`<span class="${d>0?'good':'bad'}">${sign(d)} from the last change</span><br>`:''}±${(r.se*1.96).toFixed(2)} from ${big(r.fights)} fights at ${big(r.speed)} a second. A single fight lands between ${(x.dps-1.96*x.sd).toFixed(0)} and ${(x.dps+1.96*x.sd).toFixed(0)}.${levelOf()=='Flawless'?'':`<br>With the mistakes of ${levelOf()?`${/^A/.test(levelOf())?'an':'a'} ${levelOf().toLowerCase()} player`:'your own setting'}. <button class="link" data-a="skill">Change</button>`}</p>
   <canvas id="hist" height="54" role="img" aria-label="Distribution of DPS over single fights"></canvas>
-  <table class="src" style="margin-top:10px"><tr><th>Source</th><th>DPS</th><th>Share</th><th>Uses</th><th>Crit</th></tr>${r.rows.slice().sort((a,b)=>b.dps-a.dps).map(q=>{const h=q.hits+q.crits+q.glances;return`<tr><td>${icon(TIP.icons.ability[q.name],'m')}<span class="w">${esc(q.name.replace(' Totem',''))}<div class="bar ${/Rip|bleed/.test(q.name)?'b':''}" style="width:${100*q.dps/m}%"></div></span></td><td>${q.dps.toFixed(1)}</td><td>${(100*q.dps/x.dps).toFixed(0)}%</td><td>${(q.casts||h).toFixed(1)}</td><td>${h?(100*q.crits/h).toFixed(0)+'%':''}</td></tr>`}).join('')}</table>
+  <table class="src" style="margin-top:10px"><tr><th>Source</th><th>DPS</th><th>Share</th><th>Uses</th><th>Crit</th></tr>${r.rows.slice().sort((a,b)=>b.dps-a.dps).map(q=>{const h=q.hits+q.crits+q.glances;return`<tr><td>${icon(TIP.icons.ability[q.name],'m')}<span class="w">${esc(q.name.replace(' Totem',''))}<div class="bar ${/Rip|bleed|Rupture|Garrote/.test(q.name)?'b':''}" style="width:${100*q.dps/m}%"></div></span></td><td>${q.dps.toFixed(1)}</td><td>${(100*q.dps/x.dps).toFixed(0)}%</td><td>${q.casts||h?(q.casts||h).toFixed(1):''}</td><td>${h?(100*q.crits/h).toFixed(0)+'%':''}</td></tr>`}).join('')}</table>
   <div class="row" style="margin-top:12px"><button data-a="weights">Stat weights</button><button data-a="worth">Buff values</button><button data-a="slips">What mistakes cost</button><button data-a="log">Watch one fight</button><button data-a="more">1 million fights</button></div>
   <div id="extra"></div>
-  <h3>Uptime and resources</h3><table>${[['Rip on the boss',pc(i.rip_up)],['Rake on the boss',pc(i.rake_up)],['Shifting Power',i.shifts.toFixed(1)],['Clearcasting procs',i.omen.toFixed(1)],['Innervates',i.innervates.toFixed(2)],['Mana at the end',i.mana_end.toFixed(0)],...r.buffs.map(b=>[b.name,pc(b.up)]),...r.procs.map(b=>[b.name+' procs',b.n.toFixed(1)])].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join('')}</table>
-  <h3>In Cat Form</h3><table>${[['Strength',s.str],['Agility',s.agi],['Intellect',s.int],['Spirit',s.spi],['Attack power',s.ap],['Crit',s.crit.toFixed(2)+'%'],['Hit',s.hit.toFixed(2)+'%'],['Expertise',s.exp.toFixed(2)+'%'],['Haste',s.haste.toFixed(1)+'%'],['Armor penetration',s.arp],['Paw damage',`${s.weapon_min} to ${s.weapon_max}`],['Mana',s.mana]].map(([a,b])=>`<tr><td>${a}</td><td>${typeof b=='number'?+b.toFixed(1):b}</td></tr>`).join('')}</table>`
+  <h3>Uptime and resources</h3><table>${[...ME.up(i),...r.buffs.map(b=>[b.name,pc(b.up)]),...r.procs.map(b=>[b.name+' procs',b.n.toFixed(1)])].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join('')}</table>
+  <h3>${ME.sheet[0]}</h3><table>${ME.sheet[1](s).map(([a,b])=>`<tr><td>${a}</td><td>${typeof b=='number'?+b.toFixed(1):b}</td></tr>`).join('')}</table>`
   hist(x)
 }
 const pc=x=>(100*x).toFixed(1)+'%'
 function ctx(c){const w=c.clientWidth,h=+c.getAttribute('height'),k=devicePixelRatio||1;c.width=w*k;c.height=h*k;c.style.height=h+'px';const g=c.getContext('2d');g.scale(k,k);return[g,w,h]}
-function hist(x){const[g,w,h]=ctx($('#hist')),n=x.bins.length,m=Math.max(...x.bins);g.fillStyle='#5b7378';x.bins.forEach((b,i)=>g.fillRect(i*w/n,h-(h-2)*b/m,w/n-1,(h-2)*b/m));g.fillStyle='#ff8a24';g.fillRect((x.dps-x.lo)/(x.hi-x.lo)*w-1,0,2,h)}
+function hist(x){const[g,w,h]=ctx($('#hist')),n=x.bins.length,m=Math.max(...x.bins);g.fillStyle='#5b7378';x.bins.forEach((b,i)=>g.fillRect(i*w/n,h-(h-2)*b/m,w/n-1,(h-2)*b/m));g.fillStyle=ME.accent;g.fillRect((x.dps-x.lo)/(x.hi-x.lo)*w-1,0,2,h)}
 /// A long simulation while it runs: every fight that is done falls into its place on the curve of DPS. Returns the range
 /// to ask for and a function that waits until the last ones have landed.
 function rain(total){
@@ -277,7 +340,7 @@ function rain(total){
     for(let k=drops.length;k--;){const d=drops[k];d.v+=900*dt;d.y+=d.v*dt;const y=Y(have[d.i]);if(d.y>=y){if(d.slow){one++;falling--;if(have[d.i]<want[d.i])have[d.i]++}glow[d.i]=Math.min(1,glow[d.i]+.45);drops.splice(k,1);continue}
       const l=Math.min(16,d.v*.028),f=g.createLinearGradient(0,d.y-l,0,d.y);f.addColorStop(0,'rgba(255,138,36,0)');f.addColorStop(1,'rgba(255,190,120,.95)');g.fillStyle=f;g.fillRect(d.x-.9,d.y-l,1.8,l)}
     g.globalCompositeOperation='source-over'
-    if(p.n){const X=(p.sum/p.n-range[0])/(range[1]-range[0])*w;g.fillStyle='#ff8a24';g.fillRect(X-1,20,2,floor-20)}
+    if(p.n){const X=(p.sum/p.n-range[0])/(range[1]-range[0])*w;g.fillStyle=ME.accent;g.fillRect(X-1,20,2,floor-20)}
     g.fillStyle='#9fb1ae';g.font='11.5px sans-serif';g.textAlign='left';g.fillText(range[0].toFixed(0),0,h-3);g.textAlign='right';g.fillText(`${range[1].toFixed(0)} DPS`,w,h-3)
     if(over&&(now-left>900||!drops.length&&gap<most*.02)){stop=true;over();return}
     requestAnimationFrame(draw)
@@ -349,14 +412,14 @@ const slipsOf=e=>({...INFO.levels[0].slips,...e.slips})
 /// The name of the level that is set; empty for a mix of one's own.
 const levelOf=(e=S.setup.encounter)=>{const p=slipsOf(e);return INFO.levels.find(l=>l.react_min_ms==e.react_min_ms&&l.react_max_ms==e.react_max_ms&&Object.keys(l.slips).every(k=>l.slips[k]==p[k]))?.name||''}
 const inSecs=ms=>secs(ms/1000),share=x=>+(100*x).toFixed(1)+'%'
-const SLIDE=[['gap_ms','Dead time after a button',1500,50,inSecs],['shift_ms','Shifting Power late',5000,100,inSecs],['bleed_ms','Bleeds noticed late',5000,100,inSecs],['early','Bleeds refreshed too early',1,.01,share],['wrong','Wrong button',.3,.01,share]]
+const SLIDE=[['gap_ms','Dead time after a button',1500,50,inSecs],['shift_ms',ME.slide[0],5000,100,inSecs],['bleed_ms',ME.slide[1],5000,100,inSecs],['early',ME.slide[2],1,.01,share],['wrong','Wrong button',.3,.01,share]]
 /// The size of mistake `k` at a level.
 const slipSize=(k,l)=>k?SLIDE[k-1][4](l.slips[SLIDE[k-1][0]]):inSecs((l.react_min_ms+l.react_max_ms)/2)
 function skillHtml(){
-  const e=S.setup.encounter,p=slipsOf(e),now=levelOf(),say={Flawless:'Every button on time, never a wrong one.',Good:'Short delays and a rare slip.',Average:'Loses a quarter of a second per button and sees a dropped bleed a second late.',Sloppy:'Long pauses, late bleeds and shifts, and a wrong button now and then.'}
+  const e=S.setup.encounter,p=slipsOf(e),now=levelOf(),say={Flawless:'Every button on time, never a wrong one.',Good:'Short delays and a rare slip.',Average:ME.sloppy[0],Sloppy:ME.sloppy[1]}
   return`<h3 id="skill">How well do you play?</h3><p class="small dim">The whole simulator then plays like this, Find the best included.</p><div class="modes levels" role="radiogroup" aria-label="How well you play">${INFO.levels.map(l=>`<label class="mode"><input type="radio" name="lvl" value="${l.name}" ${l.name==now?'checked':''}><span><b>${l.name}</b><small>${say[l.name]||''}</small></span></label>`).join('')}</div>
   <details ${now?'':'open'}><summary>Set each mistake yourself</summary><div class="sliders"><label>Reaction time</label><span><input type="number" aria-label="Fastest reaction in ms" data-n="react_min_ms" value="${e.react_min_ms}" step="10" min="0"> to <input type="number" aria-label="Slowest reaction in ms" data-n="react_max_ms" value="${e.react_max_ms}" step="10" min="0"></span><span>ms</span>${SLIDE.map(([k,n,max,step,f])=>`<label for="sl-${k}">${n}</label><input type="range" id="sl-${k}" data-slip="${k}" min="0" max="${max}" step="${step}" value="${p[k]}"><output>${f(p[k])}</output>`).join('')}</div>
-  <p class="small dim">Times are averages: each time it is anything from nothing to twice that. Too early means that a bleed is put up again in its last 3 seconds, which loses a tick. A wrong button is Rake for Shred or Claw, Bite for Rip, or the other way round.</p></details><p class="small dim">What counts as good, average or sloppy is an estimate, not measured from real players.</p>`
+  <p class="small dim">Times are averages: each time it is anything from nothing to twice that. ${ME.early}</p></details><p class="small dim">What counts as good, average or sloppy is an estimate, not measured from real players.</p>`
 }
 function skillWire(){
   const e=S.setup.encounter
@@ -384,7 +447,7 @@ function bubbles(el,box){
   const w=el.clientWidth,h=el.clientHeight,still=calm(),ready=!!W.allc,f=soFar(ready?'':'variants',wShow,box),s=S.setup,k=worthAsk(s).k
   const list=k.map((n,i)=>({n,o:i+1})).filter(x=>x.n[1]=='.'&&(x.n[0]=='b'?s.buffs[x.n.slice(2)]:s.consumes.includes(+x.n.slice(2))))
   list.forEach((b,i)=>{
-    const d=b.d=document.createElement('span'),t=i*2.4;d.style.setProperty('--c',b.n[0]=='c'?'#ff8a24':'#4a9fd4');d.innerHTML=pic(TIP.icons[b.n[0]=='c'?'cons':'buff'][b.n.slice(2)]).replace('loading="lazy"','')+'<b></b>';el.append(d);b.t=$('b',d)
+    const d=b.d=document.createElement('span'),t=i*2.4;d.style.setProperty('--c',b.n[0]=='c'?ME.accent:'#4a9fd4');d.innerHTML=pic(TIP.icons[b.n[0]=='c'?'cons':'buff'][b.n.slice(2)]).replace('loading="lazy"','')+'<b></b>';el.append(d);b.t=$('b',d)
     Object.assign(b,{x:w/2+w*.42*Math.cos(t)*Math.sqrt((i+1)/list.length),y:h/2+h*.42*Math.sin(t)*Math.sqrt((i+1)/list.length),vx:0,vy:0,r:0,v:0})
     d.onpointerdown=e=>{hand=b;d.setPointerCapture(e.pointerId);at(e);wake()};d.onpointermove=e=>{if(hand==b)at(e)};d.onpointerup=d.onpointercancel=()=>{hand=null;wake()}
   })
@@ -448,7 +511,7 @@ const acts={
   async worth(b){
     b.disabled=true
     try{
-      const box=extra('<div class="pot" role="img" aria-label="Your buffs and consumables as bubbles, the bigger the more DPS they add. The numbers follow below."></div><p class="small dim potkey"><span><i style="background:#ff8a24"></i>consumable</span><span><i style="background:#4a9fd4"></i>raid buff or debuff</span></p>')
+      const box=extra(`<div class="pot" role="img" aria-label="Your buffs and consumables as bubbles, the bigger the more DPS they add. The numbers follow below."></div><p class="small dim potkey"><span><i style="background:${ME.accent}"></i>consumable</span><span><i style="background:#4a9fd4"></i>raid buff or debuff</span></p>`)
       const done=worth(),show=bubbles($('.pot',box),box);await done;if(!box.isConnected)return;if(!W.allc){box.innerHTML='';return}
       await show.end();$('.sofar',box)?.remove();if(!W.allc||!box.isConnected)return
       const row=([n,w])=>{const c=n[0]=='c',id=n.slice(2),l=nameOf(n);const why=!c?'':w.on?(w.v<-.05?'You do more without it. ':'')+overlap(+id):inPlaceOf(+id)&&`instead of ${inPlaceOf(+id)}`;return`<tr><td>${icon(TIP.icons[c?'cons':'buff'][id],'s')} ${esc(l)}${why?`<br><small class="dim">${esc(why)}</small>`:''}</td><td class="${w.on&&w.v<-.05?'bad':''}">${w.on?w.v.toFixed(1).replace('-','−'):sign(w.v)}</td><td class="dim">±${w.e.toFixed(1)}</td></tr>`}
@@ -464,17 +527,19 @@ $('#side').onclick=e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.
 /// One fight as a strip: a lane per ability, energy underneath.
 function showLog(){
   const L=logData.lines,end=Math.max(...L.map(l=>l[0]))
-  const lanes=[['Rip','#d8574b',/^Rip (applied|avoided)/],['Rake','#e08a80',/^Rake \(hit\)/],['Shred','#ff8a24',/^Shred/],['Claw','#ffb872',/^Claw/],['Bite','#f4e3b2',/^Ferocious/],['Shift','#6fb7e0',/^Shifting/],['Omen','#8fd6a8',/Clearcasting/]].filter(l=>L.some(x=>l[2].test(x[1])))
+  const lanes=ME.lanes.filter(l=>L.some(x=>l[2].test(x[1])))
   $('#dlg').innerHTML=`<h2>Fight ${U.fight+1}: ${logData.dps.toFixed(0)} DPS</h2><canvas id="strip" height="${lanes.length*20+66}" role="img" aria-label="Casts over time with energy below"></canvas>
   <div style="height:300px;overflow:auto;margin:10px 0;background:var(--deep);padding:8px 10px;font-size:13.5px">${L.map(l=>`<div><span class="dim" style="display:inline-block;width:58px">${l[0].toFixed(2)}</span>${esc(l[1])}</div>`).join('')}</div><div class="row"><button id="nf">Another fight</button><button data-x>Close</button></div>`
   if(!$('#dlg').open)$('#dlg').showModal()
   $('#nf').onclick=()=>acts.log()
-  const[g,w,h]=ctx($('#strip')),X=t=>46+t/end*(w-52);g.font='12px sans-serif';g.textBaseline='middle'
-  lanes.forEach(([n,c,re],i)=>{const y=i*20+10;g.fillStyle='#9db0ad';g.fillText(n,0,y);g.fillStyle='#2f3f43';g.fillRect(46,y,w-52,1);for(const l of L)if(re.test(l[1])){g.fillStyle=/avoided/.test(l[1])?'#7a8a88':c;g.fillRect(X(l[0])-1.5,y-(/crit/.test(l[1])?8:5),3,/crit/.test(l[1])?16:10)}})
-  const y0=h-8,H=46;g.fillStyle='#9db0ad';g.fillText('Energy',0,y0-H/2);g.strokeStyle='#e6cf57';g.beginPath();let first=true,e=100,t=0
-  const pt=(t,v)=>{const p=[X(t),y0-H*v/100];first?g.moveTo(...p):g.lineTo(...p);first=false};pt(0,100)
-  for(const l of L){const m=/energy (\d+)/.exec(l[1]);if(!m)continue;const r=Math.min(100,e+10*(l[0]-t));pt(l[0],r);e=+m[1];t=l[0];pt(t,e)}pt(end,Math.min(100,e+10*(end-t)));g.stroke()
+  const[g,w,h]=ctx($('#strip')),X=t=>64+t/end*(w-70);g.font='12px sans-serif';g.textBaseline='middle'
+  lanes.forEach(([n,c,re],i)=>{const y=i*20+10;g.fillStyle='#9db0ad';g.fillText(n,0,y);g.fillStyle='#2f3f43';g.fillRect(64,y,w-70,1);for(const l of L)if(re.test(l[1])){g.fillStyle=/avoided/.test(l[1])?'#7a8a88':c;g.fillRect(X(l[0])-1.5,y-(/crit/.test(l[1])?8:5),3,/crit/.test(l[1])?16:10)}})
+  const y0=h-8,H=46,full=last?.sheet.energy||100;g.fillStyle='#9db0ad';g.fillText('Energy',0,y0-H/2);g.strokeStyle='#e6cf57';g.beginPath();let first=true,e=full,t=0
+  const pt=(t,v)=>{const p=[X(t),y0-H*v/full];first?g.moveTo(...p):g.lineTo(...p);first=false};pt(0,full)
+  for(const l of L){const m=/energy (\d+)/.exec(l[1]);if(!m)continue;const r=Math.min(full,e+regen(L,t,l[0]));pt(l[0],r);e=+m[1];t=l[0];pt(t,e)}pt(end,Math.min(full,e+regen(L,t,end)));g.stroke()
 }
+/// Energy that comes in between two moments of a fight: 10 a second, twice that under Adrenaline Rush.
+const regen=(L,a,b)=>{let e=10*(b-a);if(ROGUE)for(const[t,m]of L)if(m=='Adrenaline Rush')e+=10*Math.max(0,Math.min(b,t+15)-Math.max(a,t));return e}
 function alertBox(m){$('#dlg').innerHTML=`<p>${esc(m)}</p><button data-x>Close</button>`;if(!$('#dlg').open)$('#dlg').showModal()}
 $('#dlg').onclick=e=>{if(e.target.closest('[data-x]')||e.target==$('#dlg'))$('#dlg').close()}
 
@@ -483,16 +548,16 @@ const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fig
 if(WEB)delete TABS['Real logs'] // needs a key that must not leave the computer
 function draw(){leaveRace();$('main').classList.toggle('wide',U.tab=='Head to head');$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()}
 $('#nav').onclick=e=>{if(e.target.tagName=='BUTTON'){U.tab=e.target.textContent;U.add=false;draw();scrollTo(0,0)}}
-/// The random suffix an item was given, and the ones worth looking at for a cat: none of the others has as much of everything.
+/// The random suffix an item was given, and the ones worth looking at: none of the others has as much of everything.
 const SF=g=>g&&g.sfx?I[g.id]?.sfx?.find(x=>x[0]==g.sfx):null, sfn=g=>{const x=SF(g);return x?' '+x[1]:''}
-const SV=s=>['str','agi','hit','crit','haste','exp','arp','phys','hitp','critp'].map(k=>s[k]||0).concat((s.ap||0)+2*(s.str||0)+(s.agi||0)),sfc={}
+const SV=s=>['str','agi','hit','crit','haste','exp','arp','phys','hitp','critp'].map(k=>s[k]||0).concat((s.ap||0)+(ROGUE?1:2)*(s.str||0)+(s.agi||0)),sfc={}
 const sfx=i=>sfc[i.id]??=(()=>{const v=(i.sfx||[]).map(x=>[x,SV(x[2])]).filter(x=>x[1].some(n=>n>0));return v.filter(([x,a],n)=>!v.some(([y,b],m)=>m!=n&&b.every((q,j)=>q>=a[j])&&(m<n||b.some((q,j)=>q>a[j])))).map(x=>x[0])})()
 const nameI=(g,k)=>g&&I[g.id]?`${itemIcon(g,'s',k)}<span class="q${I[g.id].q}" data-i="${g.id}" data-e="${g.ench||0}" data-x="${g.sfx||0}" ${k===undefined?'':`data-k="${k}"`}>${esc(I[g.id].n+sfn(g))}</span>`:'<span class="dim">empty</span>'
 const name=g=>g&&g.id&&I[g.id]?`<span class="q${I[g.id].q}">${esc(I[g.id].n+sfn(g))}</span>`:'<span class="dim">empty</span>'
 
 // ------------------------------------------------------------ gear
-function fits(i,k){if(i.s!=KIND[k])return false;if(k==14)return i.hand!='oh';if(k==15)return i.hand=='oh'&&i.wt=='Held';return true}
-const goodEnch=k=>DB.enchants.filter(e=>e.s==KIND[k]&&!e.idle&&!/Off-Hand/.test(e.n))
+function fits(i,k){if(i.s!=KIND[k])return false;if(k==14)return i.hand!='oh';if(k==15)return ROGUE?i.hand=='oh'||i.hand=='1h':i.hand=='oh'&&i.wt=='Held';return true}
+const goodEnch=k=>DB.enchants.filter(e=>e.s==KIND[k]&&!e.idle&&!(ROGUE&&e.two)&&!/Off-Hand/.test(e.n))
 /// Enchants that add no DPS, for whoever wants them for another reason.
 const idleEnch=k=>DB.enchants.filter(e=>e.s==KIND[k]&&e.idle)
 const eStats=e=>[stats(e.st),e.what].filter(Boolean).join(', ')
@@ -502,8 +567,8 @@ function gearTab(){
   const row=j=>`<div role="button" tabindex="0" class="slot" data-s="${j}" aria-pressed="${j==k}">${itemIcon(g[j],'',j)}<span>${I[g[j].id]?`<b class="q${I[g[j].id].q}"><span>${esc(I[g[j].id].n+sfn(g[j]))}</span>${wh('item',g[j].id,I[g[j].id].n)}</b>`:`<b class="dim">${LAB[j]}</b>`}<small>${esc(S.bulk.slots[j].length?`${S.bulk.slots[j].length} to compare`:EN(g[j].ench,j)?.n||(I[g[j].id]?LAB[j]:'empty'))}</small></span></div>`
   $('#tab').innerHTML=`${U.add?`<p>Pick items to compare with the + on the right. They go to <b>Find the best</b>.</p>`:''}<div class="gear"><div class="col">${[0,1,2,3,4,5,14,15,16].map(row).join('')}</div><div class="col">${[6,7,8,9,10,11,12,13].map(row).join('')}</div>
   <div class="foot row"><label>Race <select id="race">${INFO.races.map(r=>`<option ${r==S.setup.race?'selected':''}>${r}</option>`).join('')}</select></label><button id="strip0">Reset to the default set</button></div>
-  <div class="pick"><div class="top"><input id="q" type="search" placeholder="Search ${KIND[k]=='ranged'?'idol':LAB[k].toLowerCase()} items" value="${esc(F.q)}" style="flex:1;min-width:130px"><label class="small">Item level from <input id="il" type="number" style="width:62px" value="${F.il}"></label><select id="ph"><option value="1" ${F.ph==1?'selected':''}>Phase 1</option><option value="9" ${F.ph==9?'selected':''}>All phases</option></select>
-   ${goodEnch(k).length&&k!=15?`<select id="en" style="width:100%"><option value="0">No enchant</option>${goodEnch(k).filter(e=>k!=14||two(w.id)||!e.two).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${stats(e.st)?': '+stats(e.st):e.wd?`: ${e.wd} weapon damage`:''}</option>`).join('')}${idleEnch(k).length?`<optgroup label="No DPS">${idleEnch(k).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${eStats(e)?': '+eStats(e):''}</option>`).join('')}</optgroup>`:''}</select>`:''}${I[w.id]?.sfx?.length?`<select id="sx" style="width:100%" aria-label="Random suffix"><option value="0">No suffix</option>${I[w.id].sfx.map(x=>`<option value="${x[0]}" ${x[0]==w.sfx?'selected':''}>${esc(x[1])}: ${stats(x[2])}</option>`).join('')}</select>`:''}</div>
+  <div class="pick"><div class="top"><input id="q" type="search" placeholder="Search ${KIND[k]=='ranged'?ME.slot16.toLowerCase():LAB[k].toLowerCase()} items" value="${esc(F.q)}" style="flex:1;min-width:130px"><label class="small">Item level from <input id="il" type="number" style="width:62px" value="${F.il}"></label><select id="ph"><option value="1" ${F.ph==1?'selected':''}>Phase 1</option><option value="9" ${F.ph==9?'selected':''}>All phases</option></select>
+   ${canEnch(k)?`<select id="en" style="width:100%"><option value="0">No enchant</option>${goodEnch(k).filter(e=>KIND[k]!='weapon'||two(w.id)||!e.two).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${stats(e.st)?': '+stats(e.st):e.wd?`: ${e.wd} weapon damage`:''}</option>`).join('')}${idleEnch(k).length?`<optgroup label="No DPS">${idleEnch(k).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${eStats(e)?': '+eStats(e):''}</option>`).join('')}</optgroup>`:''}</select>`:''}${I[w.id]?.sfx?.length?`<select id="sx" style="width:100%" aria-label="Random suffix"><option value="0">No suffix</option>${I[w.id].sfx.map(x=>`<option value="${x[0]}" ${x[0]==w.sfx?'selected':''}>${esc(x[1])}: ${stats(x[2])}</option>`).join('')}</select>`:''}</div>
    <div class="list" id="list"></div></div></div>`
   if($('#sx'))$('#sx').onchange=e=>{w.sfx=+e.target.value;changed()}
   $$('.slot').forEach(b=>b.onclick=()=>{U.slot=+b.dataset.s;F.q='';D={};gearTab();deltas()})
@@ -521,7 +586,7 @@ function list(){
   shown=DB.items.filter(i=>fits(i,k)&&(q?i.n.toLowerCase().includes(q)||(i.src||'').toLowerCase().includes(q):i.il>=F.il||i.s=='ranged'||i.id==w.id)&&i.ph<=F.ph)
   shown.sort((a,b)=>(D[b.id]??-1e9)-(D[a.id]??-1e9)||b.il-a.il);shown=shown.slice(0,400)
   const top=Math.max(1,...shown.map(i=>D[i.id]??0))
-  $('#list').innerHTML=(w.id&&!q?`<div class="it" tabindex="0" data-i="0">${icon('')}<span class="dim">Leave empty</span><span></span><span></span></div>`:'')+(shown.map(i=>{const d=D[i.id];return`<div class="it ${i.id==w.id?'on':''}" tabindex="0" data-i="${i.id}" data-k="${k}" data-x="${i.id==w.id?w.sfx:DX[i.id]||0}">${icon(itemPic(i),'f'+i.q)}<span><span class="q${i.q}">${esc(i.n+sfn({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]}))}</span>${wh('item',i.id,i.n)}<small>${i.il}${i.dps?`, ${i.hand=='2h'?'two-hand':'one-hand'} ${i.dps.toFixed(1)} DPS`:''}${stats({...i.st,sta:0,armor:0})?', '+stats({...i.st,sta:0,armor:0}):''}${i.sfx?`, ${stats({...(SF({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]})?.[2]||{}),sta:0})||'random suffix'}`:''}${i.note?` <span class="err">${/not model/.test(i.note)?'not modelled':'see note'}</span>`:i.fx?', effect':''}</small></span><span class="d ${d>0.05?'good':d<-0.05?'bad':'dim'}">${d===undefined?'':i.id==w.id?'worn':`${sign(d)}<i style="width:${(100*Math.min(1,Math.abs(d)/top)).toFixed(0)}%"></i>`}</span><button class="bare" data-c="${i.id}" aria-label="Compare this item in Find the best" data-tip="Compare this item in Find the best">${S.bulk.slots[k].some(x=>x==i.id)?'✓':'+'}</button></div>`}).join('')||`<p style="padding:12px">No item matches. Lower the item level or show all phases.</p>`)
+  $('#list').innerHTML=(w.id&&!q?`<div class="it" tabindex="0" data-i="0">${icon('')}<span class="dim">Leave empty</span><span></span><span></span></div>`:'')+(shown.map(i=>{const d=D[i.id];return`<div class="it ${i.id==w.id?'on':''}" tabindex="0" data-i="${i.id}" data-k="${k}" data-x="${i.id==w.id?w.sfx:DX[i.id]||0}">${icon(itemPic(i),'f'+i.q)}<span><span class="q${i.q}">${esc(i.n+sfn({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]}))}</span>${wh('item',i.id,i.n)}<small>${i.il}${i.dps?`, ${ROGUE?i.wt.toLowerCase():i.hand=='2h'?'two-hand':'one-hand'} ${i.dps.toFixed(1)} DPS${ROGUE?`, speed ${i.spd.toFixed(1)}`:''}`:''}${stats({...i.st,sta:0,armor:0})?', '+stats({...i.st,sta:0,armor:0}):''}${i.sfx?`, ${stats({...(SF({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]})?.[2]||{}),sta:0})||'random suffix'}`:''}${i.note?` <span class="err">${/not model/.test(i.note)?'not modelled':'see note'}</span>`:i.fx?', effect':''}</small></span><span class="d ${d>0.05?'good':d<-0.05?'bad':'dim'}">${d===undefined?'':i.id==w.id?'worn':`${sign(d)}<i style="width:${(100*Math.min(1,Math.abs(d)/top)).toFixed(0)}%"></i>`}</span><button class="bare" data-c="${i.id}" aria-label="Compare this item in Find the best" data-tip="Compare this item in Find the best">${S.bulk.slots[k].some(x=>x==i.id)?'✓':'+'}</button></div>`}).join('')||`<p style="padding:12px">No item matches. Lower the item level or show all phases.</p>`)
 }
 $('#tab').addEventListener('click',e=>{
   if(U.tab!='Gear')return
@@ -534,7 +599,7 @@ function wear(k,id){
   if(k==14&&two(id))g[15]={id:0,ench:0,sfx:0}
   if(k==14&&!two(id)&&EN(w.ench,14)?.two)w.ench=2564
   if(k==15&&id&&two(g[14].id)){alertBox('Your main hand is a two-hander. Pick a one-hander first.');w.id=0;return}
-  if(k>=10&&k<=13){const o=k%2?k-1:k+1;if(id&&g[o].id==id)g[o]={id:0,ench:0,sfx:0}}
+  if(k>=10&&k<=13||ROGUE&&(k==14||k==15)&&I[id]?.u){const o=k%2?k-1:k+1;if(id&&g[o].id==id)g[o]={id:0,ench:0,sfx:0}}
   changed()
 }
 let dseq=0
@@ -561,10 +626,10 @@ function tipTalent(id){
   if(!n&&x.p!==undefined&&b[i][x.p]<T[i].t[x.p].m)L.push(`<div class="bad">Requires ${T[i].t[x.p].m} points in ${esc(T[i].t[x.p].n)}</div>`)
   L.push(`<div class="y">${esc(x.x[Math.max(0,n-1)]||'')}</div>`)
   if(n&&n<x.m&&x.x[n])L.push(`<div style="margin-top:7px">Next rank:</div><div class="y">${esc(x.x[n])}</div>`)
-  L.push('<hr>');if(!use)L.push('<div class="n">Does not change a cat\'s damage</div>');else{if(v[-1]!==undefined)L.push(`<div>One point less: <span class="${v[-1]<-.05?'bad':'n'}">${sign(v[-1])} DPS</span></div>`);if(v[1]!==undefined)L.push(`<div>One point more: <span class="${v[1]>.05?'good':'n'}">${sign(v[1])} DPS</span></div>`)}
+  L.push('<hr>');if(!use)L.push('<div class="n">Does not change your damage</div>');else{if(v[-1]!==undefined)L.push(`<div>One point less: <span class="${v[-1]<-.05?'bad':'n'}">${sign(v[-1])} DPS</span></div>`);if(v[1]!==undefined)L.push(`<div>One point more: <span class="${v[1]>.05?'good':'n'}">${sign(v[1])} DPS</span></div>`)}
   return L.join('')
 }
-const TI=['spell_nature_starfall','ability_racial_bearform','spell_nature_healingtouch'], TX=c=>18+c*72, TY=r=>16+r*70
+const TI=ME.trees, TX=c=>18+c*72, TY=r=>16+r*70
 function talentTab(){
   const b=parseT(S.setup.talents),left=51-sum(b.map(sum)),can=(i,j)=>{const n=clone(b);n[i][j]++;return n[i][j]<=T[i].t[j].m&&legal(n)}
   const arrow=(i,t,j)=>{const x=t.t[j];if(x.p===undefined)return'';const p=t.t[x.p],ok=b[i][x.p]>=p.m,c=ok?'#e6b93c':'#5b676b',x1=TX(p.c)+22,y1=TY(p.r)+22,x2=TX(x.c)+22,y2=TY(x.r)+22
@@ -601,8 +666,8 @@ function rotTab(){
   <div class="rot"><section><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. Energy costs, cooldowns and standing behind the boss are checked on their own.</p><ol id="plain"></ol></section>
   <section><h2>The same as text, to edit</h2><p class="dim small">Every change is simulated as you type.</p><div class="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="apl" spellcheck="false" aria-label="Rotation"></textarea></div><p id="msg" class="small" style="min-height:1.5em"></p></section></div>
   <h3>How to write one</h3><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Tune the numbers searches for better ones. Everything after <code>#</code> is a note.</p>
-  <table class="small" style="margin-bottom:14px">${[['energy, cp, mana','what you have now; cp is combo points'],['mana.missing','how much mana you are below full'],['fight.left, time','seconds until the boss dies, and since the pull'],['rip.missing, rake.missing, ff.missing','the bleed, or Faerie Fire, is not on the boss'],['rip.remains, rake.remains, ff.remains','seconds it still has on the boss'],['rip.down, rake.down','seconds since you noticed the bleed is gone'],['clearcasting, stealth','the next ability is free; you are in Prowl'],['shift.cd, innervate.cd, tea.cd, potion.cd, rune.cd, ff.cd','seconds until it is ready again, 0 when it is'],['buff.remains','seconds left on your longest trinket, proc or racial bonus']].map(([a,b])=>`<tr><td><code>${a}</code></td><td style="text-align:left">${b}</td></tr>`).join('')}</table>
-  <table class="small"><tr><td>Actions</td><td style="text-align:left">shred, claw, rake, rip, bite, shift, ff, ravage, innervate, tea, potion, rune, pool (wait: nothing below it is pressed)</td></tr><tr><td>Constants</td><td style="text-align:left">cost.shred, cost.claw, cost.rake, cost.rip, cost.bite, cost.shift, talent.blood_frenzy, talent.predatory_discipline, talent.shredding_attacks, talent.ferocity, talent.shifting_power, behind, bleed_immune, fight.length, mana.max</td></tr></table>`
+  <table class="small" style="margin-bottom:14px">${ME.help.map(([a,b])=>`<tr><td><code>${a}</code></td><td style="text-align:left">${b}</td></tr>`).join('')}</table>
+  <table class="small"><tr><td>Actions</td><td style="text-align:left">${ME.sayActions}</td></tr><tr><td>Constants</td><td style="text-align:left">${ME.consts}</td></tr></table>`
   const a=$('#apl');a.value=S.setup.apl;let t;const paint=()=>{$('#hl').innerHTML=colour(a.value)+'\n '};paint()
   const say=async()=>{try{const c=await api('check',S.setup);if($('#plain')){C=c.consts;IDLE=c.idle;$('#plain').innerHTML=plainList(S.setup.apl)}}catch{}};say()
   $('#plain').onpointerover=$('#plain').onfocusin=e=>{const n=e.target.closest('li')?.dataset.n;$$('#hl .ln').forEach(x=>x.classList.toggle('at',x.dataset.n===n))};$('#plain').onpointerleave=()=>$$('#hl .at').forEach(x=>x.classList.remove('at'))
@@ -613,25 +678,28 @@ function rotTab(){
   $('#cmp').onclick=()=>run({mode:'all',space:{apls:allRots()}},'rotations')
   $('#tune').onclick=()=>run({mode:'best',pool:{fixed:[...LAB.keys()]},space:{free_numbers:true}},'rotations')
 }
-const colour=s=>{let head=-1;return s.split('\n').map((l,n)=>{if(l.trim()&&!/^\s/.test(l))head=n;const h=l.indexOf('#'),c=h<0?'':l.slice(h);let m=esc(h<0?l:l.slice(0,h));m=m.replace(/\b(\d+(?:\.\d+)?)\b/g,'<i class="m" style="font-style:normal">$1</i>').replace(/^(\s*)(let|shred|claw|rake|rip|bite|shift|ff|ravage|innervate|tea|potion|rune|pool)\b(?!\.)/,(_,a,b)=>`${a}<span class="${b=='let'?'k':'a'}">${b}</span>`).replace(/\b(if|and|or|not)\b/g,'<span class="k">$1</span>');return`<span class="ln" data-n="${head}">${m+(c?`<i class="c">${esc(c)}</i>`:'')}</span>`}).join('\n')}
+const VERB=RegExp(`^(\\s*)(let|${Object.keys({...ME.acts,...ME.aka}).sort((a,b)=>b.length-a.length).join('|')})\\b(?!\\.)`)
+const colour=s=>{let head=-1;return s.split('\n').map((l,n)=>{if(l.trim()&&!/^\s/.test(l))head=n;const h=l.indexOf('#'),c=h<0?'':l.slice(h);let m=esc(h<0?l:l.slice(0,h));m=m.replace(/\b(\d+(?:\.\d+)?)\b/g,'<i class="m" style="font-style:normal">$1</i>').replace(VERB,(_,a,b)=>`${a}<span class="${b=='let'?'k':'a'}">${b}</span>`).replace(/\b(if|and|or|not)\b/g,'<span class="k">$1</span>');return`<span class="ln" data-n="${head}">${m+(c?`<i class="c">${esc(c)}</i>`:'')}</span>`}).join('\n')}
 // ---- a rotation in plain words: the same grammar as the simulator's, with every constant filled in
 let C={},IDLE=[],LEAF={}
-const DO={shred:'Shred',claw:'Claw',rake:'Rake',rip:'Rip',bite:'Ferocious Bite',shift:'Shifting Power',ff:'Faerie Fire',ravage:'Ravage',innervate:'Innervate',tea:'Thistle Tea',potion:'Mana Potion',rune:'Demonic Rune',pool:'Wait and let energy build',wait:'Wait and let energy build'}
-const AKA={ferocious_bite:'bite',shifting_power:'shift',faerie_fire:'ff',thistle_tea:'tea',mana_potion:'potion'}
+const DO=ME.acts
+const AKA=ME.aka
 const secs=v=>`${+v.toFixed(2)} s`, pts=v=>`${v} combo point${v==1?'':'s'}`
 /// feature: [at least, more than, at most, less than, exactly]
 const lost=n=>v=>v<=0?`${n} is not on the boss`:`${n} has been gone for ${secs(v)}`
-const cd=n=>[v=>`${n} is at least ${secs(v)} away`,v=>v<=0?`${n} is on cooldown`:`${n} is more than ${secs(v)} away`,v=>v<=0?`${n} is ready`:`${n} is ready within ${secs(v)}`,v=>`${n} is ready in less than ${secs(v)}`]
-const dot=n=>[v=>`${n} has at least ${secs(v)} left`,v=>v<=0?`${n} is on the boss`:`${n} has more than ${secs(v)} left`,v=>v<=0?`${n} is not on the boss`:`${n} has ${secs(v)} or less left`,v=>`${n} has less than ${secs(v)} left`]
+const cd=n=>[v=>`${n} is at least ${secs(v)} away`,v=>v<=0?`${n} is on cooldown`:`${n} is more than ${secs(v)} away`,v=>v<=0?`${n} is ready`:`${n} is ready within ${secs(v)}`,v=>`${n} is ready in less than ${secs(v)}`,v=>v==0?`${n} is ready`:`${n} is ready in exactly ${secs(v)}`]
+const dot=n=>[v=>`${n} has at least ${secs(v)} left`,v=>v<=0?`${n} is on the boss`:`${n} has more than ${secs(v)} left`,v=>v<=0?`${n} is not on the boss`:`${n} has ${secs(v)} or less left`,v=>`${n} has less than ${secs(v)} left`,v=>v==0?`${n} is not on the boss`:`${n} has exactly ${secs(v)} left`]
+const lasts=n=>[v=>`${n} lasts at least ${secs(v)} more`,v=>v<=0?`${n} is up`:`${n} lasts more than ${secs(v)} longer`,v=>v<=0?`${n} is not up`:`${n} has ${secs(v)} or less left`,v=>`${n} has less than ${secs(v)} left`,v=>v==0?`${n} is not up`:`${n} has exactly ${secs(v)} left`]
 const amount=n=>[v=>`you have at least ${v} ${n}`,v=>`you have more than ${v} ${n}`,v=>`you have ${v} ${n} or less`,v=>`you have less than ${v} ${n}`,v=>`you have exactly ${v} ${n}`]
 const SAY={energy:amount('energy'),mana:amount('mana'),'mana.missing':[v=>`at least ${v} mana is missing`,v=>`more than ${v} mana is missing`,v=>`${v} mana or less is missing`,v=>`less than ${v} mana is missing`],
   cp:[v=>v>=5?'you have 5 combo points':`you have at least ${pts(v)}`,v=>v>=4?'you have 5 combo points':`you have more than ${pts(v)}`,v=>`you have ${pts(v)} or less`,v=>`you have fewer than ${pts(v)}`,v=>`you have exactly ${pts(v)}`],
   'fight.left':[v=>`the boss lives at least ${secs(v)} more`,v=>`the boss lives more than ${secs(v)} longer`,v=>`the boss dies within ${secs(v)}`,v=>`the boss dies in less than ${secs(v)}`],
   time:[v=>`the fight has run for ${secs(v)}`,v=>`the fight has run for more than ${secs(v)}`,v=>`the fight is in its first ${secs(v)}`,v=>`the fight is in its first ${secs(v)}`],
-  'rip.remains':dot('Rip'),'rake.remains':dot('Rake'),'ff.remains':dot('Faerie Fire'),'buff.remains':dot('a trinket, proc or racial bonus'),'rip.down':[lost('Rip'),lost('Rip'),v=>'Rip is on the boss',v=>'Rip is on the boss'],'rake.down':[lost('Rake'),lost('Rake'),v=>'Rake is on the boss',v=>'Rake is on the boss'],
-  'shift.cd':cd('Shifting Power'),'innervate.cd':cd('Innervate'),'tea.cd':cd('Thistle Tea'),'potion.cd':cd('Mana Potion'),'rune.cd':cd('Demonic Rune'),'ff.cd':cd('Faerie Fire')}
-const YES={clearcasting:['Clearcasting is up','Clearcasting is not up'],stealth:['you are in Prowl','you are not in Prowl']}
-const SHORT={'rip.missing':'(rip.down>=0)','rake.missing':'(rake.down>=0)','ff.missing':'(ff.remains<=0)'}
+  'buff.remains':lasts('a trinket, proc or racial bonus'),'racial.remains':lasts('your racial bonus'),...Object.fromEntries([['slice','Slice and Dice'],['flurry','Blade Flurry'],['rush','Adrenaline Rush'],['venom','Venom'],['boot_knife','Boot Knife'],['ghostly.window','the opening of Ghostly Strike']].map(([k,n])=>[k.includes('.')?k:k+'.remains',lasts(n)]))}
+for(let i=0;i<ME.hot.length;i+=2){const[k,n]=ME.hot.slice(i,i+2);SAY[k+'.remains']=dot(n);SAY[k+'.down']=[lost(n),lost(n),v=>`${n} is on the boss`,v=>`${n} is on the boss`]}
+SAY['slice.down']=[v=>v<=0?'Slice and Dice is not up':`Slice and Dice has been gone for ${secs(v)}`,v=>`Slice and Dice has been gone for more than ${secs(v)}`,v=>'Slice and Dice is up',v=>'Slice and Dice is up']
+for(const k in ME.cds)SAY[k+'.cd']=cd(ME.cds[k][0].toUpperCase()+ME.cds[k].slice(1))
+const YES=ME.yes,SHORT=ME.short
 const FLIP={'>=':'<=','<=':'>=','>':'<','<':'>','=':'=','!=':'!='},NOT={'>=':'<','<=':'>','>':'<=','<':'>=','=':'!=','!=':'='}
 const toks=s=>{const o=[],re=/\s*(?:(\d+\.?\d*|\.\d+)s?|([A-Za-z_][\w.]*)|(>=|<=|==|!=|&&|\|\||[-+*/()<>=!]))/y;let m;s=s.trim();while(re.lastIndex<s.length){m=re.exec(s);if(!m)throw 0;if(m[1])o.push(+m[1]);else if(m[2])SHORT[m[2]]?o.push(...toks(SHORT[m[2]])):o.push(m[2]);else o.push({'==':'=','&&':'and','||':'or','!':'not'}[m[3]]||m[3])}return o}
 /// true, false, a text, or {and|or: [...]}
@@ -683,16 +751,17 @@ function plainList(src){
 const allRots=()=>[...new Set([S.setup.apl,...INFO.rotations.map(r=>r.text),...Object.values(S.sets)])]
 
 // ------------------------------------------------------------ fight, buffs, consumables
-const BUFF={mark_of_the_wild:'Gift of the Wild',kings:'Blessing of Kings',might:'Blessing of Might',battle_shout:'Battle Shout',strength_totem:'Strength of Earth Totem',agility_totem:'Grace of Air Totem',windfury_totem:'Windfury Totem',leader_of_the_pack:'Leader of the Pack from another druid',furious_howl:'Furious Howl',arcane_intellect:'Arcane Brilliance',divine_spirit:'Prayer of Spirit',mana_spring:'Mana Spring Totem',blessing_of_wisdom:'Blessing of Wisdom'}
+const MINE=o=>Object.fromEntries(Object.entries(o).filter(([k])=>ROGUE?!/^(arcane_intellect|divine_spirit|mana_spring|blessing_of_wisdom|judgement_of_wisdom)$/.test(k):true))
+const BUFF=MINE({mark_of_the_wild:'Gift of the Wild',kings:'Blessing of Kings',might:'Blessing of Might',battle_shout:'Battle Shout',strength_totem:'Strength of Earth Totem',agility_totem:'Grace of Air Totem',windfury_totem:'Windfury Totem',leader_of_the_pack:ROGUE?'Leader of the Pack':'Leader of the Pack from another druid',furious_howl:'Furious Howl',arcane_intellect:'Arcane Brilliance',divine_spirit:'Prayer of Spirit',mana_spring:'Mana Spring Totem',blessing_of_wisdom:'Blessing of Wisdom'})
 /// These need a campfire, which raids do not allow: off unless switched on, and never suggested.
 /// The spells behind the buffs, in the rank that is simulated.
 const BSPELL={mark_of_the_wild:21850,kings:25898,might:25782,battle_shout:11551,strength_totem:10442,agility_totem:10627,windfury_totem:10614,leader_of_the_pack:17007,furious_howl:24597,arcane_intellect:23028,divine_spirit:27681,mana_spring:10497,blessing_of_wisdom:25894,sunder:11597,faerie_fire:9907,curse_of_recklessness:11717,gift_of_arthas:11371,judgement_of_wisdom:20355,sharpening_wheel:1307392,lodestone:1307254,enchanted_lute:1307234}
 const CAMP={sharpening_wheel:'Sharpening Wheel',lodestone:'Lodestone',enchanted_lute:'Enchanted Lute'}
-const BTIP={mark_of_the_wild:'+16 to all attributes',kings:'+10% to all attributes',might:'+112 attack power',battle_shout:'+115 attack power',strength_totem:'+42 Strength',agility_totem:'+77 Agility',windfury_totem:'20% chance on hit for an extra strike with 246 more attack power',leader_of_the_pack:'+3% crit',furious_howl:'+83 attack power, or Battle Shout',sharpening_wheel:'+34 Strength, or the Strength totem',lodestone:'+90 attack power, or Might',enchanted_lute:'+13 to all attributes, or Gift of the Wild',arcane_intellect:'+31 Intellect',divine_spirit:'+40 Spirit',mana_spring:'25 mana per 5 s',blessing_of_wisdom:'36 mana per 5 s',sunder:'2250 less armor, built up over the first seconds',faerie_fire:'505 less armor, and you save the casts',curse_of_recklessness:'505 less armor, the same as Faerie Fire: only one counts',gift_of_arthas:'+8 physical damage per hit',judgement_of_wisdom:'hits restore 59 mana half the time'}
-const DEB={sunder:'Sunder Armor, 5 stacks',faerie_fire:'Faerie Fire from someone else',curse_of_recklessness:'Curse of Recklessness',gift_of_arthas:'Gift of Arthas',judgement_of_wisdom:'Judgement of Wisdom'}
+const BTIP={mark_of_the_wild:'+16 to all attributes',kings:'+10% to all attributes',might:'+112 attack power',battle_shout:'+115 attack power',strength_totem:'+42 Strength',agility_totem:'+77 Agility',windfury_totem:'20% chance on hit for an extra strike with 246 more attack power',leader_of_the_pack:'+3% crit',furious_howl:'+83 attack power, or Battle Shout',sharpening_wheel:'+34 Strength, or the Strength totem',lodestone:'+90 attack power, or Might',enchanted_lute:'+13 to all attributes, or Gift of the Wild',arcane_intellect:'+31 Intellect',divine_spirit:'+40 Spirit',mana_spring:'25 mana per 5 s',blessing_of_wisdom:'36 mana per 5 s',sunder:'2250 less armor, built up over the first seconds',faerie_fire:ROGUE?'505 less armor':'505 less armor, and you save the casts',curse_of_recklessness:'505 less armor, the same as Faerie Fire: only one counts',gift_of_arthas:'+8 physical damage per hit',judgement_of_wisdom:'hits restore 59 mana half the time'}
+const DEB=MINE({sunder:'Sunder Armor, 5 stacks',faerie_fire:ROGUE?'Faerie Fire':'Faerie Fire from someone else',curse_of_recklessness:'Curse of Recklessness',gift_of_arthas:'Gift of Arthas',judgement_of_wisdom:'Judgement of Wisdom'})
 const ONE=[['Food and drinks',x=>x.type==3&&!x.fx],['Flask',x=>x.type==2],['Weapon',x=>x.type==6],['Potion',x=>x.type==1]]
 const consWhat=x=>{const f=x.fx?.[0],a=f?.act?.[0],w=x.vs?.length?`${stats(x.vs[0][1])} for ${x.dur/60} min, only against ${x.vs.map(v=>MOB[v[0]]).join(' and ')}`:a?`${+(100*f.ch).toFixed(1)}% chance on hit for ${Math.round(a.min)} to ${Math.round(a.max)} fire damage`:stats({...x.st,sta:0})||x.d||(x.wd?`${x.wd} weapon damage`:'');return w&&w+(x.zone?', only in Hyjal and the Barrow Deeps':'')+(x.holiday?', holiday only':'')}
-const consAll=()=>[...DB.consumables,...EXTRA].filter(consWhat)
+const consAll=()=>[...DB.consumables,...EXTRA].filter(x=>consWhat(x)&&(!ROGUE||x.d||x.fx||x.wd||x.vs?.length||Object.entries(x.st||{}).some(([k,v])=>v&&!/^(int|spi|mp5|sta)$/.test(k))))
 /// Consumables that push this one out: two elixirs of the same kind cannot both be active.
 const sameKind=i=>{const g=DB.consumables.find(x=>x.id==i)?.g;return g?DB.consumables.filter(x=>x.g==g&&x.id!=i).map(x=>x.id):[]}
 /// A list in which nothing pushes anything else out: of two that exclude each other the one that adds more to the rest stays.
@@ -745,7 +814,7 @@ function fightTab(){
   const buff=(k,l)=>`<div role="button" tabindex="0" class="tile ${s.buffs[k]?'on':''}" data-b="${k}" data-w="b.${k}" aria-pressed="${!!s.buffs[k]}">${icon(TIP.icons.buff[k],'m')}<span><span class="l">${named('spell',BSPELL[k],l)}</span><small>${BTIP[k]||''}</small></span><i class="v"></i></div>`
   const cons=(x,g)=>`<div role="button" tabindex="0" class="tile ${on(x.id)?'on':''}" data-cn="${x.id}" data-g="${g}" data-w="c.${x.id}" aria-pressed="${on(x.id)}">${icon(TIP.icons.cons[x.id],'m')}<span><span class="l">${named('item',x.id,x.n)}</span><small>${esc(what(x))}</small></span><i class="v"></i></div>`
   $('#tab').innerHTML=`<h2>Fight</h2><div class="row"><label>Length <input type="number" data-n="duration" value="${e.duration}" min="5" max="900"> s</label><label>give or take <input type="number" data-n="variation" value="${e.variation}" min="0"> s</label><label>Boss armor <input type="number" data-n="armor" value="${e.armor}"></label><label>Boss type <select data-n="mob_type">${['Other','Beast','Demon','Dragonkin','Elemental','Giant','Humanoid','Mechanical','Undead'].map((n,i)=>`<option value="${i}" ${i==e.mob_type?'selected':''}>${n}</option>`).join('')}</select></label></div>
-  <div class="cols">${chk('encounter','behind','You stand behind the boss')}${chk('encounter','bleed_active','Someone else keeps a bleed on the boss')}${chk('encounter','bleed_immune','The boss cannot bleed')}<label><input type="checkbox" data-s1="prowl" ${s.prowl?'checked':''}>Open from Prowl</label><label><input type="checkbox" data-s1="prepull_clearcasting" ${s.prepull_clearcasting?'checked':''}>Start with Clearcasting</label><label><input type="checkbox" data-s1="bite_book" ${s.bite_book?'checked':''}>Ferocious Bite rank from the book</label></div>
+  <div class="cols">${ME.options.map(([k,l])=>chk('encounter',k,l)).join('')}${ME.own.map(([k,l])=>`<label><input type="checkbox" data-s1="${k}" ${s[k]?'checked':''}>${l}</label>`).join('')}</div>${ROGUE?poisonHtml():''}<div></div>
   ${skillHtml()}
   <h3>Raid buffs</h3><p class="small dim">The number on a tile is its DPS on this character: what you would lose without it, or, with a plus, what it would add. <span id="wsum"></span></p><div class="tiles">${Object.entries(BUFF).map(([k,l])=>buff(k,l)).join('')}</div><h3>On the boss</h3><div class="tiles">${Object.entries(DEB).map(([k,l])=>buff(k,l)).join('')}</div>
   <details ${Object.keys(CAMP).some(k=>s.buffs[k])?'open':''}><summary>Campfire buffs, which do not work in raids</summary><div class="tiles">${Object.entries(CAMP).map(([k,l])=>buff(k,l)).join('')}</div></details>
@@ -757,10 +826,14 @@ function fightTab(){
   $$('[data-b]').forEach(x=>x.onclick=()=>{const k=x.dataset.b;s.buffs[k]=!s.buffs[k];flip(x,s.buffs[k]);changed(false)})
   $$('[data-n]').forEach(x=>x.onchange=()=>{e[x.dataset.n]=Math.max(0,+x.value);if(x.dataset.n=='duration')e.duration=Math.min(900,Math.max(5,+x.value));changed()})
   $$('[data-s1]').forEach(x=>x.onchange=()=>{s[x.dataset.s1]=x.checked;changed(false)})
+  $$('[data-psn]').forEach(x=>x.onchange=()=>{s.poisons=[...(s.poisons||[0,0])];s.poisons[+x.dataset.psn]=+x.value;changed(false)})
   $$('[data-cn]').forEach(x=>x.onclick=()=>{const i=+x.dataset.cn,was=on(i),g=x.dataset.g;if(g){const ids=c.filter(one.find(o=>o[0]==g)[1]).map(y=>y.id);s.consumes=s.consumes.filter(y=>!ids.includes(y));$$(`[data-g="${g}"]`).forEach(y=>flip(y,false))}else{const kin=sameKind(i);s.consumes=s.consumes.filter(y=>y!=i&&(was||!kin.includes(y)));if(!was)kin.forEach(y=>{const t=$(`[data-cn="${y}"]`);if(t)flip(t,false)})}if(!was)s.consumes.push(i);flip(x,!was);changed(false)})
   $('#craid').onclick=()=>{s.consumes=RAID.slice();changed()};$('#cnone').onclick=()=>{s.consumes=[];changed()}
   skillWire();paintWorth();showWorth()
 }
+/// Poisons, one for each hand. Automatic takes what is best for the build; tried on every build of wowsims.
+const POISON=[[0,'Automatic'],[8928,'Instant Poison'],[8985,'Deadly Poison IV'],[20844,'Deadly Poison V, from a book'],[1,'None']]
+const poisonHtml=()=>`<div class="row" style="margin-top:10px">${['Poison on the main hand','Off hand'].map((l,h)=>`<label>${l} <select data-psn="${h}">${POISON.map(([v,n])=>`<option value="${v}" ${v==(S.setup.poisons?.[h]||0)?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}<span class="dim small">Automatic puts Instant and Deadly Poison where they do more for your build.</span></div>`
 const showWorth=()=>worth()?.then(()=>{if(U.tab=='Fight and buffs')paintWorth()})
 
 // ------------------------------------------------------------ find the best
@@ -770,7 +843,7 @@ function bulkSpace(){
     const en=B.ench[k].length?[...new Set([g[k].ench,...B.ench[k]])]:[g[k].ench],ids=[...new Set([g[k].id,...B.slots[k]])]
     if(ids.length<2&&en.length<2)return[]
     const suf=id=>{const o=I[id]?sfx(I[id]).map(x=>x[0]):[];if(id==g[k].id&&!o.includes(g[k].sfx))o.push(g[k].sfx);return o.length?o:[0]}
-    const v=[];for(const id of ids){let any=false;for(const e of en){if(k==14&&!two(id)&&EN(e,14)?.two)continue;any=true;for(const x of suf(id))v.push({id,ench:id?e:0,sfx:x})}if(!any)for(const x of suf(id))v.push({id,ench:2564,sfx:x})}
+    const v=[];for(const id of ids){let any=false;for(const e of en){if(KIND[k]=='weapon'&&!two(id)&&EN(e,14)?.two)continue;any=true;for(const x of suf(id))v.push({id,ench:id?e:0,sfx:x})}if(!any)for(const x of suf(id))v.push({id,ench:2564,sfx:x})}
     return v})
   return{slots,talents:B.talents.length?[...new Set([S.setup.talents,...B.talents])]:[],apls:(B.mode=='db'&&B.allrot)?allRots():B.rot.length?[...new Set([S.setup.apl,...allRots().filter(t=>B.rot.includes(rotName(t)))])]:[],free_talents:B.free,free_numbers:B.num}
 }
@@ -795,9 +868,9 @@ function mustHtml(){
   return`<h3>Must have</h3><p class="small dim">${all.length?'Only characters that have all of this take part.':'For what you need for other reasons than DPS, like moving faster. The best of everything else is found around it.'}</p>
   ${all.length?`<p>${all.map(([k,i,v])=>`<span class="chip">${RULE[k](v)}<button class="bare" data-norule="${k}.${i}" aria-label="Remove">×</button></span>`).join('')}</p>`:''}${swift()&&M.enchants.some(([k,e])=>/movement speed/.test(EN(e,k)?.what))?'<p class="small dim">A speed enchant does not add to Feral Swiftness in Cat Form, so it only helps you outside Cat Form.</p>':''}
   <div class="row"><select id="rk" aria-label="Kind of rule">${[['talents','Talent'],['items','Item'],['enchants','Enchant'],['stats','Stat of at least']].map(([k,n])=>`<option value="${k}" ${k==kind?'selected':''}>${n}</option>`).join('')}</select>${{
-    talents:()=>`<select id="r1" aria-label="Talent">${T.map((t,i)=>`<optgroup label="${['Balance','Feral Combat','Restoration'][i]}">${t.t.map((x,j)=>`<option value="${i}.${j}" ${x.n==(U.ruleT||'Feral Swiftness')?'selected':''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('')}</select><select id="r2" aria-label="Points"></select>`,
+    talents:()=>`<select id="r1" aria-label="Talent">${T.map((t,i)=>`<optgroup label="${esc(t.n)}">${t.t.map((x,j)=>`<option value="${i}.${j}" ${x.n==(U.ruleT||'Feral Swiftness')?'selected':''}>${esc(x.n)}</option>`).join('')}</optgroup>`).join('')}</select><select id="r2" aria-label="Points"></select>`,
     items:()=>`<input id="r1" list="ritems" placeholder="Name of the item" aria-label="Item" style="width:min(320px,100%)"><datalist id="ritems">${DB.items.filter(i=>i.ph<=S.bulk.phase||!i.ph).map(i=>`<option value="${esc(i.n)}">${esc(i.s)}, ${i.il}</option>`).join('')}</datalist>`,
-    enchants:()=>`<select id="r1" aria-label="Slot">${LAB.map((l,k)=>goodEnch(k).length&&k!=15?`<option value="${k}" ${k==(U.ruleK??KIND.indexOf('feet'))?'selected':''}>${l}</option>`:'').join('')}</select><select id="r2" aria-label="Enchant" style="max-width:100%"></select>`,
+    enchants:()=>`<select id="r1" aria-label="Slot">${LAB.map((l,k)=>canEnch(k)?`<option value="${k}" ${k==(U.ruleK??KIND.indexOf('feet'))?'selected':''}>${l}</option>`:'').join('')}</select><select id="r2" aria-label="Enchant" style="max-width:100%"></select>`,
     stats:()=>`<select id="r1" aria-label="Stat">${INFO.stats.map(([k,n])=>`<option value="${k}" ${k==U.ruleS?'selected':''}>${n.replace('% ','')[0].toUpperCase()+n.replace('% ','').slice(1)}${n[0]=='%'?' in %':''}</option>`).join('')}</select><input type="number" id="r2" aria-label="At least" min="0" step="any" style="width:90px"><span id="r3" class="small dim"></span>`
   }[kind]()}<button id="radd">Add</button></div>${quick.length?`<p class="small dim">Often wanted: ${quick.map((q,i)=>`<button class="small" data-quick="${i}">${RULE[q[0]](q[1])}</button>`).join(' ')}</p>`:''}`
 }
@@ -824,7 +897,7 @@ function bulkTab(){
   ${mine?`<p>${picked.length?`Every combination of these items with what you wear${B.enc!==false?', each with the enchants that suit it best':''}.`:`You have not picked any items, so this only looks for better ${[B.enc!==false&&'enchants',B.freeMine&&'talents',B.rot.length&&'rotations'].filter(Boolean).join(', ').replace(/, ([^,]*)$/,' and $1')||'enchants or talents, once you tick them below,'} for what you wear. To find the best items too, choose <b>Search every item in the game</b>.`}</p>
     ${picked.map(k=>`<div class="pool"><span class="dim">${LAB[k]}</span><span>${B.slots[k].map(id=>`<span class="chip">${nameI({id})}<button class="bare" data-del="${k}.${id}" aria-label="Remove">×</button></span>`).join('')}${B.slots[k].length?`<span class="dim small">against</span> `:''}<span class="chip plain">${nameI(S.setup.gear[k],k)}</span>${B.ench[k].length?`<span class="chip plain">${B.ench[k].length} enchant${B.ench[k].length>1?'s':''} picked<button class="bare" data-noen="${k}" aria-label="Remove the picked enchants">×</button></span>`:''}</span></div>`).join('')}
     <p class="small dim" style="margin:12px 0 4px">Add items for</p><div class="row slots">${LAB.map((l,k)=>`<button class="small" data-add="${k}">${l}</button>`).join('')}</div>
-    ${B.enc===false?`<p class="small dim" style="margin:10px 0 4px">Pick enchants for</p><div class="row slots">${LAB.map((l,k)=>goodEnch(k).length&&k!=15?`<button class="small" data-en="${k}">${l}</button>`:'').join('')}</div>`:''}
+    ${B.enc===false?`<p class="small dim" style="margin:10px 0 4px">Pick enchants for</p><div class="row slots">${LAB.map((l,k)=>canEnch(k)?`<button class="small" data-en="${k}">${l}</button>`:'').join('')}</div>`:''}
     <div class="row" style="margin-top:12px"><button id="paste">Paste items</button>${picked.length?'<button id="clr">Clear the list</button>':''}</div>`
   :`<p>Starts from your character and climbs: every item, enchant and talent that could help, then every combination of the ones that came close. Items and enchants that another one beats in every stat are skipped.</p>
     <div class="row"><label>Item level up to <input type="number" id="mil" value="${B.maxil}"></label><label><select id="mph"><option value="1" ${B.phase==1?'selected':''}>Phase 1</option><option value="9" ${B.phase==9?'selected':''}>All phases</option></select></label><label>Quality up to <select id="mq">${['','','Uncommon','Rare','Epic','Legendary'].map((n,i)=>n?`<option value="${i}" ${(B.quality||5)==i?'selected':''}>${n}</option>`:'').join('')}</select></label></div>
@@ -861,10 +934,10 @@ function idsIn(t){
   return[...ids]
 }
 /// Put items on the list to compare, each where it fits. Returns how many the database does not have.
-function addItems(ids){let no=0;for(const id of ids){const k=I[id]?LAB.findIndex((_,k)=>fits(I[id],k)):-1;if(k<0){no++;continue}for(const j of k==10||k==12?[k,k+1]:[k])if(!S.bulk.slots[j].includes(id))S.bulk.slots[j].push(id)}save();return no}
+function addItems(ids){let no=0;for(const id of ids){const k=I[id]?LAB.findIndex((_,k)=>fits(I[id],k)):-1;if(k<0){no++;continue}for(const j of k==10||k==12||k==14&&fits(I[id],15)?[k,k+1]:[k])if(!S.bulk.slots[j].includes(id))S.bulk.slots[j].push(id)}save();return no}
 const missed=n=>n==1?'One item is':`${n} items are`
 function pasteBox(){$('#dlg').innerHTML=`<h2>Paste items</h2><p>Any text with item ids or item names, one per line: a bag export of the addon, a wowsims export, wowhead links.</p><textarea rows="10" id="pt" aria-label="Items"></textarea><div class="row" style="margin-top:10px"><button class="go" id="pok">Add items</button><button data-x>Cancel</button></div>`;$('#dlg').showModal()
-  $('#pok').onclick=()=>{const ids=idsIn($('#pt').value),no=addItems(ids);$('#dlg').close();bulkTab();if(!ids.length)alertBox('No item of the database was in that text.');else if(no)alertBox(`${missed(no)} not in the database or not for druids. The rest is on the list.`)}}
+  $('#pok').onclick=()=>{const ids=idsIn($('#pt').value),no=addItems(ids);$('#dlg').close();bulkTab();if(!ids.length)alertBox('No item of the database was in that text.');else if(no)alertBox(`${missed(no)} not in the database or not for ${ME.cls}s. The rest is on the list.`)}}
 
 let J=null,poll
 async function run(q,kind){
@@ -885,7 +958,7 @@ function results(){
   let box=$('#swarm');if(!box){el.insertAdjacentHTML('beforebegin','<div id="swarm"></div>');box=$('#swarm')}const think=S.think!==false;if(think)watchSearch(box)
   el.innerHTML=`<h2 style="margin-top:14px">${why[J.kind]}</h2><p>${v.done?`Done: ${big(v.built)} characters and ${big(v.fights)} fights in ${v.seconds.toFixed(1)} s.`:`${esc(v.phase[0].toUpperCase()+v.phase.slice(1))}: ${big(v.total)} candidates${v.alive?`, ${big(v.alive)} still in`:''}. ${big(v.fights)} fights so far.`} ${v.done?'':'<button id="stop">Stop</button>'} <button id="think" aria-pressed="${think}">${think?'Hide the view':'Watch it think'}</button></p>${v.done?'':`<div class="prog"><i style="width:${(100*v.progress).toFixed(0)}%"></i></div>`}
   ${v.missing?.length?`<p class="small dim">What you have now does not meet your rules itself. It lacks ${esc(v.missing.join(', '))}.</p>`:''}
-  ${v.rows.length?`<table class="rank"><tr><th></th><th>DPS</th><th>Against yours</th><th>Behind the best</th><th class="l">What changes</th><th></th></tr>${v.rows.slice(0,50).map((r,i)=>{const same=!bk(r)&&r.talents==B.talents&&r.apl==B.apl,rn=rotName(r.apl);return`<tr class="${same?'cur':''}"><td>${i+1}</td><td>${r.dps.toFixed(1)}</td><td class="${r.vs_base>.05?'good':r.vs_base<-.05?'bad':''}">${same?'':sign(r.vs_base)+` <small class="dim">±${(1.96*r.vs_base_se).toFixed(1)}</small>`}</td><td>${i?(-r.vs_top).toFixed(1)+` <small class="dim">±${(1.96*r.vs_top_se).toFixed(1)}</small>`:''}</td><td class="l">${same?'what you have now':i&&J.kind=='bulk'?`<span class="dim small">like 1, but</span> ${bk(r,top)}`:bk(r)}${r.talents!=(i&&J.kind=='bulk'?top:B).talents&&!same?`<span class="chip plain" title="${esc(r.talents)}">${esc(INFO.talents.find(x=>x.talents==r.talents)?.name||talDiff((i&&J.kind=='bulk'?top:B).talents,r.talents))}</span>`:''}${r.apl!=(i&&J.kind=='bulk'?top:B).apl&&!same?`<span class="chip plain">${rn=='Edited'?(rotKin(r.apl)?esc(rotKin(r.apl).name)+': '+esc(numDiff(rotKin(r.apl).text,r.apl)):esc(numDiff((i&&J.kind=='bulk'?top:B).apl,r.apl))):esc(rn)}</span>`:''}</td><td style="white-space:nowrap">${same?'':`<button data-use="${i}">Use</button> <button data-race="${i}" data-tip="Race this one against your cat">Race</button>`}</td></tr>`}).join('')}</table>`:''}`
+  ${v.rows.length?`<table class="rank"><tr><th></th><th>DPS</th><th>Against yours</th><th>Behind the best</th><th class="l">What changes</th><th></th></tr>${v.rows.slice(0,50).map((r,i)=>{const same=!bk(r)&&r.talents==B.talents&&r.apl==B.apl,rn=rotName(r.apl);return`<tr class="${same?'cur':''}"><td>${i+1}</td><td>${r.dps.toFixed(1)}</td><td class="${r.vs_base>.05?'good':r.vs_base<-.05?'bad':''}">${same?'':sign(r.vs_base)+` <small class="dim">±${(1.96*r.vs_base_se).toFixed(1)}</small>`}</td><td>${i?(-r.vs_top).toFixed(1)+` <small class="dim">±${(1.96*r.vs_top_se).toFixed(1)}</small>`:''}</td><td class="l">${same?'what you have now':i&&J.kind=='bulk'?`<span class="dim small">like 1, but</span> ${bk(r,top)}`:bk(r)}${r.talents!=(i&&J.kind=='bulk'?top:B).talents&&!same?`<span class="chip plain" title="${esc(r.talents)}">${esc(INFO.talents.find(x=>x.talents==r.talents)?.name||talDiff((i&&J.kind=='bulk'?top:B).talents,r.talents))}</span>`:''}${r.apl!=(i&&J.kind=='bulk'?top:B).apl&&!same?`<span class="chip plain">${rn=='Edited'?(rotKin(r.apl)?esc(rotKin(r.apl).name)+': '+esc(numDiff(rotKin(r.apl).text,r.apl)):esc(numDiff((i&&J.kind=='bulk'?top:B).apl,r.apl))):esc(rn)}</span>`:''}</td><td style="white-space:nowrap">${same?'':`<button data-use="${i}">Use</button> <button data-race="${i}" data-tip="Race this one against your ${ME.one}">Race</button>`}</td></tr>`}).join('')}</table>`:''}`
   if($('#stop'))$('#stop').onclick=()=>api('stop/'+J.id,{})
   $('#think').onclick=()=>{S.think=!think;save();if(!S.think)stopSwarm(true);results()}
   // the settings stay open above, so go to the first results once, when there is something to see
@@ -902,7 +975,7 @@ $('#tab').addEventListener('click',e=>{
 // ------------------------------------------------------------ watching a search
 let SW=null
 const SPOKES=[...LAB,'Talents','Rotation']
-const scene=()=>import('./scene.js'+(WEB?.version||''))
+const scene=()=>import((WEB?.base||'/')+'scene.js'+(WEB?.version||''))
 function stopSwarm(clear){if(!SW)return;cancelAnimationFrame(SW.raf);clearTimeout(SW.poll);SW.view?.dispose();SW=null;if(clear)$('#swarm')?.replaceChildren()}
 /// Shows what the running search tries. The server records it only while this asks for it.
 async function watchSearch(box){
@@ -925,22 +998,23 @@ function changes(a,b){
 
 // ------------------------------------------------------------ head to head
 let RC=null
-const G2={rival:null,pick:'',skip:0,speed:2,detail:1,...(()=>{try{return JSON.parse(localStorage.getItem('feralsim-race')||'{}')}catch{return{}}})()}
-const keepRace=()=>{try{localStorage.setItem('feralsim-race',JSON.stringify({rival:G2.rival,pick:G2.pick,speed:G2.speed,detail:G2.detail}))}catch{}}
+const G2={rival:null,pick:'',skip:0,speed:2,detail:1,...(()=>{try{return JSON.parse(localStorage.getItem(ME.store+'-race')||'{}')}catch{return{}}})()}
+const keepRace=()=>{try{localStorage.setItem(ME.store+'-race',JSON.stringify({rival:G2.rival,pick:G2.pick,speed:G2.speed,detail:G2.detail}))}catch{}}
 let CUSTOM=null
 function raceWith(name,setup){CUSTOM={name,setup};G2.rival='custom';G2.skip=0;U.tab='Head to head';draw();scrollTo(0,0)}
-/// Everyone your cat can race, as [group, key, name, setup].
+/// Everyone your character can race, as [group, key, name, setup].
 function rivals(){
   const s=S.setup,o=[],own=norm(s.apl);if(CUSTOM)o.push(['Chosen','custom',CUSTOM.name,CUSTOM.setup])
-  if(PREV)o.push(['Your cat','prev','Your cat before the last change',PREV]);if(J?.v?.rows?.length)o.push(['Your cat','top','Best of the last search',{...s,gear:J.v.rows[0].gear,talents:J.v.rows[0].talents,apl:J.v.rows[0].apl}])
-  for(const[n,x]of Object.entries(S.rivals||{}))o.push(['Saved cats','s:'+n,n,x])
-  for(const r of INFO.rotations)if(norm(r.text)!=own)o.push(['Your cat with another rotation','r:'+r.name,r.name,{...s,apl:r.text}])
-  for(const t of INFO.talents)if(t.talents!=s.talents)o.push(['Your cat with other talents','t:'+t.name,t.name,{...s,talents:t.talents}])
-  o.push(['Others','default','The default cat',{...clone(INFO.setup),consumes:s.consumes,buffs:s.buffs,encounter:s.encounter}]);return o
+  if(PREV)o.push([`Your ${ME.one}`,'prev',`Your ${ME.one} before the last change`,PREV]);if(J?.v?.rows?.length)o.push([`Your ${ME.one}`,'top','Best of the last search',{...s,gear:J.v.rows[0].gear,talents:J.v.rows[0].talents,apl:J.v.rows[0].apl}])
+  for(const[n,x]of Object.entries(S.rivals||{}))o.push([`Saved ${ME.one}s`,'s:'+n,n,x])
+  for(const r of INFO.rotations)if(norm(r.text)!=own)o.push([`Your ${ME.one} with another rotation`,'r:'+r.name,r.name,{...s,apl:r.text}])
+  for(const t of INFO.talents)if(t.talents!=s.talents)o.push([`Your ${ME.one} with other talents`,'t:'+t.name,t.name,{...s,talents:t.talents}])
+  o.push(['Others','default',`The default ${ME.one}`,{...clone(INFO.setup),consumes:s.consumes,buffs:s.buffs,encounter:s.encounter}]);return o
 }
 const HITS=/^(Auto attack|Extra attacks|Shred|Claw|Ravage|Rake \(hit\)|Ferocious Bite|Windfury strike) (?:(crit|glance) )?(\d+)/
 /// The log of one cat as events, with energy, combo points, bleeds and damage over time.
 function follow(x){
+  if(ROGUE)return shadow(x)
   const E=[],en=[[-9,100]],cp=[[-9,0]],bl=[[],[]],ab={};let tot=0,open=[null,null]
   const pt=(m,t)=>{const e=/energy (\d+)/.exec(m);if(e){const l=en.at(-1),r=Math.min(100,l[1]+10*(t-l[0]));en.push([t,r],[t,+e[1]])}}
   for(const[t,m]of x.lines){let e={t,k:'',dmg:0},q
@@ -957,9 +1031,33 @@ function follow(x){
     tot+=e.dmg;e.sum=tot;const g=e.k=='Rip'||e.k=='Rip tick'?'Rip':e.k=='Rake tick'?'Rake (bleed)':e.k=='Rake'?'Rake (hit)':e.k=='proc'?e.n:e.k;if(e.dmg)ab[g]=(ab[g]||0)+e.dmg;e.g=g;E.push(e)}
   return{E,en,cp,bl,ab,tot,mean:x.mean,dps:x.dps}
 }
+/// The same for a rogue.
+const STAB=/^(Main hand|Off hand|Extra attacks|Rumination|Sinister Strike|Backstab|Hemorrhage|Mutilate \((?:main|off) hand\)|Ghostly Strike|Shank|Ambush|Eviscerate|Windfury strike|Instant Poison) (?:(crit|glance) )?(\d+)/
+function shadow(x){
+  const E=[],max=last?.sheet.energy||100,en=[[-9,max]],cp=[[-9,0]],bl=[[],[]],ab={},L=x.lines;let tot=0,open=[null,null]
+  const full=(l,t)=>Math.min(max,l[1]+regen(L,Math.max(0,l[0]),Math.max(0,t)))
+  for(const[t,m]of L){let e={t,k:'',dmg:0},q
+    if(q=STAB.exec(m))e={t,k:q[1].replace(' strike',''),crit:q[2]=='crit',dmg:+q[3]}
+    else if(q=/^(Main hand|Off hand|Extra attacks|Sinister Strike|Backstab|Hemorrhage|Mutilate|Ghostly Strike|Ambush|Garrote|Eviscerate|Rupture|Death Mark) (avoided|missed|dodged)/.exec(m))e={t,k:q[1],miss:q[2]=='avoided'?'miss':q[2].replace('ed','').replace('dodg','dodge'),dmg:0}
+    else if(q=/^(Rupture|Garrote|Deadly Poison) tick (crit )?(\d+)/.exec(m))e={t,k:q[1]+' tick',crit:!!q[2],dmg:+q[3]}
+    else if(q=/^(Rupture|Garrote|Death Mark) applied/.exec(m))e.k=q[1];else if(/^Slice and Dice  /.test(m))e.k='Slice and Dice'
+    else if(q=/^Death Mark (\d+)$/.exec(m))e={t,k:'Death Mark pays',dmg:+q[1]}
+    else if(ME.mark.test(m)||/^(Preparation|Premeditation)$/.test(m))e.k=m
+    else if(m=='Slice and Dice faded'){if(open[0])open[0][1]=t;open[0]=null;continue}
+    else if(q=/^(.*) gained$/.exec(m)){e.k='gain';e.n=q[1]}else if(/ faded$|^Used |^Deadly Poison, stack|^Hack and Slash$/.test(m))continue
+    else if(m=='Thistle Tea'){e.k='drink';e.n=m;const l=en.at(-1);en.push([t,full(l,t)],[t,max])}
+    else if(q=/^(.*?)( tick)? (\d+)$/.exec(m)){e.k='proc';e.n=q[1];e.dmg=+q[3]}
+    const n=/energy (\d+)/.exec(m);if(n)en.push([t,full(en.at(-1),t)],[t,+n[1]])
+    const c=/, cp (\d)/.exec(m)||/\[(\d) cp,/.exec(m);if(c)cp.push([t,/ cp,/.test(m)?e.miss?+c[1]:0:Math.min(5,+c[1]+(/^(Sinister|Backstab|Hemo|Ghostly|Ambush)/.test(m)?1:0))])
+    if(e.k=='Slice and Dice'){if(open[0])open[0][1]=t;bl[0].push(open[0]=[t,x.end||1e3])}
+    if(e.k=='Rupture'&&!e.miss)bl[1].push(open[1]=[t,t]);else if(e.k=='Rupture tick'&&open[1])open[1][1]=t
+    tot+=e.dmg;e.sum=tot;const g=e.k=='proc'?e.n:e.k.replace(' tick','').replace(' pays','');if(e.dmg)ab[g]=(ab[g]||0)+e.dmg;e.g=g;E.push(e)}
+  const end=tot/x.dps;for(const s of bl[0])s[1]=Math.min(s[1],end)
+  return{E,en,cp,bl,ab,tot,mean:x.mean,dps:x.dps,max,at:t=>{const i=upto(en,t)-1;return t<0?max:full(en[Math.max(0,i)],t)}}
+}
 /// Last entry of a list of [time, ...] at or before t.
 const upto=(a,t,k=x=>x[0])=>{let l=0,h=a.length;while(l<h){const m=l+h>>1;k(a[m])<=t?l=m+1:h=m}return l}
-const energyAt=(c,t)=>{const i=upto(c.en,t)-1,l=c.en[Math.max(0,i)];return t<0?100:Math.min(100,l[1]+10*Math.max(0,t-Math.max(0,l[0])))}
+const energyAt=(c,t)=>{if(c.at)return c.at(t);const i=upto(c.en,t)-1,l=c.en[Math.max(0,i)];return t<0?100:Math.min(100,l[1]+10*Math.max(0,t-Math.max(0,l[0])))}
 const sumAt=(c,t)=>{const i=upto(c.E,t,x=>x.t);return i?c.E[i-1].sum:0}
 function moments(a,b,end){
   // the stretches of five seconds in which one cat won the most, with what made the difference
@@ -971,15 +1069,15 @@ function moments(a,b,end){
 function leaveRace(){if(!RC)return;cancelAnimationFrame(RC.raf);RC.stage?.dispose();RC=null}
 function raceTab(){
   const L=rivals();if(!L.some(x=>x[1]==G2.rival))G2.rival=(L.find(x=>x[1]=='prev')||L.find(x=>x[1]=='top')||L.find(x=>x[1][0]=='r')).at(1)
-  const gs=[...new Set(L.map(x=>x[0]))],card=(i,n)=>`<div class="hud h${i}"><div class="who"><b>${n}</b><span class="d">0</span></div><div class="nrg"><i></i><em></em></div><div class="cps">${'<i></i>'.repeat(5)}</div><div class="bleeds"><span>Rip<i></i></span><span>Rake<i></i></span></div><div class="casts"></div></div>`
-  $('#tab').innerHTML=`<div class="row racebar"><label>Your cat against <select id="rv">${gs.map(g=>`<optgroup label="${g}">${L.filter(x=>x[0]==g).map(x=>`<option value="${esc(x[1])}" ${x[1]==G2.rival?'selected':''}>${esc(x[2])}</option>`).join('')}</optgroup>`).join('')}</select></label>
-   <label>Fight <select id="rp">${[['','a typical one'],['lucky','your luckiest'],['unlucky','your unluckiest'],['close','the closest'],['upset','the weaker cat wins']].map(([v,n])=>`<option value="${v}" ${v==G2.pick?'selected':''}>${n}</option>`).join('')}</select></label><button id="ragain">Another like it</button><button id="rsave">Save my cat as a rival</button><span id="rword" class="lead"></span></div>
+  const gs=[...new Set(L.map(x=>x[0]))],card=(i,n)=>`<div class="hud h${i}"><div class="who"><b>${n}</b><span class="d">0</span></div><div class="nrg"><i></i><em></em></div><div class="cps">${'<i></i>'.repeat(5)}</div><div class="bleeds">${ME.bars.map(b=>`<span>${b}<i></i></span>`).join('')}</div><div class="casts"></div></div>`
+  $('#tab').innerHTML=`<div class="row racebar"><label>Your ${ME.one} against <select id="rv">${gs.map(g=>`<optgroup label="${g}">${L.filter(x=>x[0]==g).map(x=>`<option value="${esc(x[1])}" ${x[1]==G2.rival?'selected':''}>${esc(x[2])}</option>`).join('')}</optgroup>`).join('')}</select></label>
+   <label>Fight <select id="rp">${[['','a typical one'],['lucky','your luckiest'],['unlucky','your unluckiest'],['close','the closest'],['upset',`the weaker ${ME.one} wins`]].map(([v,n])=>`<option value="${v}" ${v==G2.pick?'selected':''}>${n}</option>`).join('')}</select></label><button id="ragain">Another like it</button><button id="rsave">Save my ${ME.one} as a rival</button><span id="rword" class="lead"></span></div>
   <div class="race" id="race"><canvas></canvas><div class="nums"></div>${card(0,'You')}${card(1,'Rival')}<p class="gap"></p><div class="endcard" hidden></div>
    <div class="ctl"><button id="play" aria-label="Play or pause"></button><canvas id="lead" height="58" role="img" aria-label="Lead over the fight; click to jump"></canvas><span id="clock"></span><label>Speed <select id="spd">${[.5,1,2,4,8].map(v=>`<option value="${v}" ${v==G2.speed?'selected':''}>${v}×</option>`).join('')}</select></label><button id="camb">Whole fight</button><label>Detail <select id="det">${[['0','low'],['1','normal'],['2','high']].map(([v,n])=>`<option value="${v}" ${v==G2.detail?'selected':''}>${n}</option>`).join('')}</select></label><button id="full">Full screen</button></div></div>
-  <p class="dim small key2">Height is damage against the average pace of both cats: a hit is a step up, waiting is a slope down, and the gap between the trails is the lead. <i class="k1"></i>brighter with more energy, white when it is full and wasted. <i class="k2"></i>Rip <i class="k3"></i>Rake, a gap is lost uptime. <i class="k4"></i>Shifting Power. Bursts are crits. Drag to turn, scroll to zoom, double-click to let go.</p>
+  <p class="dim small key2">Height is damage against the average pace of both ${ME.one}s: a hit is a step up, waiting is a slope down, and the gap between the trails is the lead. <i class="k1"></i>brighter with more energy, white when it is full and wasted. <i class="k2"></i>${ME.bars[0]} <i class="k3"></i>${ME.bars[1]}, a gap is lost uptime. <i class="k4"></i>${ME.marks}. Bursts are crits. Drag to turn, scroll to zoom, double-click to let go.</p>
   <div id="rmore"></div>`
   $('#rv').onchange=e=>{G2.rival=e.target.value;G2.skip=0;keepRace();raceTab2()};$('#rp').onchange=e=>{G2.pick=e.target.value;G2.skip=0;keepRace();raceTab2()};$('#ragain').onclick=()=>{G2.skip++;raceTab2()}
-  $('#rsave').onclick=()=>{$('#dlg').innerHTML=`<h2>Save my cat as a rival</h2><div class="row"><input id="rn" placeholder="Name" value="My cat"><button class="go" id="rok">Save</button><button data-x>Cancel</button></div>`;$('#dlg').showModal();$('#rok').onclick=()=>{const n=$('#rn').value.trim();if(!n)return;(S.rivals??={})[n]=clone(S.setup);save();$('#dlg').close();leaveRace();raceTab()}}
+  $('#rsave').onclick=()=>{$('#dlg').innerHTML=`<h2>Save my ${ME.one} as a rival</h2><div class="row"><input id="rn" placeholder="Name" value="My ${ME.one}"><button class="go" id="rok">Save</button><button data-x>Cancel</button></div>`;$('#dlg').showModal();$('#rok').onclick=()=>{const n=$('#rn').value.trim();if(!n)return;(S.rivals??={})[n]=clone(S.setup);save();$('#dlg').close();leaveRace();raceTab()}}
   $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('#race').requestFullscreen?.()
   raceTab2()
 }
@@ -992,13 +1090,13 @@ async function raceTab2(){
   $$('.hud .who b').forEach((x,i)=>x.textContent=i?rv[2]:'You');$$('.hud .d')[1].title=rv[2]
   const box=$('#race'),cv=$('canvas',box),H=$$('.hud'),dom=H.map(h=>({d:$('.d',h),n:$('.nrg i',h),t:$('.nrg em',h),c:$$('.cps i',h),b:$$('.bleeds i',h),bs:$$('.bleeds span',h),k:$('.casts',h)}))
   const camera=()=>{$('.endcard').hidden=!(w.over&&w.stage?.mode=='whole');$('#camb').textContent=w.stage&&w.stage.mode!='fly'?'Fly along':'Whole fight'}
-  try{const{Trails}=await scene();if(RC!=w)return;w.stage=new Trails(cv,$('.nums',box),{cats:c,end,moments:w.m,names:['You',rv[2]],quality:+G2.detail});w.stage.onmode=camera}catch(e){console.error(e);box.classList.add('flat');say.insertAdjacentHTML('beforeend',' <span class="err">The 3D view needs WebGL, which this browser does not offer here.</span>')}
+  try{const{Trails}=await scene();if(RC!=w)return;w.stage=new Trails(cv,$('.nums',box),{cats:c,end,moments:w.m,names:['You',rv[2]],quality:+G2.detail,mark:ME.mark});w.stage.onmode=camera}catch(e){console.error(e);box.classList.add('flat');say.insertAdjacentHTML('beforeend',' <span class="err">The 3D view needs WebGL, which this browser does not offer here.</span>')}
   if(RC!=w)return
-  const cast=(i,e)=>{const n=e.k=='Rake'?'Rake (hit)':e.k;if(!TIP.icons.ability[n]||e.k=='Auto attack'||e.k=='Windfury')return;dom[i].k.insertAdjacentHTML('beforeend',icon(TIP.icons.ability[n],e.crit?'crit':e.miss?'miss':''));while(dom[i].k.children.length>7)dom[i].k.firstChild.remove()}
+  const cast=(i,e)=>{const n=e.k=='Rake'?'Rake (hit)':e.k=='Mutilate'?'Mutilate (main hand)':e.k;if(!TIP.icons.ability[n]||/^(Auto attack|Windfury|Main hand|Off hand|Extra attacks|Instant Poison|Mutilate \(off hand\))$/.test(e.k))return;dom[i].k.insertAdjacentHTML('beforeend',icon(TIP.icons.ability[n],e.crit?'crit':e.miss?'miss':''));while(dom[i].k.children.length>7)dom[i].k.firstChild.remove()}
   const seek=t=>{w.t=t;w.at=c.map(x=>upto(x.E,t,e=>e.t));if(w.stage&&t<end&&w.stage.mode!='fly'){w.stage.view('fly');camera()}dom.forEach((d,i)=>{d.k.innerHTML='';for(const e of c[i].E.slice(Math.max(0,w.at[i]-40),w.at[i]))cast(i,e)});hud()}
   w.seek=seek
   const hud=()=>{
-    const t=Math.max(0,Math.min(w.t,end)),L=[0,1].map(i=>{const x=c[i],s=w.at[i]?x.E[w.at[i]-1].sum:0,D=dom[i],e=energyAt(x,w.t),k=x.cp[upto(x.cp,w.t)-1][1];D.d.textContent=t>2?`${(s/t).toFixed(0)} DPS`:'';D.n.style.width=e+'%';D.t.textContent=Math.round(e);D.c.forEach((q,j)=>q.className=j<k?'on':'')
+    const t=Math.max(0,Math.min(w.t,end)),L=[0,1].map(i=>{const x=c[i],s=w.at[i]?x.E[w.at[i]-1].sum:0,D=dom[i],e=energyAt(x,w.t),k=x.cp[upto(x.cp,w.t)-1][1];D.d.textContent=t>2?`${(s/t).toFixed(0)} DPS`:'';D.n.style.width=100*e/(x.max||100)+'%';D.t.textContent=Math.round(e);D.c.forEach((q,j)=>q.className=j<k?'on':'')
       D.b.forEach((q,j)=>{const g=x.bl[j],n=upto(g,w.t)-1,r=n>=0?g[n][1]-w.t:0,tot=j?9:n>=0?Math.max(12,g[n][1]-g[n][0]):12;q.style.width=100*Math.max(0,Math.min(1,r/tot))+'%';D.bs[j].className=r>0?'on':''});return s})
     const d=L[0]-L[1];$('.gap').textContent=w.t<0||w.t>=end?'':Math.abs(d)<1?'Level':`${d>0?'You lead':'Your rival leads'} by ${Math.round(Math.abs(d)).toLocaleString('en-US')}`;$('.gap').className='gap '+(d>0?'y':'g')
     $('#clock').textContent=w.t<0?'Ready':`${mins(t)} / ${mins(end)}`;const pb=w.playing&&w.t<end;if($('#play').textContent!=(pb?'❚❚':'►'))$('#play').textContent=pb?'❚❚':'►'
@@ -1015,7 +1113,7 @@ async function raceTab2(){
   const ks=[...new Set([...Object.keys(a.ab),...Object.keys(b.ab)])].map(k=>[k,(a.ab[k]||0)/end,(b.ab[k]||0)/end]).sort((x,y)=>Math.max(y[1],y[2])-Math.max(x[1],x[2])),many=(x,k)=>x.E.filter(e=>e.k==k&&!e.miss).length
   $('#rmore').innerHTML=`<div class="two"><section><h3>Where it was decided</h3>${w.m.length?`<ul class="mom">${w.m.map((m,i)=>`<li><button data-m="${i}"><b class="${m.d>0?'y':'g'}">${m.d>0?'You':'Rival'} ${sign(Math.abs(m.d),0)}</b> at ${mins(m.t)}<br><span class="dim small">${esc(m.why)}${m.cr>1?`, ${m.cr} big crits`:''}</span></button></li>`).join('')}</ul>`:'<p>Nothing stands out: the two fight the same way.</p>'}</section>
    <section><h3>DPS in this fight</h3><table class="small"><tr><th>Source</th><th>You</th><th>Rival</th><th>Difference</th></tr>${ks.map(([k,x,y])=>`<tr><td>${esc(k)}</td><td>${x.toFixed(1)}</td><td>${y.toFixed(1)}</td><td class="${x-y>.5?'good':x-y<-.5?'bad':''}">${sign(x-y)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${v.a.dps.toFixed(1)}</b></td><td><b>${v.b.dps.toFixed(1)}</b></td><td><b>${sign(v.a.dps-v.b.dps)}</b></td></tr></table>
-   <p class="dim small">Shifting Power ${many(a,'Shifting Power')} against ${many(b,'Shifting Power')}, Rips ${many(a,'Rip')} against ${many(b,'Rip')}, Bites ${many(a,'Ferocious Bite')} against ${many(b,'Ferocious Bite')}. Both cats get the same dice in the same order: the first special attack of each rolls the same number, and so on. In this fight your cat was luckier than in ${(100*v.luck).toFixed(0)}% of its fights.</p></section></div>`
+   <p class="dim small">${ME.count.map(([n,k])=>`${n} ${many(a,k)} against ${many(b,k)}`).join(', ')}. Both ${ME.one}s get the same dice in the same order: ${ME.dice}. In this fight your ${ME.one} was luckier than in ${(100*v.luck).toFixed(0)}% of its fights.</p></section></div>`
   $$('[data-m]').forEach(x=>x.onclick=()=>{seek(Math.max(-.5,w.m[+x.dataset.m].t-1));w.playing=true;w.over=false;$('.endcard').hidden=true;$('#race').scrollIntoView({block:'nearest',behavior:'smooth'})})
   new ResizeObserver(()=>{if(RC==w){w.stage?.size();paint()}}).observe(box)
   let was=performance.now(),slow=0
@@ -1031,7 +1129,7 @@ document.addEventListener('keydown',e=>{if(RC&&e.code=='Space'&&!/INPUT|SELECT|T
 
 // ------------------------------------------------------------ real parses from Warcraft Logs
 let R=null,RS=null,rTimer=null,mineAt={}
-const LF={boss:'all',min:null,weapon:false,n:25,...(()=>{try{return JSON.parse(localStorage.getItem('feralsim-logs')||'{}')}catch{return{}}})()}
+const LF={boss:'all',min:null,weapon:false,n:25,...(()=>{try{return JSON.parse(localStorage.getItem(ME.store+'-logs')||'{}')}catch{return{}}})()}
 const q=(a,p)=>{if(!a.length)return 0;const i=(a.length-1)*p,k=Math.floor(i);return a[k]+(a[Math.min(k+1,a.length-1)]-a[k])*(i-k)}, asc=a=>a.slice().sort((x,y)=>x-y), med=a=>q(asc(a),.5)
 const mins=s=>`${Math.floor(Math.round(s)/60)}:${String(Math.round(s)%60).padStart(2,'0')}`, points=t=>{const b=parseT(t);return b.map(sum).join('/')}
 /// Items two characters share, whatever ring or trinket slot they sit in.
@@ -1056,14 +1154,14 @@ function drawLogs(){
   clearTimeout(rTimer);if(RS.job.running)rTimer=setTimeout(async()=>{try{RS=await api('logs')}catch{}if(U.tab!='Real logs')return;RS.job.running?($('#lbar').innerHTML=fetchBar(),drawLogs.wire(),drawLogs.again()):logTab()},900)
   if(!RS.key&&!R.parses.length||U.key){$('#tab').innerHTML=keyForm();$('#lsave').onclick=async()=>{const b=$('#lsave');b.disabled=true;$('#lerr').textContent='';try{await api('logs/key',{id:$('#lid').value,secret:$('#lsec').value});U.key=false;logTab()}catch(e){$('#lerr').textContent=e.message+'.'}finally{b.disabled=false}};$('#tab').querySelector('[data-l=keep]')?.addEventListener('click',()=>{U.key=false;drawLogs()});return}
   $('#tab').innerHTML=`<h2>Compare with real parses</h2><div id="lbar">${fetchBar()}</div><div id="lout"></div>`
-  drawLogs.wire();if(R.parses.length)compare();else if(!RS.job.running)$('#lout').innerHTML='<p>Get parses downloads the feral damage rankings of every raid boss, with the gear and talents each parse was made with. It keeps them, so later updates only fetch what changed.</p>'
+  drawLogs.wire();if(R.parses.length)compare();else if(!RS.job.running)$('#lout').innerHTML=`<p>Get parses downloads the ${ME.spec} damage rankings of every raid boss, with the gear and talents each parse was made with. It keeps them, so later updates only fetch what changed.</p>`
 }
 drawLogs.again=()=>{clearTimeout(rTimer);drawLogs.t=1;rTimer=setTimeout(async()=>{try{RS=await api('logs')}catch{}if(U.tab!='Real logs')return;if(RS.job.running){$('#lbar').innerHTML=fetchBar();drawLogs.wire();drawLogs.again()}else logTab()},900)}
 drawLogs.wire=()=>{
   if($('#lget'))$('#lget').onclick=async()=>{LF.pages=+$('#lpages').value;keepF();try{await api('logs/get',{pages:LF.pages,mine:S.setup.gear.map(g=>g.id).filter(Boolean)});RS=await api('logs');drawLogs()}catch(e){alertBox(e.message)}}
   $$('#lbar [data-l]').forEach(b=>b.onclick=()=>{if(b.dataset.l=='stop')api('logs/stop',{});if(b.dataset.l=='key'){U.key=true;drawLogs()}})
 }
-const keepF=()=>{try{localStorage.setItem('feralsim-logs',JSON.stringify(LF))}catch{}}
+const keepF=()=>{try{localStorage.setItem(ME.store+'-logs',JSON.stringify(LF))}catch{}}
 /// Every parse simulated with its own gear, talents and length, under the buffs, consumables and race set here.
 async function simLogs(){
   const s=S.setup,key=JSON.stringify([s.race,s.buffs,s.consumes,s.apl,s.encounter]);if(R.sim==key)return true
@@ -1151,14 +1249,14 @@ async function dataState(){
 }
 function dataBox(){
   if(WEB){
-    $('#dlg').innerHTML=`<h2>Game data</h2><p>Items, enchants, sets, consumables and the numbers of the cat's abilities, talents and raid buffs come from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a>, which follows the hotfixes of the game. This page looks for changes there every three hours and updates itself once they pass its tests.</p><p>In use: data from ${day(G.made)}.</p>
+    $('#dlg').innerHTML=`<h2>Game data</h2><p>Items, enchants, sets, consumables and the numbers of the ${ME.one}'s abilities, talents and raid buffs come from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a>, which follows the hotfixes of the game. This page looks for changes there every three hours and updates itself once they pass its tests.</p><p>In use: data from ${day(G.made)}.</p>
     <h3>The version for your computer</h3><p>This page simulates in your browser, on ${INFO.cores} core${INFO.cores>1?'s':''}. The <a href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener">program</a> gives the same results about four times faster. It can also compare you with real logs and check itself against wowsims.</p><p class="small dim">Your character is kept in this browser only. Not affiliated with Blizzard Entertainment.</p><button data-x>Close</button>`
     if(!$('#dlg').open)$('#dlg').showModal();return
   }
   const j=G.job,c=j.check,off=c?c.rows.map(r=>r.here/r.there-1):[],worst=c?Math.max(...off.map(Math.abs)):0,ok=c&&c.rows.every((r,i)=>Math.abs(off[i])<.003+3*r.se/r.there),was=$('#gdlg')?.closest('dialog').scrollTop||0
   const L=(h,a)=>a?.length?`<h3>${h}</h3><ul class="small chg">${a.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''
   $('#dlg').innerHTML=`<div id="gdlg"><h2>Game data</h2>
-  <p>Items, enchants, sets, consumables and the numbers of the cat's abilities, talents and raid buffs come from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a>, which follows the hotfixes of the game.</p>
+  <p>Items, enchants, sets, consumables and the numbers of the ${ME.one}'s abilities, talents and raid buffs come from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a>, which follows the hotfixes of the game.</p>
   <table class="small"><tr><td>In use</td><td>${G.own?`fetched ${day(G.made)}`:`came with this program, ${day(G.made)}`}</td></tr><tr><td>Last look at wowsims</td><td>${G.checked?day(G.checked):'not yet'}</td></tr></table>
   <div class="row" style="margin-top:12px"><button data-g="check" ${j.busy?'disabled':''}>Look for new data now</button><button data-g="verify" ${j.busy?'disabled':''}>Compare with wowsims</button>${G.own?`<button data-g="reset" ${j.busy?'disabled':''}>Back to the built-in data</button>`:''}</div>
   <label><input type="checkbox" id="gauto" ${G.auto?'checked':''}>Look by itself at every start and every three hours</label>
@@ -1186,7 +1284,7 @@ $('#reset').onclick=()=>{
 
 // ------------------------------------------------------------ import and export
 let WAS=null
-const PARTS=[['gear','Items and enchants',['gear']],['talents','Talents',['talents']],['race','Race',['race']],['apl','Rotation',['apl']],['buffs','Buffs and consumables',['buffs','consumes']],['fight','Fight settings',['encounter','prowl','prepull_clearcasting','bite_book','extra','extra_dps']]]
+const PARTS=[['gear','Items and enchants',['gear']],['talents','Talents',['talents']],['race','Race',['race']],['apl','Rotation',['apl']],['buffs','Buffs and consumables',['buffs','consumes']],['fight','Fight settings',ME.fight]]
 const treePts=t=>parseT(t).map(r=>r.reduce((a,b)=>a+b,0)).join('/')
 /// What a text holds: `s` the parts of a character, `off` why a part cannot be used, `left` what is left out, or `bag` loose items.
 async function readChar(text){
@@ -1195,7 +1293,7 @@ async function readChar(text){
   if(Array.isArray(j?.gear)&&j.encounter){Object.assign(s,clone(INFO.setup),j);s.apl=renew(s.apl);s.consumes=tidyCons(s.consumes||[])}
   else{
     const p=j?.player||j?.raid?.parties?.[0]?.players?.[0]||j||{},it=p.equipment?.items||p.gear?.items||p.items,cls=String(p.class||'').replace(/^class/i,'')
-    if(cls&&!/druid/i.test(cls))throw Error(`This character is a ${cls.toLowerCase()}. The simulator is for druids.`)
+    if(cls&&!RegExp(ME.cls,'i').test(cls))throw Error(`This character is a ${cls.toLowerCase()}. ${/druid|rogue/i.test(cls)?`Switch to ${ROGUE?'Feral druid':'Rogue'} at the top of the page and import it there.`:'The simulator is for druids and rogues.'}`)
     // the addon's bag export is a bare list, in no order: a worn set has every item at its own slot
     if(p==j&&Array.isArray(j.items)&&!cls&&!(it.length>8&&it.every((x,k)=>!x||!I[x.id]||k<17&&fits(I[x.id],k))))return{bag:idsIn(text)}
     if(Array.isArray(it))s.gear=LAB.map((_,k)=>{const x=it[k]||{};return{id:+x.id||0,ench:+x.enchant||0,sfx:+(x.randomSuffix||x.random_suffix)||0}})
@@ -1208,7 +1306,7 @@ async function readChar(text){
   if(s.gear){s.gear=s.gear.map((g,k)=>{
     g={...g};if(g.id&&!I[g.id]){left.push(`${LAB[k]}: <a href="https://www.wowhead.com/forever/item=${+g.id}" target="_blank" rel="noopener noreferrer">item ${+g.id}</a> is not in the database, so the slot will be empty.`);return{id:0,ench:0,sfx:0}}
     if(g.ench&&!EN(g.ench,k)){left.push(`${LAB[k]}: enchant ${+g.ench} is not in the database, so it is left out.`);g.ench=0}
-    if(g.sfx&&!SF(g)){left.push(`${LAB[k]}: the random bonus of ${esc(I[g.id]?.n||'the item')} does nothing for a cat or is not in the database, so it is left out.`);g.sfx=0}
+    if(g.sfx&&!SF(g)){left.push(`${LAB[k]}: the random bonus of ${esc(I[g.id]?.n||'the item')} does nothing for a ${ME.one} or is not in the database, so it is left out.`);g.sfx=0}
     return g});if(!s.gear.some(g=>g.id)){delete s.gear;off.gear='nothing that the database has'}}
   if(s.talents){let no;try{no=(await api('check',{...S.setup,talents:s.talents})).problem}catch(e){no=e.message}if(no){delete s.talents;off.talents=no}}
   return{s,off,left}
@@ -1229,7 +1327,7 @@ $('#io').onclick=()=>{
   const on=k=>R.s[k=='fight'?'encounter':k]!==undefined&&!(S.take||[]).includes(k)
   const show=()=>{
     const go=$('#ioi'),box=$('#iop');go.disabled=true;go.textContent='Import';if(!R){box.innerHTML='';return}
-    if(R.bag){const no=R.bag.filter(i=>!I[i]).length,n=R.bag.length-no;box.innerHTML=`<p style="margin-top:12px">These are items from your bags, not a character. ${n?`Put ${n==1?'the one':`the ${n}`} that a cat can use on the list to compare with what you wear?`:'None of them is in the database.'}${n&&no?` <span class="dim">${missed(no)} not in the database or not for druids.</span>`:''}</p>`;go.textContent='Compare them';go.disabled=!n;return}
+    if(R.bag){const no=R.bag.filter(i=>!I[i]).length,n=R.bag.length-no;box.innerHTML=`<p style="margin-top:12px">These are items from your bags, not a character. ${n?`Put ${n==1?'the one':`the ${n}`} that a ${ME.one} can use on the list to compare with what you wear?`:'None of them is in the database.'}${n&&no?` <span class="dim">${missed(no)} not in the database or not for ${ME.cls}s.</span>`:''}</p>`;go.textContent='Compare them';go.disabled=!n;return}
     const have=PARTS.filter(([k])=>on(k)||R.s[k=='fight'?'encounter':k]!==undefined||R.off[k]),yes=have.filter(([k])=>on(k)),all=have.filter(([k])=>!R.off[k])
     box.innerHTML=`<div class="row" style="margin-top:12px"><span class="dim">Take over</span><button class="small" data-all="1" aria-pressed="${yes.length==all.length}">Everything</button>${R.s.gear?`<button class="small" data-all="" aria-pressed="${yes.length==1&&yes[0][0]=='gear'}">Only items and enchants</button>`:''}</div><div class="take">${have.map(([k,n])=>`<label class="${R.off[k]?'dim':''}"><input type="checkbox" data-part="${k}" ${on(k)?'checked':''} ${R.off[k]?'disabled':''}><b>${n}</b><span class="dim">${R.off[k]?`Not possible: ${esc(R.off[k])}`:partText(k,R.s)}</span></label>`).join('')}</div>${R.left.length?`<div class="small gone"><b>Left out</b>${R.left.map(t=>`<div>${t}</div>`).join('')}</div>`:''}`
     go.disabled=!yes.length;go.textContent=!yes.length?'Nothing ticked':yes.length==have.length?'Import everything':`Import ${yes.map(([,n])=>n.toLowerCase()).join(', ').replaceAll(' and ',', ').replace(/, ([^,]*)$/,' and $1')}`
@@ -1250,11 +1348,10 @@ $('#io').onclick=()=>{
   if(WEB)$('#tab').innerHTML='<p class="dim">Loading the simulator. It is about 3 MB and runs entirely in your browser.</p>';
   [DB,T,INFO,TIP]=await Promise.all([api('db'),api('talents'),api('info'),api('tips')]);U.made=INFO.made;DB.items.forEach(i=>I[i.id]=i)
   // every cat weapon takes one of the two stones, for the same damage: one tile stands for whichever fits
-  DB.consumables=DB.consumables.filter(c=>c.id!=12404);const w=DB.consumables.find(c=>c.id==12643);w.n='Dense Weightstone or Sharpening Stone';w.d='8 weapon damage, whichever fits your weapon'
-  $('#logo').innerHTML=pic('ability_druid_catform')
+  if(!ROGUE){DB.consumables=DB.consumables.filter(c=>c.id!=12404);const w=DB.consumables.find(c=>c.id==12643);w.n='Dense Weightstone or Sharpening Stone';w.d='8 weapon damage, whichever fits your weapon'}
   if(WEB)$('#cores').title='The simulation runs in your browser, on this many cores';$('#cores').textContent=WEB?`${INFO.cores} core${INFO.cores>1?'s':''}`:`${INFO.cores} threads`
-  S=fresh();try{const o=JSON.parse(localStorage.getItem('feralsim')||'null');if(o?.setup){S={...S,...o,setup:{...S.setup,...o.setup},bulk:{...S.bulk,...o.bulk}};S.setup.apl=renew(S.setup.apl);S.setup.consumes=tidyCons(S.setup.consumes);if(S.bulk.mode=='mine'&&![...S.bulk.slots,...S.bulk.ench].some(v=>v.length))S.bulk.mode='db';for(const k in S.rivals||{})S.rivals[k].consumes=tidyCons(S.rivals[k].consumes);S.setup.gear.forEach(g=>{if(g.id&&!I[g.id])g.id=g.ench=g.sfx=0});S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>I[i]));for(const k in S.sets)S.sets[k]=renew(S.sets[k]);for(const k in S.rivals||{})S.rivals[k].apl=renew(S.rivals[k].apl);await api('check',S.setup)}}catch{S=fresh()}
-  S.setup.consumes=[...new Set(S.setup.consumes.map(c=>c==12404?12643:c))]
+  S=fresh();try{const o=JSON.parse(localStorage.getItem(ME.store)||'null');if(o?.setup){S={...S,...o,setup:{...S.setup,...o.setup},bulk:{...S.bulk,...o.bulk}};S.setup.apl=renew(S.setup.apl);S.setup.consumes=tidyCons(S.setup.consumes);if(S.bulk.mode=='mine'&&![...S.bulk.slots,...S.bulk.ench].some(v=>v.length))S.bulk.mode='db';for(const k in S.rivals||{})S.rivals[k].consumes=tidyCons(S.rivals[k].consumes);S.setup.gear.forEach(g=>{if(g.id&&!I[g.id])g.id=g.ench=g.sfx=0});S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>I[i]));for(const k in S.sets)S.sets[k]=renew(S.sets[k]);for(const k in S.rivals||{})S.rivals[k].apl=renew(S.rivals[k].apl);await api('check',S.setup)}}catch{S=fresh()}
+  if(!ROGUE)S.setup.consumes=[...new Set(S.setup.consumes.map(c=>c==12404?12643:c))]
   draw();simulate();dataState()
 })().catch(e=>{$('#tab').innerHTML=`<p class="err">${esc(e.message)}</p>`})
 </script>

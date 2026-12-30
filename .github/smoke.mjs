@@ -1,4 +1,4 @@
-// Starts the built program, opens its page and simulates the default cat once: does it run on this system at all?
+// Starts the built program, opens its page and simulates the default cat and the default rogue once: does it run on this system at all?
 import { execFileSync, spawn } from 'node:child_process'
 import { mkdtempSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -17,10 +17,13 @@ try {
   for (let i = 0; i < 100 && !info; i++) try { info = await json('info') } catch { await new Promise(r => setTimeout(r, 100)) }
   need(info?.setup, 'the program answers')
   const page = await (await fetch(url)).text()
-  new vm.Script(page.slice(page.indexOf('<script>') + 8, page.lastIndexOf('</script>')))
+  new vm.Script(page.slice(page.indexOf("<script>\n'use strict'") + 8, page.lastIndexOf('</script>')))
   need(page.includes('feralsim'), 'the page is served and its script can be read')
   need((await fetch(`${url}/scene.js`)).ok, 'the 3D code is served')
-  const r = await json('sim', { setup: info.setup })
-  const want = JSON.parse(execFileSync(exe, ['json'], { env, input: JSON.stringify({ n: 20000, setup: info.setup }) + '\n' })).lanes
-  need(want > 300 && Math.abs(r.dps / want - 1) < 0.003, `the default cat does ${r.dps?.toFixed(1)} DPS on the page and ${want?.toFixed(1)} on the command line`)
+  need((await fetch(`${url}/rogue`)).ok, 'the page of the rogue is served')
+  for (const [who, path, args] of [['cat', '', []], ['rogue', 'rogue/', ['rogue']]]) {
+    const { setup } = await json(path + 'info'), r = await json(path + 'sim', { setup })
+    const want = JSON.parse(execFileSync(exe, [...args, 'json'], { env, input: JSON.stringify({ n: 20000, setup }) + '\n' })).lanes
+    need(want > 300 && Math.abs(r.dps / want - 1) < 0.003, `the default ${who} does ${r.dps?.toFixed(1)} DPS on the page and ${want?.toFixed(1)} on the command line`)
+  }
 } catch (e) { console.error('failed:', e.message); process.exitCode = 1 } finally { app.kill() }

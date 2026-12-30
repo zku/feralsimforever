@@ -445,7 +445,8 @@ impl<'a> Search<'a> {
         for p in std::iter::once(lead).chain(done) { if !v.contains(&p) { v.push(p) } }
         // when stopped, a short ranking of what was found so far still has to be made
         if self.stopped() { let j = Job::default(); let s = Search { base: self.base, job: &j, seed: self.seed, keep: self.keep, goal: self.goal, t0: self.t0, rules: self.rules }; return Ok(s.race(v.len() as u64, &|i| Some(v[i as usize].clone()), self.keep, 64).await) }
-        Ok(self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), self.keep, last).await)
+        let (rows, base) = self.race(v.len() as u64, &|i| Some(v[i as usize].clone()), self.keep, last).await;
+        Ok((distinct(rows, &base.p.tal), base))
     }
     /// Compares the items somebody picked: a climb finds the enchants (and talents) that suit them, then every combination of
     /// the items is ranked with those, so that none of them is missing from the list.
@@ -529,6 +530,19 @@ impl<'a> Search<'a> {
         for p in found { if !done.contains(&p) { done.push(p) } }
         r
     }
+}
+/// Builds that differ only in talents without any effect do the same damage to the last digit: one row for all of them, the
+/// build in use or one that has a name, if there is such a one.
+fn distinct(rows: Vec<Row>, own: &str) -> Vec<Row> {
+    let known = |t: &str| if t == own { 2 } else { crate::presets::TALENTS.iter().any(|x| x.1 == t) as u8 };
+    let mut o: Vec<Row> = vec![];
+    for r in rows {
+        match o.iter_mut().find(|k| k.a.sum == r.a.sum && k.a.short == r.a.short && k.p.gear == r.p.gear && k.p.apl == r.p.apl) {
+            Some(k) => if known(&r.p.tal) > known(&k.p.tal) { *k = r },
+            None => o.push(r),
+        }
+    }
+    o
 }
 /// (slot, item) -> DPS behind the best
 type Loss = HashMap<(usize, Gear), f64>;
@@ -695,10 +709,12 @@ impl Pool {
                     w
                 }
             }).collect();
+            // of two weapons, one with far less damage than the best and nothing special about it has no chance
+            let least = if class::DUAL && (k == 14 || k == 15) { 0.75 * v.iter().map(|x| x.0.dps).fold(0.0, f64::max) } else { 0.0 };
             // beaten: another item has at least as much of everything (two of them for rings and trinkets, which come in pairs)
             let need = if matches!(k, 10..=13) || class::DUAL && k >= 14 && k < 16 { 2 } else { 1 };
             let kept: Vec<(&Item, u32)> = v.iter().enumerate().filter(|(a, (i, x, special, _))| {
-                if x.iter().all(|z| *z <= 0.0) && !special { return false }
+                if (x.iter().all(|z| *z <= 0.0) || i.dps < least) && !special { return false }
                 let two = i.hand.as_deref() == Some("2h");
                 *special || v.iter().enumerate().filter(|(c, (j, y, _, _))| {
                     // a two-hander says nothing about a one-hander that leaves room for an off hand
@@ -725,7 +741,7 @@ impl Pool {
     /// The enchants of a slot that no other one beats in every stat.
     fn enchants_for(&self, k: usize) -> Vec<u32> {
         if plain(k) { return vec![] }
-        let e: Vec<_> = db().enchants.iter().filter(|e| e.s == slot_name(k) && e.ph <= self.phase && !e.n.starts_with("Off-Hand")).collect();
+        let e: Vec<_> = db().enchants.iter().filter(|e| e.s == slot_name(k) && e.ph <= self.phase && !(class::DUAL && e.two != 0) && !e.n.starts_with("Off-Hand")).collect();
         let ev = |e: &crate::data::Enchant| { let i = Item { st: e.st, dps: e.wd, ..blank() }; vector(&i, &i.st, 0, self.stamina) };
         e.iter().enumerate().filter(|(a, x)| {
             let vx = ev(x);

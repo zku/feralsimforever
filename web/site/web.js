@@ -1,7 +1,9 @@
 // Stands in for the program behind the page: the simulator runs in this browser, one copy per core. Pages like this one
 // may not share memory between cores (that takes headers GitHub does not send), so work travels as messages.
 {
-  const v = new URL(document.currentScript.src).search // the version, so that all files belong together
+  const me = new URL(document.currentScript.src), v = me.search // the version, so that all files belong together
+  // the page of another class lies in a folder of its own and says which simulator it uses
+  const base = new URL('.', me).href, wasm = document.currentScript.dataset.wasm
   const cores = Math.max(1, Math.min(16, navigator.hardwareConcurrency || 4))
   // requests worth splitting, the most urgent first; a newer one replaces an older one of its kind
   const RANK = { sim: 0, rank: 1, duel: 2, points: 3, weights: 3, mistakes: 3, variants: 4 }, SEARCH = 5
@@ -10,7 +12,7 @@
   class Copy {
     constructor() { this.open = new Map(); this.begin() }
     begin() {
-      this.w = new Worker('worker.js' + v)
+      this.w = new Worker(base + 'worker.js' + v)
       this.w.onmessage = ({ data: m }) => {
         if (m.piece) return add({ rank: SEARCH, job: { do: 'piece', what: m.what }, end: n => lead.ask({ do: 'answer', of: m.piece, numbers: n }), fail: e => console.error(e) })
         const o = this.open.get(m.id); this.open.delete(m.id)
@@ -31,7 +33,7 @@
     }
   }
   const start = (async () => {
-    const r = await fetch('feralsim.wasm' + v); if (!r.ok) throw Error('The simulator could not be loaded.')
+    const r = await fetch(base + wasm + v); if (!r.ok) throw Error('The simulator could not be loaded.')
     const code = await r.arrayBuffer()
     try { module = await WebAssembly.compile(code) } catch { throw Error('This browser cannot run the simulator. Current versions of Chrome, Edge, Firefox and Safari can.') }
     lead = new Copy(); await lead.ready
@@ -65,7 +67,7 @@
     })
   }
   window.feralWeb = {
-    version: v,
+    version: v, base,
     async api(path, b) {
       await start
       const body = b === undefined ? '' : JSON.stringify(b)
@@ -74,7 +76,7 @@
       if (path == 'data') {
         // `made` is what this page works with, or something else once a newer version of the page is online
         info ??= await window.feralWeb.api('info')
-        const now = await fetch('version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '', () => '')
+        const now = await fetch(base + 'version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '', () => '')
         return { made: now && now.trim() != v ? -1 : info.made, job: {}, log: [] }
       }
       if (/^(logs|data)(\/|$)/.test(path)) throw Error('This needs the version that runs on your computer.')

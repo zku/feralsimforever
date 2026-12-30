@@ -15,8 +15,8 @@ const after=(a,t,k)=>{let l=0,h=a.length;while(l<h){const m=l+h>>1;k(a[m])<=t?l=
 
 export class Trails{
   /// cats: [{E: events, en: energy points, bl: [rip, rake] stretches}], moments: [{t, d}], names of both.
-  constructor(canvas,labels,{cats,end,moments,names,quality=1}){
-    this.canvas=canvas;this.labels=labels;this.end=end;this.c=cats;this.quality=quality;seed=5
+  constructor(canvas,labels,{cats,end,moments,names,quality=1,mark=/^Shifting Power/}){
+    this.canvas=canvas;this.labels=labels;this.end=end;this.c=cats;this.quality=quality;this.mark=mark;seed=5
     const r=this.r=new T.WebGLRenderer({canvas,antialias:quality>0,powerPreference:'high-performance'});r.toneMapping=T.NoToneMapping;
     // the shaders give the colours of the screen; nothing converts them again
     r.outputColorSpace=T.LinearSRGBColorSpace;r.setClearColor(new T.Color().setRGB(.018,.032,.043,T.LinearSRGBColorSpace))
@@ -40,7 +40,7 @@ export class Trails{
     const w=Math.max(1,Math.round(.5/dt)),dev=sum.map(s=>s.map((_,i)=>{let a=0,b=0;for(let k=-w;k<=w;k++){const j=clamp(i+k,0,N),q=1-Math.abs(k)/(w+1);a+=(s[j]-pace*j*dt)*q;b+=q}return a/b}))
     const max=Math.max(...dev.flat().map(Math.abs),1);this.L=clamp(18+.205*end,24,125);this.R=this.L/2.15;this.k=clamp(7.4/max,0,.0022);this.rise=this.L*.075
     this.y=dev.map(d=>d.map((v,i)=>v*this.k+this.rise*i/N));this.floor=Math.min(...this.y.flat())-1.5;this.sum=sum;this.lead=sum[0].map((v,i)=>v-sum[1][i])
-    this.en=c.map(x=>[...Array(N+1)].map((_,i)=>{const t=i*dt,k=after(x.en,t,e=>e[0])-1,l=x.en[Math.max(0,k)];return Math.min(100,l[1]+10*Math.max(0,t-Math.max(0,l[0])))}))
+    this.en=c.map(x=>[...Array(N+1)].map((_,i)=>{const t=i*dt;if(x.at)return 100*x.at(t)/x.max;const k=after(x.en,t,e=>e[0])-1,l=x.en[Math.max(0,k)];return Math.min(100,l[1]+10*Math.max(0,t-Math.max(0,l[0])))}))
   }
   pos(t,y,s){const a=(t/this.end-.5)*this.L/this.R,r=this.R+s;return V(r*Math.sin(a),y,this.R-r*Math.cos(a))}
   yAt(i,t){const x=clamp(t/this.end)*this.N,k=Math.min(this.N-1,Math.floor(x));return this.y[i][k]+(this.y[i][k+1]-this.y[i][k])*(x-k)}
@@ -98,8 +98,8 @@ export class Trails{
     if(lp.length)this.add(new T.LineSegments(G(lp,lv,ld,2,lc),new T.ShaderMaterial({...ADD,uniforms:this.u,vertexShader:`attribute vec3 vel,color;attribute vec2 dat;uniform float uNow,uPace,uClock;varying vec3 vC;void main(){${FLY}vC=color*dat.y*(.5+2.2*exp(-a*3.));gl_Position=uNow<dat.x?vec4(9.,9.,9.,1.):projectionMatrix*modelViewMatrix*vec4(p,1.);}`,fragmentShader:'varying vec3 vC;void main(){gl_FragColor=vec4(vC,1.);}'})))
   }
   rings(){
-    // Shifting Power: a ring around the trail
-    const L=this.c.flatMap((x,i)=>x.E.filter(e=>e.k=='Shifting Power').map(e=>[i,e.t]));if(!L.length)return
+    // Shifting Power, or a rogue's cooldowns: a ring around the trail
+    const L=this.c.flatMap((x,i)=>x.E.filter(e=>this.mark.test(e.k)).map(e=>[i,e.t]));if(!L.length)return
     const g=new T.InstancedBufferGeometry(),b=new T.RingGeometry(.86,1,64,1);g.index=b.index;g.setAttribute('position',b.attributes.position);g.setAttribute('uv',b.attributes.uv);const t=[],M=[],c=[],o=new T.Object3D()
     for(const[i,s]of L){const p=this.at(i,s);o.position.copy(p);o.lookAt(this.at(i,Math.min(this.end,s+.4)).setY(p.y+.0));o.updateMatrix();M.push(...o.matrix.elements);t.push(s);c.push(...RING.clone().lerp(HUE[i],.35).toArray())}
     g.setAttribute('born',new T.InstancedBufferAttribute(new Float32Array(t),1));g.setAttribute('col',new T.InstancedBufferAttribute(new Float32Array(c),3));for(let k=0;k<4;k++){const a=new Float32Array(t.length*4);t.forEach((_,i)=>a.set(M.slice(i*16+k*4,i*16+k*4+4),i*4));g.setAttribute('m'+k,new T.InstancedBufferAttribute(a,4))}g.instanceCount=t.length

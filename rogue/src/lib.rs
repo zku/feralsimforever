@@ -18,3 +18,5 @@ pub mod presets;
 pub mod stats;
 #[path = "../../src/update.rs"] pub mod update;
 #[path = "../../src/work.rs"] pub mod work;
+#[cfg(test)]
+mod tests;

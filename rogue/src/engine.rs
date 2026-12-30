@@ -74,7 +74,8 @@ impl Hit { #[inline(always)] fn mean(&self) -> f32 { self.mid * (1.0 + (self.by 
 
 /// Everything a hit needs, for one combination of armor and temporary effects.
 #[derive(Clone, Copy, Default)]
-struct Derived { ap: f32, mh: Table, oh: Table, white: [Hit; 2], wf: Hit, hit: [Hit; NA], evis: [f32; 2], tick_crit: f32, instant: f32, deadly: f32, phys_proc: f32, sheet_crit: f32, spell_crit: f32, spell_miss: f32 }
+struct Derived { /// avoided on the attack roll of Mutilate, which neither weapon skill nor Precision helps
+    muti_avoid: u32, ap: f32, mh: Table, oh: Table, white: [Hit; 2], wf: Hit, hit: [Hit; NA], evis: [f32; 2], tick_crit: f32, instant: f32, deadly: f32, phys_proc: f32, sheet_crit: f32, spell_crit: f32, spell_miss: f32 }
 
 #[derive(Clone, Copy, Default, PartialEq)]
 struct Dyn { ap: f32, apx: f32, crit: f32, aura: f32, hit: f32, exp: f32, arp: f32, phys: f32, armor: f32, poison: f32 }
@@ -128,7 +129,7 @@ fn derive(f: &Fighter, d: &Dyn, boss_armor: f32) -> Derived {
     // Eviscerate rolls its own number, and a block does not stop its crit
     t[A_EVIS] = Hit { mid: (((f.evis_lo + f.evis_hi) * 0.5 + phys) * f.evis * f.dmg + f.goa) * arm, half: (f.evis_hi - f.evis_lo) * 0.5 * f.evis * f.dmg * arm, crit: mh.crit, by: 2.0 };
     Derived {
-        ap, mh, oh, white: [hit(m, 1.0, 0.0, 1.0, mh.crit, 2.0), hit(o, 0.5, 0.0, f.off, oh.crit, 2.0)],
+        muti_avoid: if f.mutilates { table(f, &Dyn { hit: d.hit - f.precision, ..*d }, &Hand { skill: 0.0, ..f.mh }).s_avoid } else { 0 }, ap, mh, oh, white: [hit(m, 1.0, 0.0, 1.0, mh.crit, 2.0), hit(o, 0.5, 0.0, f.off, oh.crit, 2.0)],
         wf: hit((m.0 + k.windfury_ap as f32 * f.mh.speed / 14.0, m.1), 1.0, 0.0, 1.0, mc, 2.0), hit: t, evis: [f.evis_cp * f.evis * f.dmg * arm, EVIS_AP * ap * f.evis * f.dmg * arm],
         tick_crit: mh.crit, instant: (k.instant_dmg as f32 + INSTANT_AP * ap) * f.instant * f.dmg, deadly: (f.deadly_tick + DEADLY_AP32 * ap) * f.deadly * f.dmg, phys_proc: f.dmg * arm, sheet_crit: f.crit_sheet + d.crit, spell_crit: (f.spell_crit + d.aura).min(1.0), spell_miss: (f.spell_miss - d.hit).max(0.0),
     }
@@ -183,7 +184,9 @@ impl Detail {
 }
 
 /// A fighter with its derived tables ready; cheap to build, shared by all threads.
-pub struct Ready<'a> { pub f: &'a Fighter, /// by stacks of Sunder Armor
+pub struct Ready<'a> { pub f: &'a Fighter, /// the average damage of all plain spell effects off a hit, by kind of hit (bit number) and hand, before miss and crit; health leeches, which cannot crit, apart
+    flat: [[[f32; 2]; 2]; 8], /// the effects that have to be rolled one by one
+    list: Vec<usize>, /// by stacks of Sunder Armor
     table: [Derived; 6] }
 pub const NBUF: usize = 24;
 pub struct LogLine { pub t: f32, pub msg: String }
@@ -193,7 +196,14 @@ impl<'a> Ready<'a> {
         let mut table = [Derived::default(); 6];
         let from = if f.sunder { 1 } else { 0 };
         for s in from..if f.sunder || f.env.can[Action::Expose as usize] { 6 } else { 1 } { table[s] = derive(f, &Dyn::default(), f.armor - f.armor_static - f.k.sunder as f32 * s as f32) }
-        Ready { f, table }
+        let (mut flat, mut list) = ([[[0f32; 2]; 2]; 8], vec![]);
+        for (i, p) in f.procs.iter().enumerate() {
+            match p.act[..] {
+                [PAct::Dmg { min, max, phys: false, leech, .. }] if p.icd == 0 => for k in 0..8 { if p.mask >> k & 1 == 1 { for h in 0..2 { flat[k][h][leech as usize] += p.p[h].min(1.0) * (min + max) * 0.5 } } },
+                _ => list.push(i),
+            }
+        }
+        Ready { f, table, flat, list }
     }
     /// Expected-damage iterations `from..to` of the seed; returns the per-iteration DPS through `out`.
     pub fn fast(&self, seed: u64, from: u64, to: u64, mut out: impl FnMut(u64, f32)) {
@@ -408,12 +418,17 @@ impl<'a, 'b, const EXACT: bool, const LOG: bool> Sim<'a, 'b, EXACT, LOG> {
             self.dmg[A_PROC] += d;
             if LOG { self.tell(format!("Touch of the Grave {d:.0}")) }
         }
-        if !f.procs.is_empty() { self.proc_list(kind, h, extra) }
+        if EXACT { if !f.procs.is_empty() { self.proc_list(kind, h, extra) } return }
+        let [a, b] = self.r.flat[kind.trailing_zeros() as usize & 7][h];
+        self.dmg[A_PROC] += (a * (1.0 + 0.5 * self.dv.spell_crit) + b) * (1.0 - self.dv.spell_miss);
+        if !self.r.list.is_empty() { self.proc_list(kind, h, extra) }
     }
     #[inline(never)]
     fn proc_list(&mut self, kind: u32, h: usize, extra: bool) {
-        let f = self.f;
-        for (i, p) in f.procs.iter().enumerate() {
+        let (f, r) = (self.f, self.r);
+        for k in 0..if EXACT { f.procs.len() } else { r.list.len() } {
+            let i = if EXACT { k } else { r.list[k] };
+            let p = &f.procs[i];
             if p.mask & kind == 0 || p.p[h] == 0.0 { continue }
             // plain damage with no cooldown needs no roll in expected mode
             if !EXACT && p.icd == 0 && self.mark_cp == 0.0 && matches!(p.act[..], [PAct::Dmg { .. }]) {
@@ -635,7 +650,7 @@ impl<'a, 'b, const EXACT: bool, const LOG: bool> Sim<'a, 'b, EXACT, LOG> {
             Action::Mutilate => {
                 // one roll to land for both blades
                 let roll = (self.rs.next() & 0xFFFFF) as u32;
-                if roll < self.dv.mh.s_avoid {
+                if roll < self.dv.muti_avoid {
                     if EXACT { self.det.casts[A_MUTI] += 1; self.det.avoided[A_MUTI] += 1 }
                     if LOG { self.tell("Mutilate avoided".into()) }
                     (false, false)
@@ -718,8 +733,9 @@ impl<'a, 'b, const EXACT: bool, const LOG: bool> Sim<'a, 'b, EXACT, LOG> {
             return self.spent();
         }
         let r = self.rs.next();
-        // Death Mark always lands
-        let landed = a == Action::Mark || (r & 0xFFFFF) as u32 >= self.dv.mh.s_avoid;
+        if a == Action::Mark { self.t[F_MARKCD] = self.now + f.cd[a as usize] + self.delay(f.late_cd) }
+        // Death Mark can miss, but cannot be dodged or parried
+        let landed = (r & 0xFFFFF) as u32 >= if a == Action::Mark { self.dv.mh.s_miss } else { self.dv.mh.s_avoid };
         let slot = match a { Action::Eviscerate => A_EVIS, Action::Rupture => A_RUPTURE, _ => A_MARK };
         if EXACT && a != Action::Expose { self.det.casts[slot] += 1; if !landed { self.det.avoided[slot] += 1 } }
         if a == Action::Eviscerate {
@@ -754,7 +770,6 @@ impl<'a, 'b, const EXACT: bool, const LOG: bool> Sim<'a, 'b, EXACT, LOG> {
                 self.settle();
                 self.mark_cp = n; self.held = 0.0;
                 self.t[F_MARK] = self.now + us(f.k.mark_dur);
-                self.t[F_MARKCD] = self.now + f.cd[a as usize] + self.delay(f.late_cd);
                 self.aux = self.aux.min(self.t[F_MARK]);
             }
             Action::Expose => {
@@ -866,7 +881,8 @@ impl<'a, 'b, const EXACT: bool, const LOG: bool> Sim<'a, 'b, EXACT, LOG> {
         for i in 0..f.uses.len() {
             let u = &f.uses[i];
             if only.map_or(u.cat == CAT_POT, |o| o != i) { continue }
-            if self.u_ready[i] <= self.now {
+            // the rotation sees times as fractions of a second, which can round up to a hair before the moment
+            if self.u_ready[i] <= self.now + 1000 {
                 self.u_ready[i] = self.now + u.cd;
                 if u.cat == CAT_POT { self.t[F_POT] = self.now + u.catcd.max(u.cd) } else if u.cat != 0 { for k in 0..f.uses.len() { if k != i && f.uses[k].cat == u.cat { self.u_ready[k] = self.u_ready[k].max(self.now + u.catcd) } } }
                 if EXACT { self.det.use_n[i] += 1 }

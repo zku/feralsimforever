@@ -277,6 +277,7 @@ fn effects(i: &Value, id: u64, ty: usize, s: &Rows, hand: &Value, trig: &HashMap
             let dry = s.dry(tid);
             if weapon && u(&row["ProcFlags"]["0"]) == 0 { d["mask"] = json!(class::ON_WEAPON); d["weapon"] = json!(true) }
             else if m != 0 { d["mask"] = json!(m | dry) } else { note.push("proc trigger unknown"); continue }
+            if class::DUAL && u(&row["ProcFlags"]["1"]) & 0x20 != 0 { d["mh"] = json!(true) }
             if m == SPELL && u(&d["mask"]) & !dry == SPELL { continue }
             fx.push(d);
         }
@@ -310,6 +311,7 @@ fn sets(src: &str, items: &[Value], s: &Rows) -> Value {
             "Feralheart Raiment" => fix("4", json!({"k": "nature_bounty"})), "Wildheart Raiment" => fix("5", json!({"k": "nature_bounty"})),
             "Shadowcraft Armor" => fix("5", json!({"k": "proc", "ppm": 0.8, "mask": W | WF, "act": [{"t": "energy", "amt": 20}]})),
             "Symbols of Unending Life" => fix("3", json!({"k": "finisher_refund", "amt": 30})),
+            "Darkmantle Armor" => fix("4", json!({"k": "proc", "ppm": 0.8, "mask": W | WF, "act": [{"t": "energy", "amt": 20}]})),
             "Bonescythe Armor" => { fix("4", json!({"k": "head_rush"})); fix("8", json!({"k": "revealed_flaw"})) } _ => {}
         }
         if !o.is_empty() { out.insert(n.into(), Value::Object(o)); }

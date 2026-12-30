@@ -7,7 +7,8 @@ use serde::Deserialize;
 pub const NAME: &str = "rogue";
 pub const ID: u64 = 4;
 /// How Warcraft Logs calls class and spec.
-pub const LOGS: (&str, &str) = ("Rogue", "Combat");
+pub const LOGS: (&str, Option<&str>) = ("Rogue", None); // every tree
+pub const LOG_FILE: &str = "logs-rogue.json";
 /// db.json, tips.json, talents.json and meta.json, built in.
 pub const BUILT_IN: [&str; 4] = [include_str!("../../data/rogue/db.json"), include_str!("../../data/rogue/tips.json"), include_str!("../../data/rogue/talents.json"), include_str!("../../data/rogue/meta.json")];
 /// Effects and notes that no file of wowsims states.

@@ -1,6 +1,6 @@
 //! Real parses from Warcraft Logs, through its official API with the user's own key.
 //!
-//! The rankings of a boss list every ranked cat with gear and talents. They are fetched page by page, kept on this
+//! The rankings of a boss list every ranked character with gear and talents. They are fetched page by page, kept on this
 //! computer, and compared with the simulator: each parse is simulated with its own gear, talents and fight length.
 use crate::data::db;
 use crate::engine::Ready;
@@ -79,7 +79,7 @@ struct Boss { id: u32, name: String, zone: String }
 #[serde(default)]
 struct Store { bosses: Vec<Boss>, parses: Vec<Parse>, /// (boss, page, when, more pages follow)
     pages: Vec<(u32, u32, u64, bool)> }
-fn load() -> Store { std::fs::read_to_string(dir().join("logs.json")).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default() }
+fn load() -> Store { std::fs::read_to_string(dir().join(crate::class::LOG_FILE)).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default() }
 
 fn int(v: &Value) -> u32 { v.as_u64().or_else(|| v.as_f64().map(|x| x.max(0.0) as u64)).or_else(|| v.as_str().and_then(|s| s.parse().ok())).unwrap_or(0) as u32 }
 /// Places the logged items by what they are: the order of slots in a log does not matter then.
@@ -194,7 +194,7 @@ fn fetch(pages: u32, only: Option<u32>, mine: &[u32]) -> Result<(), String> {
             s.pages.push((*id, p, now(), more));
             set(|x| x.added += v.len());
             s.parses.extend(v);
-            save("logs.json", &serde_json::to_string(&s).unwrap())?;
+            save(crate::class::LOG_FILE, &serde_json::to_string(&s).unwrap())?;
         }
     }
     if s.pages.iter().all(|p| p.2 < began) && !s.parses.iter().any(|p| !p.who.is_empty()) { set(|x| if x.note.is_empty() { x.note = "Nothing new to get: what is here is less than 12 hours old.".into() }) }
@@ -216,7 +216,7 @@ fn fetch(pages: u32, only: Option<u32>, mine: &[u32]) -> Result<(), String> {
             // a report that has neither is not asked for again
             if s.parses[i].gear.is_empty() || s.parses[i].talents.is_empty() { s.parses[i].who.clear() }
         }
-        save("logs.json", &serde_json::to_string(&s).unwrap())?;
+        save(crate::class::LOG_FILE, &serde_json::to_string(&s).unwrap())?;
     }
     if !a.note.is_empty() { set(|x| x.note = format!("{} {}", a.note, x.note).trim().into()) }
     Ok(())

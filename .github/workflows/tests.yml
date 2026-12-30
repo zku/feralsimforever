@@ -29,7 +29,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -43,16 +43,16 @@ jobs:
             target
           key: ${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
       - name: Tests
-        run: cargo test --release --locked
+        run: cargo test --release --locked -p feralsim -p roguesim
       - name: Build
         run: cargo build --release --locked
-      - name: Start the program and simulate one cat
+      - name: Start the program and simulate a cat and a rogue
         run: node .github/smoke.mjs
 
   web:
     name: Version for browsers
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
         with:
@@ -66,23 +66,31 @@ jobs:
             target
           key: web-${{ hashFiles('Cargo.lock') }}
       - name: Build for browsers
-        run: cargo build --release --locked -p feralsim-web --target wasm32-unknown-unknown
+        run: |
+          cargo build --release --locked -p feralsim-web --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/release/feralsim_web.wasm "$RUNNER_TEMP/cat.wasm"
+          cargo build --release --locked -p feralsim-web --features rogue --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/release/feralsim_web.wasm "$RUNNER_TEMP/rogue.wasm"
         env:
           RUSTFLAGS: -C target-feature=+simd128
       - name: Build the program to compare with
         run: cargo build --release --locked
       - name: Both give the same numbers
-        run: node web/check.mjs target/wasm32-unknown-unknown/release/feralsim_web.wasm target/release/feralsim
+        run: |
+          node web/check.mjs "$RUNNER_TEMP/cat.wasm" target/release/feralsim
+          node web/check.mjs "$RUNNER_TEMP/rogue.wasm" target/release/feralsim rogue
       - name: Put the page together
-        run: node web/build.mjs target/wasm32-unknown-unknown/release/feralsim_web.wasm dist
+        run: node web/build.mjs "$RUNNER_TEMP/cat.wasm" "$RUNNER_TEMP/rogue.wasm" dist
       - name: Open both pages in Chrome and use them
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" playwright-core@1
           ln -s "$RUNNER_TEMP/browser/node_modules" node_modules
           node .github/open.mjs dist
+          node .github/open.mjs dist rogue
           FERALSIM_DIR="$RUNNER_TEMP/feralsim" FERALSIM_WOWSIMS=http://127.0.0.1:9/ ./target/release/feralsim serve --port 7397 --no-open &
           sleep 3
           node .github/open.mjs http://localhost:7397/
+          node .github/open.mjs http://localhost:7397/ rogue
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

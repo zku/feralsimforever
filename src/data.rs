@@ -64,7 +64,8 @@ pub struct Stack {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(tag = "k", rename_all = "snake_case")]
 pub enum Fx {
-    Proc { mask: u32, #[serde(default)] ch: f64, #[serde(default)] ppm: f64, #[serde(default)] icd: f64, #[serde(default)] weapon: bool, #[serde(default)] only: u32, act: Vec<Act> },
+    Proc { mask: u32, #[serde(default)] ch: f64, #[serde(default)] ppm: f64, #[serde(default)] icd: f64, #[serde(default)] weapon: bool, /// main hand hits only
+        #[serde(default)] mh: bool, #[serde(default)] only: u32, act: Vec<Act> },
     Use { cd: f64, #[serde(default)] cat: u32, #[serde(default)] catcd: f64, dur: f64, #[serde(default)] stats: St, stack: Option<Stack>, #[serde(default)] charges: u32, #[serde(default)] act: Vec<Act> },
     Wolfshead { energy: f64 },
     RipDur { s: f64 },

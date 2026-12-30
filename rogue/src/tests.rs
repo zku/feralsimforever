@@ -1,0 +1,108 @@
+use crate::engine::*;
+use crate::presets;
+use crate::search::*;
+use crate::stats::*;
+use crate::work::now;
+use std::time::Instant;
+
+fn fast(s: &Setup, n: u64) -> f64 { let f = Fighter::new(s).unwrap(); let mut m = 0.0; Ready::new(&f).fast(5, 0, n, |_, x| m += x as f64); m / n as f64 }
+fn exact(s: &Setup, n: u64) -> f64 { let f = Fighter::new(s).unwrap(); let mut m = 0.0; Ready::new(&f).exact(6, 0, n, &mut Detail::default(), &mut [0.0; NA], |x| m += x as f64); m / n as f64 }
+/// A raid's worth of consumables.
+const RAID: [u32; 11] = [13452, 247755, 12451, 12460, 8412, 250072, 12217, 18262, 250943, 274275, 7676];
+/// The weapons each of the builds wants.
+fn armed(talents: &str) -> Setup {
+    let mut s = presets::default_setup(); s.talents = talents.into();
+    let t = Talents::parse(talents);
+    if t.a(16) > 0.0 { s.gear[14] = Gear { id: 278461, ench: 1900, sfx: 0 }; s.gear[15] = Gear { id: 12590, ench: 2564, sfx: 0 } } else if t.c(3) > 0.0 { s.gear[14] = Gear { id: 272596, ench: 1900, sfx: 0 } }
+    s
+}
+
+/// data/rogue/reference.json holds characters simulated by wowsims/forever: random gear, talents, races and lengths.
+#[test]
+fn agrees_with_wowsims() {
+    #[derive(serde::Deserialize)] struct Case { setup: Setup, dps: f64, se: f64 }
+    let v: Vec<Case> = serde_json::from_str(crate::class::REFERENCE).unwrap();
+    assert!(v.len() > 9);
+    let mut sum = 0.0;
+    for c in &v {
+        let mut s = c.setup.clone(); s.apl = presets::ADAPTIVE.into(); crate::class::as_wowsims(&mut s);
+        let d = fast(&s, 16_000);
+        let off = d / c.dps - 1.0;
+        sum += off;
+        assert!(off.abs() < 0.005 + 3.5 * c.se / c.dps, "{d:.2} here, {:.2} in wowsims: {} {:?}", c.dps, s.talents, s.gear);
+    }
+    assert!((sum / v.len() as f64).abs() < 0.0025);
+}
+/// Rolled hits and expected hits are two ways to count the same fight.
+#[test]
+fn engines_agree() {
+    for (n, t) in presets::TALENTS { for (r, _, x) in presets::ROTATIONS {
+        let mut s = armed(t); s.apl = x.into(); s.consumes = RAID.into();
+        let (a, b) = (fast(&s, 20_000), exact(&s, 40_000));
+        assert!(a > 700.0, "{n}, {r}: {a:.1}");
+        assert!((a / b - 1.0).abs() < 0.0025, "{n}, {r}: expected {a:.2} rolled {b:.2}");
+    } }
+}
+#[test]
+fn mistakes_cost() {
+    let worst = presets::LEVELS.len() - 1;
+    for t in [presets::TALENTS[0].1, presets::TALENTS[3].1, presets::TALENTS[5].1] {
+        let mut s = armed(t); let clean = fast(&s, 20_000);
+        for m in 0..=presets::MISTAKES.len() {
+            if m < presets::MISTAKES.len() { s.encounter = Encounter::default(); presets::mistake(&mut s.encounter, m, worst) } else { for k in 0..m { presets::mistake(&mut s.encounter, k, worst) } }
+            let what = presets::MISTAKES.get(m).unwrap_or(&"everything");
+            let (a, b) = (fast(&s, 20_000), exact(&s, 40_000));
+            assert!((a / b - 1.0).abs() < 0.0025, "{what}: expected {a:.2} rolled {b:.2}");
+            assert!(a < clean + 0.5, "{what}: {a:.2}, flawless {clean:.2}");
+        }
+    }
+}
+/// The log and the breakdown hold all of the damage.
+#[test]
+fn the_log_holds_all_damage() {
+    for (_, t) in presets::TALENTS {
+        let mut s = armed(t); s.consumes = RAID.into(); s.race = "Undead".into();
+        let f = Fighter::new(&s).unwrap(); let r = Ready::new(&f);
+        let (dps, l) = r.log(3, 7);
+        let end = l.iter().map(|x| x.t).fold(0.0, f32::max);
+        let sum: f64 = l.iter().filter_map(|x| { let m = x.msg.split("  [").next().unwrap(); if m.contains("stack") { None } else { m.rsplit(' ').next()?.parse::<f64>().ok() } }).sum();
+        let dur = sum / dps as f64;
+        assert!(dur >= end as f64 - 2.0 && (174.0..186.0).contains(&dur), "{t}: the log adds up to a fight of {dur:.1} s");
+    }
+}
+/// A trinket or potion that comes off its cooldown must not be pressed for ever.
+#[test]
+fn fights_end() { let mut s = armed(presets::TALENTS[0].1); s.consumes = RAID.into(); s.encounter.duration = 400.0; fast(&s, 40_000); }
+#[test]
+fn weapons() {
+    let s = presets::default_setup();
+    let sword = Gear { id: 278218, ench: 1900, sfx: 0 };
+    let with = |a: Gear, b: Gear| { let mut x = s.clone(); x.gear[14] = a; x.gear[15] = b; gear_problem(&x) };
+    assert_eq!(with(sword, sword), None, "the same sword in both hands");
+    assert!(with(Gear { id: 12590, ench: 0, sfx: 0 }, Gear { id: 12590, ench: 0, sfx: 0 }).is_some(), "a unique dagger twice");
+    // Mutilate and Backstab need daggers
+    let mut x = armed(presets::TALENTS[3].1); let good = fast(&x, 4000); x.gear[15] = sword; assert!(fast(&x, 4000) < 0.8 * good);
+    // the poisons that suit a build are found without help
+    for (n, t) in presets::TALENTS { let mut x = armed(t); let auto = fast(&x, 20_000); for p in [[INSTANT, DEADLY_4], [DEADLY_4, INSTANT], [INSTANT, INSTANT], [DEADLY_4, DEADLY_4], [1, 1]] { x.poisons = p; let d = fast(&x, 20_000); assert!(d < auto + 1.5, "{n}: {d:.1} with {p:?}, {auto:.1} without choosing") } }
+}
+#[test]
+fn a_search_finds_weapons_for_every_build() {
+    let base = presets::default_setup(); let job = Job::default();
+    let s = Search { base: &base, job: &job, seed: 1, keep: 20, goal: 0.3, t0: Instant::now(), rules: None };
+    let pool = Pool { max_ilvl: 80, min_ilvl: 66, phase: 1, fixed: (0..NSLOT).filter(|k| *k != 14 && *k != 15).collect(), ..Default::default() };
+    let mut sp = pool.space(&base);
+    for k in [14, 15] { for g in &sp.slots[k] { assert!(crate::data::db().enchant(g.ench, "weapon").map_or(true, |e| e.two == 0), "a two-hand enchant on a one-hander"); } }
+    sp.talents = presets::TALENTS.iter().map(|t| t.1.to_string()).collect();
+    let (rows, b) = now(s.best(&sp, 256)).unwrap();
+    let v = views(&rows, &b, 20);
+    assert!(v[0].vs_base > 50.0, "{:.1}", v[0].vs_base);
+    assert!(v.iter().any(|r| Talents::parse(&r.talents).a(16) > 0.0) || v[0].dps > 1000.0);
+    assert!(rows.iter().all(|r| r.p.wearable()));
+}
+#[test]
+fn rotation_names() {
+    let s = presets::default_setup();
+    for (n, _, x) in presets::ROTATIONS { let mut s = s.clone(); s.apl = x.into(); assert!(Fighter::new(&s).is_ok(), "{n}") }
+    let mut s = s; s.apl = "shred\n".into();
+    assert!(Fighter::new(&s).err().unwrap().contains('1'));
+}
