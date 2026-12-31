@@ -26,7 +26,7 @@ button.go:hover{background:linear-gradient(#ffac5c,#ff8a24)}
 /* with little room the other classes are only pictures */
 @media(min-width:701px) and (max-width:1420px){#cls a:not([aria-current]){min-width:0;gap:0;font-size:0;padding:3px 4px}#cls a{min-width:0}}
 button.bare{background:none;border:0;padding:2px 6px;color:var(--dim)} button.bare:hover{color:var(--text)}
-button:disabled,input:disabled,select:disabled{opacity:.45;cursor:default}
+button:disabled,input:disabled,select:disabled{opacity:.45;cursor:default} button.used,button.used:hover,button.used:disabled,button.used[aria-pressed=true]{background:#a6dc9d;border-color:#7dbb74!important;color:#12260f;font-weight:600;opacity:1;cursor:default} [data-use]{min-width:74px}
 :focus-visible{outline:2px solid var(--druid);outline-offset:1px}
 input,select,textarea{background:var(--deep);border:1px solid var(--line);border-radius:5px;padding:5px 8px;min-width:0}
 input[type=checkbox],input[type=radio]{accent-color:var(--druid);margin:0 7px 0 0;vertical-align:-1px}
@@ -259,7 +259,7 @@ function fresh(){return{setup:{...clone(INFO.setup),consumes:RAID.slice()},bulk:
 let PREV=null
 let timer,seq=0,last=null,prev=null,simmed='',moved=false
 /// Anything about the character changed: save, redraw, simulate.
-function changed(redraw=true){save();if(redraw)draw();clearTimeout(timer);timer=setTimeout(simulate,60)}
+function changed(redraw=true){save();if(redraw)draw();markUsed();clearTimeout(timer);timer=setTimeout(simulate,60)}
 async function simulate(fights,show){
   const me=++seq,q={setup:S.setup},key=JSON.stringify(S.setup);if(fights)q.fights=fights;if(show)q.show=show.range
   try{const r=await api('sim',q);if(me!=seq)return;if(show){await show.end();if(me!=seq)return}moved=!!simmed&&simmed!=key;if(moved)PREV=JSON.parse(simmed);simmed=key;prev=last;last=r;side()}catch(e){if(me==seq){$('#side').innerHTML=`<h2>Cannot simulate</h2><p class="err">${esc(e.message)}</p>`}}
@@ -741,7 +741,7 @@ function easy(){
     <tr class="cur"><td class="l">${n}, yours now</td><td>${me.a.toFixed(1)}</td><td></td>${two?`<td>${me.b.toFixed(1)}</td><td></td>`:''}</tr>
     ${rows.map((x,i)=>`<tr data-ez="${i}" class="${i==EZ.sel?'on':''}"><td class="l"><button class="link" aria-pressed="${i==EZ.sel}">${x.n} rules</button>${i==tip?' <span class="dim small">suggested</span>':''}</td><td>${x.a.toFixed(1)}</td><td>${d(x.a,me.a)}</td>${two?`<td>${x.b.toFixed(1)}</td><td>${d(x.b,me.b)}</td>`:''}</tr>`).join('')}</table>
     <p class="small dim" style="margin-top:10px">${two?'An average player reacts late, loses a quarter of a second per button and now and then hits the wrong one. Fewer rules make fewer mistakes likely, which is not counted here.':'Played with the mistakes you have set under Fight and buffs.'}</p></div>
-  <div><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Your ${r.n} rules</h3><button class="go" id="ezuse" ${S.setup.apl.endsWith(r.t)?'disabled':''}>${S.setup.apl.endsWith(r.t)?'In use':'Use this rotation'}</button></div><ol class="says">${inWords(r.t)}</ol></div></div>`
+  <div><div class="row" style="justify-content:space-between;margin-bottom:8px"><h3 style="margin:0">Your ${r.n} rules</h3><button class="${S.setup.apl.endsWith(r.t)?'used':'go'}" id="ezuse" ${S.setup.apl.endsWith(r.t)?'disabled':''}>${S.setup.apl.endsWith(r.t)?'In use':'Use this rotation'}</button></div><ol class="says">${inWords(r.t)}</ol></div></div>`
   $$('[data-ez]',el).forEach(x=>x.onclick=()=>{EZ.sel=+x.dataset.ez;easy();$(`[data-ez="${EZ.sel}"] button`).focus({preventScroll:true})})
   $('#ezuse').onclick=()=>{S.setup.apl=`# ${r.n} rules, made for one character: its talents, weapons and costs are already in them.\n# With other talents, search for an easier rotation again.\n${r.t}`;changed()}
 }
@@ -1053,16 +1053,22 @@ function results(){
   let box=$('#swarm');if(!box){el.insertAdjacentHTML('beforebegin','<div id="swarm"></div>');box=$('#swarm')}const think=S.think!==false;if(think)watchSearch(box)
   el.innerHTML=`<h2 style="margin-top:14px">${why[J.kind]}</h2><p>${v.done?`Done: ${big(v.built)} characters and ${big(v.fights)} fights in ${v.seconds.toFixed(1)} s.`:`${esc(v.phase[0].toUpperCase()+v.phase.slice(1))}: ${big(v.total)} candidates${v.alive?`, ${big(v.alive)} still in`:''}. ${big(v.fights)} fights so far.`} ${v.done?'':'<button id="stop">Stop</button>'} <button id="think" aria-pressed="${think}">${think?'Hide the view':'Watch it think'}</button></p>${v.done?'':`<div class="prog"><i style="width:${(100*v.progress).toFixed(0)}%"></i></div>`}
   ${v.missing?.length?`<p class="small dim">What you have now does not meet your rules itself. It lacks ${esc(v.missing.join(', '))}.</p>`:''}
-  ${v.rows.length?`<table class="rank"><tr><th></th><th>DPS</th><th>Against yours</th><th>Behind the best</th><th class="l">What changes</th><th></th></tr>${v.rows.slice(0,50).map((r,i)=>{const same=!bk(r)&&r.talents==B.talents&&r.apl==B.apl,rn=rotName(r.apl);return`<tr class="${same?'cur':''}"><td>${i+1}</td><td>${r.dps.toFixed(1)}</td><td class="${r.vs_base>.05?'good':r.vs_base<-.05?'bad':''}">${same?'':sign(r.vs_base)+` <small class="dim">±${(1.96*r.vs_base_se).toFixed(1)}</small>`}</td><td>${i?(-r.vs_top).toFixed(1)+` <small class="dim">±${(1.96*r.vs_top_se).toFixed(1)}</small>`:''}</td><td class="l">${same?'what you have now':i&&J.kind=='bulk'?`<span class="dim small">like 1, but</span> ${bk(r,top)}`:bk(r)}${r.talents!=(i&&J.kind=='bulk'?top:B).talents&&!same?`<span class="chip plain" title="${esc(r.talents)}">${esc(INFO.talents.find(x=>x.talents==r.talents)?.name||talDiff((i&&J.kind=='bulk'?top:B).talents,r.talents))}</span>`:''}${r.apl!=(i&&J.kind=='bulk'?top:B).apl&&!same?`<span class="chip plain">${rn=='Edited'?(rotKin(r.apl)?esc(rotKin(r.apl).name)+': '+esc(numDiff(rotKin(r.apl).text,r.apl)):esc(numDiff((i&&J.kind=='bulk'?top:B).apl,r.apl))):esc(rn)}</span>`:''}</td><td style="white-space:nowrap">${same?'':`<button data-use="${i}">Use</button> <button data-why="${i}" data-tip="Which abilities the difference comes from">Why?</button>`}</td></tr>`}).join('')}</table>`:''}`
+  ${v.rows.length?`<table class="rank"><tr><th></th><th>DPS</th><th>Against yours</th><th>Behind the best</th><th class="l">What changes</th><th></th></tr>${v.rows.slice(0,50).map((r,i)=>{const same=!bk(r)&&r.talents==B.talents&&r.apl==B.apl,rn=rotName(r.apl);return`<tr><td>${i+1}</td><td>${r.dps.toFixed(1)}</td><td class="${r.vs_base>.05?'good':r.vs_base<-.05?'bad':''}">${same?'':sign(r.vs_base)+` <small class="dim">±${(1.96*r.vs_base_se).toFixed(1)}</small>`}</td><td>${i?(-r.vs_top).toFixed(1)+` <small class="dim">±${(1.96*r.vs_top_se).toFixed(1)}</small>`:''}</td><td class="l">${same?'<span class="had">what you have now</span>':i&&J.kind=='bulk'?`<span class="dim small">like 1, but</span> ${bk(r,top)}`:bk(r)}${r.talents!=(i&&J.kind=='bulk'?top:B).talents&&!same?`<span class="chip plain" title="${esc(r.talents)}">${esc(INFO.talents.find(x=>x.talents==r.talents)?.name||talDiff((i&&J.kind=='bulk'?top:B).talents,r.talents))}</span>`:''}${r.apl!=(i&&J.kind=='bulk'?top:B).apl&&!same?`<span class="chip plain">${rn=='Edited'?(rotKin(r.apl)?esc(rotKin(r.apl).name)+': '+esc(numDiff(rotKin(r.apl).text,r.apl)):esc(numDiff((i&&J.kind=='bulk'?top:B).apl,r.apl))):esc(rn)}</span>`:''}</td><td style="white-space:nowrap"><button data-use="${i}">Use</button>${same?' <button style="visibility:hidden" disabled>Why?</button>':` <button data-why="${i}" data-tip="Which abilities the difference comes from">Why?</button>`}</td></tr>`}).join('')}</table>`:''}`
+  markUsed()
   if($('#stop'))$('#stop').onclick=()=>api('stop/'+J.id,{})
   $('#think').onclick=()=>{S.think=!think;save();if(!S.think)stopSwarm(true);results()}
   // the settings stay open above, so go to the first results once, when there is something to see
   if(J.go){J.go=false;$('#go').style.scrollMarginTop=(getComputedStyle($('header')).position=='sticky'?$('header').offsetHeight:0)+10+'px';$('#go').scrollIntoView({block:'start',behavior:calm()?'auto':'smooth'})}
 }
+/// Whether your character has the gear, talents and rotation of a result now.
+const isUsed=r=>r.talents==S.setup.talents&&norm(r.apl)==norm(S.setup.apl)&&lineUp(r.gear,S.setup.gear).every((g,k)=>{const o=S.setup.gear[k];return g.id==o.id&&g.ench==o.ench&&g.sfx==o.sfx})
+function takeRow(r){S.setup.gear=clone(r.gear);D={};S.setup.talents=r.talents;S.setup.apl=r.apl;changed(false);side()}
+/// Shows in the list of results which one is in use, however it came to be.
+function markUsed(){if(!J?.v?.rows)return;$$('#res [data-use]').forEach(b=>{const r=J.v.rows[+b.dataset.use],on=!!r&&isUsed(r),tr=b.closest('tr'),had=tr.querySelector('.had');b.textContent=on?'In use':'Use';b.classList.toggle('used',on);b.setAttribute('aria-pressed',on);tr.classList.toggle('cur',on);if(had)had.textContent=on?'what you have now':'what you had before'})}
 function talDiff(a,b){const p=parseT(a),q=parseT(b),o=[];T.forEach((t,i)=>t.t.forEach((x,j)=>{const d=q[i][j]-p[i][j];if(d)o.push([d,`${x.n} ${d>0?'+':'−'}${Math.abs(d)}`])}));return o.sort((x,y)=>y[0]-x[0]).map(x=>x[1]).join(', ')}
 function numDiff(a,b){const p=s=>Object.fromEntries([...s.matchAll(/^let (\w+)\s*=\s*([\d.]+)\s*(?:#.*)?$/gm)].map(m=>[m[1],m[2]])),x=p(a),y=p(b),d=Object.keys(y).filter(k=>x[k]!=y[k]);return d.length?d.map(k=>`${k} ${y[k]}`).join(', '):'edited rotation'}
 $('#tab').addEventListener('click',e=>{
-  const u=e.target.closest('[data-use]');if(u){const r=J.v.rows[+u.dataset.use];S.setup.gear=clone(r.gear);D={};S.setup.talents=r.talents;S.setup.apl=r.apl;changed(false);u.textContent='In use';side()}
+  const u=e.target.closest('[data-use]');if(u&&!isUsed(J.v.rows[+u.dataset.use]))takeRow(J.v.rows[+u.dataset.use])
   const g=e.target.closest('[data-why]');if(g){const r=J.v.rows[+g.dataset.why];return versus('row',J.base,['Last search','row',`result ${+g.dataset.why+1}`,{...clone(J.base),gear:clone(r.gear),talents:r.talents,apl:r.apl}])}
   const b=e.target.closest('[data-ban]');if(b){const i=+b.dataset.ban;if(!S.bulk.ban.includes(i))S.bulk.ban.push(i);save();if(S.bulk.only)S.bulk.slots=S.bulk.slots.map(s=>s.filter(x=>x!=i));bulkTab()}
 })
@@ -1120,7 +1126,7 @@ function versus(pick,own=S.setup,extra){
   <div class="row vf"><button id="vu">${back?'Go back to before':'Use the other'}</button><button id="vk">Save yours to compare later</button><button data-x>Close</button></div>`
   if(!$('#dlg').open)$('#dlg').showModal();$('#dlg').scrollTop=0
   $('#vo').onchange=e=>versus(e.target.value,own,extra)
-  $('#vu').onclick=()=>{S.setup=clone(x);D={};$('#dlg').close();changed()}
+  $('#vu').onclick=()=>{if(key=='row'){$('#dlg').close();return takeRow(x)}S.setup=clone(x);D={};$('#dlg').close();changed()}
   $('#vk').onclick=()=>{$('#vk').outerHTML=`<input id="vn" aria-label="Name" value="My ${ME.one}"><button id="vs">Save</button>`;$('#vn').select();$('#vs').onclick=()=>{const n=$('#vn').value.trim();if(!n)return;(S.rivals??={})[n]=clone(own);save();$('#vn').remove();$('#vs').outerHTML='<span class="dim">Saved</span>'}}
   const alive=()=>me==VS&&$('#dlg').open&&$('#vb')
   ;(async()=>{try{for(const fights of[8192,Math.round(Math.max(3e4,Math.min(2e5,(last?.speed||2e5)*.5)))]){const v=await api('versus',{a,b,fights});if(!alive())return;$('#vb').innerHTML=verdict(v,a,b,left,right,back)}}catch(e){if(alive()&&e.message!='superseded')$('#vb').innerHTML=`<p class="err">${esc(e.message)}</p>`}})()
