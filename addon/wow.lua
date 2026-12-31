@@ -109,7 +109,18 @@ UISpecialFrames, SlashCmdList, tinsert, date, unpack = {}, {}, table.insert, os.
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
 Enum = { TooltipDataType = { Item = 0 } }
 TooltipDataProcessor = { AddTooltipPostCall = function(_, f) W.hook = f end }
-C_Item = { GetItemIconByID = function(i) return i end, GetItemInfo = function() end }
+C_Item = { GetItemIconByID = function(i) return i end, GetItemInfo = function() end, GetItemInfoInstant = function(l) local i = tonumber(l:match("item:(%d+)")); return i, "", "", W.kinds and W.kinds[i] or "INVTYPE_HEAD" end }
+-- the bags are one list; what is picked up lies on the cursor, and changes places with what was worn
+W.bags, W.guid, W.combat = {}, nil, false
+local cursor
+C_Container = { GetContainerNumSlots = function(b) return b == 0 and 40 or 0 end, GetContainerItemLink = function(b, p) return b == 0 and W.bags[p] or nil end, PickupContainerItem = function(_, p) cursor = p end }
+function ClearCursor() cursor = nil end
+function EquipCursorItem(slot) assert(cursor and not W.combat); W.bags[cursor], W.gear[slot] = W.gear[slot], W.bags[cursor]; cursor = nil; W.fire("PLAYER_EQUIPMENT_CHANGED") end
+function InCombatLockdown() return W.combat end
+function UnitExists() return W.guid ~= nil end
+function UnitGUID() return W.guid end
+function UnitName() return W.target end
+function UnitIsDead() return false end
 C_AddOns = { GetAddOnMetadata = function() return "test" end }
 function CreateColor(r, g, b, a) return { r, g, b, a } end
 function GetLocale() return "enUS" end

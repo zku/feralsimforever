@@ -120,7 +120,8 @@ fn phase(i: &Value) -> u64 {
 
 fn source(i: &Value, zone: &HashMap<u64, &str>, npc: &HashMap<u64, &str>) -> String {
     for s in list(&i["sources"]) {
-        if let Some(d) = s.get("drop") { let v: Vec<&str> = [npc.get(&u(&d["npcId"])), zone.get(&u(&d["zoneId"]))].into_iter().flatten().copied().filter(|x| !x.is_empty()).collect(); return if v.is_empty() { "Drop".into() } else { v.join(" · ") } }
+        if let Some(d) = s.get("drop") { // a chest or a fight of several has a name of its own
+            let v: Vec<&str> = [npc.get(&u(&d["npcId"])).copied().or(d["otherName"].as_str()), zone.get(&u(&d["zoneId"])).copied()].into_iter().flatten().filter(|x| !x.is_empty()).collect(); return if v.is_empty() { "Drop".into() } else { v.join(" · ") } }
         if s.get("crafted").is_some() { return "Crafted".into() }
         if let Some(q) = s.get("quest") { return format!("Quest: {}", text(&q["name"])) }
         if s.get("rep").is_some() { return "Reputation".into() }

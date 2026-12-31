@@ -59,7 +59,7 @@ local function race()
     return file == "Scourge" and "Undead" or file
 end
 
---- The character as text for the web page. It has the shape of the WowSims Exporter's text, and beside it the bonus ids, which hold
+--- The character and what is in the bags as text for the web page. It has the shape of the WowSims Exporter's text, and beside it the bonus ids, which hold
 --- the random suffixes. No name and no realm: the page has no use for them.
 function ns.Export()
     ns.ReadGear()
@@ -69,6 +69,6 @@ function ns.Export()
         items[#items + 1] = w.id == 0 and "null" or ('{"id":%d%s}'):format(w.id, w.ench ~= 0 and (',"enchant":%d'):format(w.ench) or "")
         bonus[#bonus + 1] = "[" .. table.concat(w.bonus, ",") .. "]"
     end
-    return ('{"version":"feralsim %s","flavor":"forever","class":"%s","race":"%s","level":%d,"talents":"%s","gear":{"items":[%s]},"bonus_ids":[%s]}'):format(
-        ns.version, select(2, UnitClass("player")):lower(), race() or "", UnitLevel("player"), ns.Talents(), table.concat(items, ","), table.concat(bonus, ","))
+    return ('{"version":"feralsim %s","flavor":"forever","class":"%s","race":"%s","level":%d,"talents":"%s","gear":{"items":[%s]},"bonus_ids":[%s],"bags":[%s]}'):format(
+        ns.version, select(2, UnitClass("player")):lower(), race() or "", UnitLevel("player"), ns.Talents(), table.concat(items, ","), table.concat(bonus, ","), ns.Bags())
 end

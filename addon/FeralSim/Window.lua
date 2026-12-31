@@ -56,7 +56,15 @@ end
 function ns.Paint()
     if not win or not win:IsShown() then return end
     local d = ns.data
-    body:SetShown(d ~= nil); empty:SetShown(d == nil)
+    local bosses = ns.page == "bosses"
+    win.turn.text:SetText(bosses and "Items" or "Bosses")
+    ns.PaintRaid()
+    body:SetShown(d ~= nil and not bosses); empty:SetShown(d == nil and not bosses)
+    if bosses then
+        win.state:Hide(); win.dot:Hide()
+        win.sub:SetText(ns.raid and "What to wear for each boss, worked out " .. when(ns.raid.time) or "What to wear for each boss")
+        return
+    end
     win.state:SetShown(d ~= nil); win.dot:SetShown(d ~= nil)
     if not d then win.sub:SetText("Your own rankings, on every item") return end
     win.sub:SetText(("%s, %.1f DPS%s, ranked %s"):format(d.class:sub(1, 1) .. d.class:sub(2):lower(), d.dps, d.boss and " against " .. d.boss or "", when(d.time)))
@@ -150,10 +158,19 @@ local function makeDialog()
         local text = table.concat(got, "", 1, n)
         if n < 20 then return end
         self:SetText(""); self:ClearFocus()
+        if text:match("^%s*FSR") then
+            local r, wrong = ns.ReadRaid(text)
+            if r then r, wrong = ns.AcceptRaid(r) end
+            if not r then dialog.say:SetText(wrong) return end
+            FeralSimDB.raid = text:gsub("%s+", "")
+            dialog:Hide(); ns.page = "bosses"; ns.Paint()
+            return
+        end
         local d, wrong = ns.Read(text)
         if d then d, wrong = ns.Accept(d) end
         if d then
             FeralSimDB.text, picked, offset = d.text, nil, 0
+            ns.page = "items"
             dialog:Hide(); search:SetText("")
         else
             dialog.say:SetText(wrong)
@@ -181,10 +198,18 @@ local function open(title, what, fixed)
 end
 
 function ns.OpenExport()
-    open("Export your character", "Copy this text with Ctrl+C. On the web page press Import and paste it there. Then press Export, rank every item, and bring the rankings back with Import.", ns.Export())
+    open("Export your character", "Copy this text with Ctrl+C, and paste it on the web page under Import. It has what you wear and what is in your bags. From there, bring back the rankings from Export, or your sets for the bosses from the tab Raid.", ns.Export())
 end
 function ns.OpenImport()
-    open("Import rankings", "On the web page press Export, then Rank every item, and copy the rankings. Click into the box and press Ctrl+V. The game may stand still for a moment.", nil)
+    open("Import from the web page", "The rankings from Export there, or your sets for the bosses from the tab Raid. Click into the box and press Ctrl+V. The game may stand still for a moment.", nil)
+end
+
+--- Takes over the sets for the bosses, if they are for this class.
+function ns.AcceptRaid(r)
+    local shown_, class = UnitClass("player")
+    if r.class ~= class then return nil, ("These sets are for a %s, and you are a %s."):format(r.class:lower(), shown_:lower()) end
+    ns.raid = r
+    return r
 end
 
 --- Takes over rankings that were read, if they are for this class.
@@ -231,6 +256,8 @@ local function make()
     local import = ns.Button(win, "Import", 84, 24, true, ns.OpenImport); import:SetPoint("TOPRIGHT", -42, -14)
     local export = ns.Button(win, "Export", 84, 24, false, ns.OpenExport); export:SetPoint("RIGHT", import, "LEFT", -8, 0)
 
+    win.turn = ns.Button(win, "Bosses", 84, 24, false, function() ns.page = ns.page == "bosses" and "items" or "bosses"; ns.Paint() end); win.turn:SetPoint("RIGHT", export, "LEFT", -8, 0)
+    ns.MakeRaidPage(win)
     body = CreateFrame("Frame", nil, win); body:SetAllPoints()
 
     slots = {}
@@ -369,16 +396,25 @@ local f = CreateFrame("Frame")
 f:RegisterEvent("PLAYER_LOGIN")
 f:RegisterEvent("PLAYER_ENTERING_WORLD")
 f:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+f:RegisterEvent("PLAYER_TARGET_CHANGED")
+f:RegisterEvent("PLAYER_REGEN_DISABLED")
 f:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
         FeralSimDB = FeralSimDB or {}
         ns.version = C_AddOns.GetAddOnMetadata(name, "Version")
         local d = FeralSimDB.text and ns.Read(FeralSimDB.text)
         if d then ns.Accept(d) end
+        local r = FeralSimDB.raid and ns.ReadRaid(FeralSimDB.raid)
+        if r then ns.AcceptRaid(r) end
         ns.HookTooltips()
         characterButton()
-    elseif ns.data and ns.ReadGear() then
+    elseif event == "PLAYER_TARGET_CHANGED" then
+        if ns.raid then ns.Remind(true) end
+    elseif event == "PLAYER_REGEN_DISABLED" then
+        if ns.raid then ns.Remind() end
+    elseif ns.ReadGear() then
         ns.Paint()
+        if ns.raid then ns.Remind() end
     end
 end)
 SLASH_FERALSIM1 = "/feralsim"

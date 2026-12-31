@@ -130,14 +130,22 @@ local function inflate(src)
     return concat(parts)
 end
 
+--- What a text of the web page holds, which begins with `kind`, or nil and what is wrong with it.
+function ns.Unpack(text, kind)
+    text = text:gsub("%s+", "")
+    if text:sub(1, 3) ~= kind then return nil, "This text is not from the web page. Copy the whole text there." end
+    local ok, plain = pcall(function() return inflate(unbase64(text:sub(4))) end)
+    if not ok or plain:sub(-4) ~= "\nend" then return nil, "The text is not complete. Copy it again on the web page." end
+    return plain
+end
+
 --- The rankings in a text, or nil and what is wrong with it.
 function ns.Read(text)
     text = (text or ""):gsub("%s+", "")
     if text == "" then return nil, "There is no text." end
     if text:sub(1, 1) == "{" then return nil, "This is a character. Paste it into the web page, and bring back the rankings from there." end
-    if text:sub(1, 3) ~= "FS1" then return nil, "These are not rankings from the web page. Copy the whole text there." end
-    local ok, plain = pcall(function() return inflate(unbase64(text:sub(4))) end)
-    if not ok or plain:sub(-4) ~= "\nend" then return nil, "The text is not complete. Copy it again on the web page." end
+    local plain, wrong = ns.Unpack(text, "FS1")
+    if not plain then return nil, wrong end
     local d = { items = {}, slots = {}, suffix = {}, sources = {}, text = text }
     local slot, id = -1, 0
     for line in plain:gmatch("[^\n]+") do

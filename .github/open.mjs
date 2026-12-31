@@ -46,6 +46,16 @@ try {
   need(await page.evaluate("JSON.stringify([S.setup.encounter.mob_type,S.setup.encounter.family,S.setup.encounter.areas])") == '[3,0,384]' && !(await page.innerText('#stronger')).includes('Hand of Justice'), 'Onyxia is a dragonkin in a volcanic cavern')
   await page.click('[data-place="1"]'); need(await page.evaluate('S.setup.encounter.boss') == 0, 'another biome is a fight of your own')
   await page.evaluate(x => { S.setup = JSON.parse(x); changed() }, before); await dps()
+  // the raid: what every boss drops, and the best set for each from a list of items; one of them only works against demons
+  await page.click('#nav button:has-text("Raid")'); await page.waitForFunction('LOOT.by', null, { timeout: 120000 })
+  need(await page.evaluate("[...LOOT.by.keys()].filter(b=>b>0).length") >= 20 && await page.locator('#sk .col').count() >= 23, 'the raid bosses show what they drop')
+  await page.evaluate('addItems([280573,22321,11815,280032,19289])'); await page.click('[data-rv=wear]'); await page.click('#rgo')
+  await page.waitForFunction('PLAN&&!PLAN.run', null, { timeout: 180000 })
+  need(await page.evaluate("PLAN.done&&!PLAN.err&&Object.keys(PLAN.rows).length==23&&PLAN.rows[3488].swaps.some(x=>x.g.id==280573)&&!PLAN.rows[3491].swaps.some(x=>x.g.id==280573)"), 'a trinket against demons is worn against the demons only')
+  if (program) { const file = join(tmpdir(), `sets-${who}.txt`); writeFileSync(file, await page.evaluate('planText()')); console.log(execFileSync('lua5.1', ['addon/test_raid.lua', file], { encoding: 'utf8' }).trim()) }
+  await page.click('[data-face="3488"]'); await page.click('#rwb'); await dps()
+  need(await page.evaluate('S.setup.encounter.boss==3488&&S.setup.gear.some(g=>g.id==280573)&&PLAN.done'), 'and can be put on')
+  await page.evaluate(x => { S.setup = JSON.parse(x); S.bulk.slots = LAB.map(() => []); S.bulk.only = false; changed() }, before); await dps()
   await page.evaluate("S.think=false;U.tab='Find the best';draw();run({...bulkReq(),mode:'all',space:{slots:S.setup.gear.map((g,k)=>k?[]:[g,{...g,ench:0}]),talents:[],apls:allRots()},fights:2048},'bulk')")
   await page.waitForFunction('J&&J.v&&J.v.done', null, { timeout: 120000 })
   need(await page.evaluate('!J.v.error&&J.v.rows.length>1&&J.v.rows[0].dps>300'), 'a search ends with a ranking')
@@ -90,6 +100,7 @@ try {
     await page.click('#dlg [data-x] >> nth=-1'); await page.evaluate("$('#reset').click();$('#rsy').click()")
     await page.click('#io'); await page.fill('#iot', readFileSync(file + '.json', 'utf8')); await page.click('[data-all="1"]'); await page.click('#ioi'); await page.waitForFunction("!$('#dlg').open")
     need(await page.evaluate('JSON.stringify([S.setup.gear.map(g=>[g.id,g.ench,g.sfx]),S.setup.talents,S.setup.race])') == sent, 'a character exported by the addon arrives as it was, with its random suffix')
+    need(await page.evaluate('S.bulk.slots.flat().length') > 0, 'and what is in the bags is on the list')
     await page.evaluate("$('#reset').click();$('#rsy').click()")
   }
   const mine = await page.evaluate("S.setup.gear.map(g=>g.id?{id:g.id,enchant:g.ench}:null)"), was = await page.evaluate('S.setup.talents')

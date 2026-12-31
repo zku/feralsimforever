@@ -21,6 +21,7 @@ Switch between the classes at the top of the page; each has its own address and 
   - *Must have*: talents, items, enchants or a minimum of a stat that every result has to have, such as 2 of 2 in Feral Swiftness or a speed enchant on the boots. The search finds the best of everything else around it.
   - *Items: only those on my list*: the same search for the items in your bags, or for choosing between a few. Every combination of them with what you wear is tried. Put items on the list with the + on the Gear tab, or paste a bag export of the addon.
 - **The boss**: choose one of the 23 by its portrait, or set creature type, subtype and biomes by hand, and items that do more there count as such. See *The boss and the place*.
+- **Raid**: what every boss drops that is better for you, and the best set for each boss from the items you own. See *The raid, boss by boss*.
 - **What each buff and consumable is worth** on your character: on its tile, and ranked under *Buff values*.
 - **Real logs**: feral rankings from Warcraft Logs, matched to your gear: how their DPS is spread, which talents they ran, and how much of the simulated DPS they reached.
 - **An addon for the game**: your own rankings on the tooltip of every item. See *The addon for the game*.
@@ -279,6 +280,8 @@ feralsim                     +6.2 DPS
 
 The window has the ranked list of every slot, with where each item comes from, a search by item, boss or place, and a switch that leaves out the rewards of the PvP ranks.
 
+**For each boss**: *Bosses* in the window has the sets from the tab *Raid* of the web page. When you target a boss outside of combat and have something better for him in your bags, a small window says what, and puts it on with a click. *Not now* keeps it quiet about that boss until you log in again. *Export* has what is in your bags, not in the bank, and *Import* on the web page offers to put it on your list.
+
 - The addon simulates nothing, it only sorts. It always compares with what you wear at the moment. When that is no longer what you exported, the numbers are "about" right: a new item mostly shifts the others by less than 1 DPS, but breaking a set or losing hit can shift some by 6 to 20. The window says how many items have changed; export again when you can.
 - Rings and trinkets are one list, compared with the weaker of your two. A one-hander of a rogue has a line for each hand.
 - Random suffixes that are never the best choice are not tried. Such an item says "at most", which is the number of its best suffix.
@@ -286,7 +289,7 @@ The window has the ranked list of every slot, with where each item comes from, a
 - It uses the font Expressway if one of your addons provides it, else the narrow font of the game.
 - The way to read talents comes from the WowSims Exporter (MIT licence).
 
-`lua5.1 addon/test.lua <rankings>` runs the addon outside of the game with a text from the web page; `addon/wow.lua` stands in for the game.
+`lua5.1 addon/test.lua <rankings>` and `lua5.1 addon/test_raid.lua <sets>` run the addon outside of the game with texts from the web page; `addon/wow.lua` stands in for the game.
 
 ## The boss and the place
 
@@ -301,6 +304,15 @@ The page says which of your items are stronger there, and every ranking counts i
 Where it comes from: items, rooms and their biomes are in the game files that wowsims/forever publishes. Where and how much more an effect does is read from its text in the game, so new items come with the data updates. Types and subtypes of the bosses are from guides and from real logs, by what the bonuses did there. Not certain is the room of Umbrinoth. Bandalar, a Keeper of the Grove, is no plant: in real logs Rotcleaver, three times as strong against plants, hits him for a median of 143 (49 hits), as it does Onyxia (140), and the Ancient of Decay for 426. Nor is he an elf: Prism of Duality, three times as strong against elves, hits him for a median of 147 (19 hits), and Anara Chillwind, a night elf, for 468 (11 hits). Time-Lost Battalion is three bosses of different types, so it sets none. The portraits are loaded from the picture server of Warcraft Logs; without them each boss shows its first letter.
 
 Compared with wowsims, with and without the right enemy or place, in 18 cases from the medallion to a sword that wants snow: the gains differ by at most 1.1 DPS. One effect is rounded off: bleeds set off Bolt's Charged Eyeball too, and for the druid that is part of its chance on hits, 14.9% in place of 11.3%.
+
+## The raid, boss by boss
+
+The tab *Raid* shows the 23 bosses with their items above them, as high as the DPS they add.
+
+- **Loot by boss**: everything the raids drop is tried on your character, 512 fights each and 4,096 for what comes close to what you wear. Below each boss stands how many drops are better. *I have it* wears an item and keeps the old one on your list. Who drops what is from the data of wowsims/forever; Sonya Darkhallow's loot is in the Cache of the Warden there, Del'lynar Songwood's in Del'lynar's Effects.
+- **What to wear**: takes what you wear and the items on your list, and first finds the best set for a fight without type and biome, one swap after the other. It starts from what you wear and from every set bonus you could put together. From there it does the same for every boss, and takes back what is worth less than 1 DPS there. Items from the list are tried with the enchant you wear in that slot.
+
+*Copy for the addon* takes the sets into the game.
 
 ## Where the difference comes from
 
