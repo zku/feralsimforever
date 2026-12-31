@@ -2,7 +2,7 @@
 ## Title: feralsim
 ## Notes: Shows on every item how much DPS it would add for you, from your own simulation.
 ## Author: Riotdog
-## Version: 1.2.0
+## Version: 1.2.1
 ## SavedVariablesPerCharacter: FeralSimDB
 ## OptionalDeps: LibSharedMedia-3.0, SharedMedia
 ## IconTexture: Interface\Icons\Ability_Druid_CatForm

@@ -181,10 +181,10 @@ local function open(title, what, fixed)
 end
 
 function ns.OpenExport()
-    open("Export your character", "Copy this text with Ctrl+C. On the web page press Import or export, paste it and import it. Then press Rank every item there, and bring the rankings back with Import.", ns.Export())
+    open("Export your character", "Copy this text with Ctrl+C. On the web page press Import and paste it there. Then press Export, rank every item, and bring the rankings back with Import.", ns.Export())
 end
 function ns.OpenImport()
-    open("Import rankings", "On the web page press Import or export, then Rank every item, and copy the rankings. Click into the box and press Ctrl+V. The game may stand still for a moment.", nil)
+    open("Import rankings", "On the web page press Export, then Rank every item, and copy the rankings. Click into the box and press Ctrl+V. The game may stand still for a moment.", nil)
 end
 
 --- Takes over rankings that were read, if they are for this class.

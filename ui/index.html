@@ -149,6 +149,9 @@ p.wide{max-width:none;margin-bottom:12px}
 .chip{display:inline-flex;align-items:center;gap:6px;background:var(--pane);border:1px solid var(--line);border-radius:5px;padding:2px 4px 2px 3px;margin:2px 4px 2px 0;font-size:13.5px} .chip,.pool .bare{vertical-align:middle} .chip.plain{padding:3px 9px} .chip .bare{padding:0 5px}
 .mine{margin-top:16px} .pool.dim .chip{opacity:.55} .pool{display:grid;grid-template-columns:86px minmax(0,1fr);gap:3px 10px;border-top:1px solid var(--line);padding:5px 0;align-items:center}
 .rain canvas{width:100%;display:block} .rain p{margin:0} .rain b{color:var(--druid);font-size:16px;margin-right:6px}
+/* the ranking for the addon while it runs: a column for each slot, what is worn at its foot, the best one found on top */
+#dlg:has(#iar){width:min(800px,96vw)} .sky{position:relative;margin:4px 0 0;padding-bottom:34px;background:linear-gradient(#0000 40%,color-mix(in srgb,var(--deep) 70%,#0000));border-radius:8px} .sky canvas{width:100%;display:block}
+.sky .ic{position:absolute;left:0;top:0;width:var(--s);height:var(--s);will-change:transform} .sky .foot{top:auto;bottom:4px;transition:opacity .3s} .sky .best{opacity:0;transition:opacity .25s} .sky .best.on{opacity:1} .sky b{position:absolute;left:0;top:0;width:44px;margin-left:-22px;text-align:center;font-size:12px;line-height:1;font-weight:600;color:var(--good);opacity:0;transition:opacity .4s;pointer-events:none} .sky b.on{opacity:1} .sky b.y{color:var(--gold)}
 .climb{position:relative;margin:2px 0 8px} .climb canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .climb>div{position:absolute;left:0;right:0;top:0;height:30px;display:grid;grid-template-columns:minmax(0,1fr) 54px 58px;font-variant-numeric:tabular-nums;will-change:transform} .climb span{text-align:right;line-height:24px} .climb span:first-child{text-align:left;white-space:nowrap} .climb .dim{font-size:13px;opacity:0;transition:opacity .4s} .climb.over .dim{opacity:1}
 .climb i{position:absolute;left:0;top:25px;height:3px;border-radius:2px;width:0;background:linear-gradient(90deg,#e8761a22,#e8761a 60%,#ffb56b)} .climb.over i{background:var(--druid);transition:background .6s}
@@ -174,7 +177,7 @@ dialog{background:var(--pane);color:var(--text);border:1px solid #4d6368;border-
 </style>
 </head>
 <body>
-<header><div class="logo">feralsim</div><nav id="cls" aria-label="Class"></nav><nav role="tablist" id="nav"></nav><div class="end"><a id="code" class="dim small" href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener" hidden>Code on GitHub</a><span class="dim small credit" title="Game data and mechanics">Based on <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a></span><span id="cores" class="dim small"></span><button id="gd" class="bare small"></button><button id="reset">Reset</button><button id="io">Import or export</button></div></header>
+<header><div class="logo">feralsim</div><nav id="cls" aria-label="Class"></nav><nav role="tablist" id="nav"></nav><div class="end"><a id="code" class="dim small" href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener" hidden>Code on GitHub</a><span class="dim small credit" title="Game data and mechanics">Based on <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a></span><span id="cores" class="dim small"></span><button id="gd" class="bare small"></button><button id="reset">Reset</button><button id="io">Import</button><button id="ex">Export</button></div></header>
 <main><section id="tab"></section><aside id="side"></aside></main>
 <footer>© 2026–2027 Riotdog, made with Claude, not affiliated with Blizzard Entertainment</footer>
 <dialog id="dlg"></dialog><div id="tip" role="tooltip"></div>
@@ -1368,7 +1371,7 @@ $('#reset').onclick=()=>{
 
 // ------------------------------------------------------------ rankings for the addon
 /// Every item of every slot against the worn one, as the text that the addon takes. `step` hears how far it is, from 0 to 1.
-/// One fact per line, items in base 36 as the step from the one before, DPS in tenths; then packed. addon/FeralSim/Data.lua reads it.
+/// After each part it gets what was tried in it. One fact per line, items in base 36 as the step from the one before, DPS in tenths; then packed. addon/FeralSim/Data.lua reads it.
 async function rankings(step){
   const s=clone(S.setup),used=new Map(),sfxs=new Map(),rows=[]
   const mine=await api('sim',{setup:s,fights:20000}),all=[]
@@ -1379,10 +1382,11 @@ async function rankings(step){
   }
   // everything with a few fights; the better ones of each slot, what is worn and the empty slot with more, the leaders with most
   const lead=n=>s.gear.flatMap((w,k)=>{const v=all.filter(x=>x.k==k&&x.d!==null),top=new Set(v.slice().sort((a,b)=>b.d-a.d).slice(0,n));return v.filter(x=>top.has(x)||x.o.id==w.id||!x.o.id)})
+  step(0,all)
   let done=0;const cost=all.length*16+17*(40*48+14*192)
   for(const[pick,groups]of[[()=>all,16],[()=>lead(40),48],[()=>lead(14),192]]){
     const v=pick();for(let a=0;a<v.length;){const n=Math.ceil(12800/groups),p=v.slice(a,a+n);a+=n
-      const r=await api('rank',{setup:s,options:p.map(x=>x.o),slots:p.map(x=>x.k),groups});p.forEach((x,i)=>x.d=r.delta[i]);done+=p.length*groups;step(Math.min(.99,done/cost))}
+      const r=await api('rank',{setup:s,options:p.map(x=>x.o),slots:p.map(x=>x.k),groups});p.forEach((x,i)=>x.d=r.delta[i]);done+=p.length*groups;step(Math.min(.99,done/cost),p,groups)}
   }
   for(let k=0;k<17;k++){
     const w=s.gear[k],v=all.filter(x=>x.k==k),line=[];let last=0
@@ -1395,6 +1399,79 @@ async function rankings(step){
   const z=new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())
   let b='';for(let i=0;i<z.length;i+=8192)b+=String.fromCharCode(...z.subarray(i,i+8192))
   step(1);return'FS1'+btoa(b)
+}
+/// That ranking while it runs. Every item that was tried shoots up from what is worn in its slot and stays where its DPS puts
+/// it: above the line it would be better. Later rounds move the best ones to their exact place.
+function fireworks(box){
+  const still=calm(),H=290,gear=S.setup.gear,css=getComputedStyle(document.documentElement),tone=[0,1,2,3,4,5].map(q=>css.getPropertyValue('--q'+q).trim())
+  box.innerHTML=`<div class="sky"><canvas height="${H}" role="img" aria-label="Every item that was tried, by slot and DPS"></canvas></div><div class="prog"><i style="width:0"></i></div><p class="small" style="margin:4px 0 12px;min-height:1.45em"><b></b> <span class="dim"></span></p>`
+  const sky=$('.sky',box),[g,w]=ctx($('canvas',box)),col=w/17,size=Math.floor(Math.min(30,col-3)),line=Math.round(H*.66),room=line-size-22,tight=col<34
+  sky.style.setProperty('--s',size+'px')
+  const cols=gear.map((_,k)=>{const x=(k+.5)*col,at=e=>{e.style.transform=`translateX(${x-size/2}px)`;return e},add=h=>{sky.insertAdjacentHTML('beforeend',h);return sky.lastElementChild}
+    const foot=at(add(itemIcon(gear[k],'foot',k)));foot.dataset.tip??=LAB[k];return{k,x,foot,pic:add('<span class="ic best"></span>'),num:add('<b></b>'),y:line,best:null,lit:0}})
+  const dots=new Map(),sparks=[];let n=0,of=0,most=3,was=performance.now(),last=was,every=600,over=null,ended=0,stop=false,again=false
+  // above the line by what they add, below it squeezed: how much worse a bad item is matters little
+  const Y=d=>d>=0?line-room*Math.pow(Math.min(1,d/most),.75):line+(H-line-8)*Math.pow(Math.min(1,-d/70),.6)
+  const burst=(x,y,m,q)=>{if(!still)for(let i=0;i<m&&sparks.length<500;i++){const a=Math.random()*6.283,v=30+110*Math.random();sparks.push({x,y,vx:v*Math.cos(a),vy:v*Math.sin(a)-25,t:0,l:.35+.5*Math.random(),q})}}
+  const crown=(c,o)=>{ // a new best one of its slot
+    const swap=c.best?.id!=o.id||c.best?.sfx!=o.sfx;c.best=o;if(!swap)return
+    const i=I[o.id];c.pic.className=`ic best on f${i.q}`;c.pic.innerHTML=pic(itemPic(i));Object.assign(c.pic.dataset,{i:o.id,e:o.ench,x:o.sfx,k:c.k});c.lit=1;burst(c.x,c.y,10,i.q)
+  }
+  const rate=c=>{let b=null;for(const d of dots.values())if(d.c==c&&d.there&&d.d>.05&&!(b?.d>=d.d))b=d;if(b)crown(c,b.o);else if(c.best){c.best=null;c.pic.className='ic best'}c.d=b?b.d:0}
+  const text=()=>{const b=cols.reduce((a,c)=>c.best&&c.d>(a?.d||0)?c:a,null);$('p b',box).textContent=!of?'Getting ready.':ended?`All ${n.toLocaleString('en-US')} items and suffixes ranked.`:again?'The best ones again, for exact numbers.':`${n.toLocaleString('en-US')} of ${of.toLocaleString('en-US')} items and suffixes.`
+    $('p span',box).textContent=b?`Most to gain${ended?'':' so far'}: ${I[b.best.id].n}, ${sign(b.d)} DPS, ${LAB[b.k].toLowerCase()}`:''}
+  const draw=now=>{
+    if(!box.isConnected||stop)return
+    const dt=Math.min(.05,(now-was)/1000);was=now;let busy=false,top=3
+    g.clearRect(0,0,w,H);g.fillStyle='#8fa3a255';g.fillRect(0,line,w,1)
+    g.font='11.5px sans-serif';g.fillStyle='#9fb1ae';g.textAlign='left';if(!ended)g.fillText('what you wear',4,line-5)
+    const dirty=new Set()
+    for(const d of dots.values()){
+      if(!d.there){
+        if(now<d.go){busy=true;continue}
+        const t=still?1:Math.min(1,(now-d.go)/520);busy=true
+        const u=1-t,e=1-u*u*u,y0=H+6,y1=Y(d.d),y=y0+(y1-y0)*e;d.y=y
+        if(t<1){const l=Math.min(46,(y0-y1)*3*u*u*.11),f=g.createLinearGradient(0,y,0,y+l+1);f.addColorStop(0,'rgba(255,205,140,.95)');f.addColorStop(1,'rgba(255,130,30,0)');g.fillStyle=f;g.fillRect(d.x-.9,y,1.8,l+1);continue}
+        d.there=true;d.lit=1;n++;if(d.d>.05){dirty.add(d.c);if(d.d>most*.25)burst(d.x,y,4,I[d.o.id].q)}
+      }
+      const to=Y(d.d),gap=to-d.y;if(Math.abs(gap)>.4){d.y+=gap*(still?1:Math.min(1,8*dt));busy=true}else d.y=to
+      if(d.d>top)top=d.d;d.lit*=Math.exp(-4*dt)
+      g.globalAlpha=Math.min(1,(d.d>0?.85:.42)+d.lit);g.fillStyle=tone[I[d.o.id].q]||tone[1];const r=1.3+1.7*d.lit;g.fillRect(d.x-r,d.y-r,2*r,2*r)
+    }
+    g.globalAlpha=1;for(const c of dirty)rate(c);if(dirty.size||n!=draw.n){draw.n=n;text()}
+    if(Math.abs(top-most)>.02){most+=(top-most)*(still?1:Math.min(1,5*dt));busy=true}
+    g.globalCompositeOperation='lighter'
+    for(const c of cols){
+      const to=c.best?Y(c.d):line,gap=to-c.y;c.y+=gap*(still?1:Math.min(1,9*dt));if(Math.abs(gap)>.4)busy=true
+      // a beam under the best one, as high as what it adds
+      if(line-c.y>2){const f=g.createLinearGradient(0,c.y,0,line);f.addColorStop(0,`rgba(255,160,70,${.26+.4*c.lit})`);f.addColorStop(1,'rgba(255,120,30,0)');g.fillStyle=f;g.fillRect(c.x-size/2+2,c.y-3,size-4,line-c.y+3)}
+      const y=c.y-size-5;c.pic.style.transform=`translate(${c.x-size/2}px,${y}px)`;c.num.style.transform=`translate(${c.x}px,${(c.best?y:line)-15}px)`
+      if(c.lit>.03){busy=true;const R=size*(.7+.6*c.lit),q=g.createRadialGradient(c.x,c.y-size/2-5,0,c.x,c.y-size/2-5,R);q.addColorStop(0,`rgba(255,190,110,${.8*c.lit})`);q.addColorStop(1,'rgba(255,120,20,0)');g.fillStyle=q;g.fillRect(c.x-R,c.y-size/2-5-R,2*R,2*R);c.lit*=Math.exp(-3.2*dt)}
+      // at the end the slots light up from left to right and get their number
+      if(ended&&!c.told&&now>ended+c.k*45){c.told=true;c.lit=1;burst(c.x,c.y-size/2,c.best?16:5,c.best?I[c.best.id].q:5);if(!tight||!c.best){c.num.textContent=c.best?sign(c.d):tight?'':c.any?'best':'';c.num.className=c.best?'on':'on y'}}
+    }
+    for(let i=sparks.length;i--;){const p=sparks[i];p.t+=dt;if(p.t>p.l){sparks.splice(i,1);continue}p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=150*dt;p.vx*=Math.exp(-1.5*dt);g.globalAlpha=1-p.t/p.l;g.fillStyle=Math.random()<.25?'#fff':tone[p.q]||'#ffb56b';g.fillRect(p.x,p.y,1.8,1.8)}
+    g.globalAlpha=1;g.globalCompositeOperation='source-over'
+    if(over&&!busy&&!ended){ended=now;text()}
+    if(ended&&now>ended+17*45+100&&!sparks.length&&!busy){stop=true;over?.();return}
+    requestAnimationFrame(draw)
+  };requestAnimationFrame(draw)
+  return{
+    /// What a part of the work has found; `all` at the start, for how many there are.
+    got(part,p,groups){
+      if(!groups){if(p)of=p.filter(x=>x.o.id&&x.o.id!=gear[x.k].id).length;return}
+      const now=performance.now();every=Math.max(120,Math.min(2500,now-last));last=now;$('.prog i',box).style.width=`${100*part}%`
+      const v=p.filter(x=>x.o.id&&x.d!==null&&!(x.o.id==gear[x.k].id));of-=p.filter(x=>x.o.id&&x.d===null).length;again=groups>16
+      const touched=new Set()
+      v.forEach((x,i)=>{const c=cols[x.k],key=x.k+'.'+x.o.id+'.'+x.o.sfx,old=dots.get(key);c.any=true
+        // they set off one after another until about when the next part comes in
+        if(!old)dots.set(key,{c,o:x.o,d:x.d,x:c.x+(Math.random()-.5)*col*.78,y:H,there:false,lit:0,go:still?0:now+every*(.85*i/v.length+.15*Math.random())})
+        else{old.d=x.d;if(old.there&&!still)old.lit=.8;touched.add(c)}})
+      for(const c of touched)rate(c);text()
+    },
+    end:()=>new Promise(yes=>{$('.prog i',box).style.width='100%';const now=performance.now();for(const d of dots.values())if(!d.there&&d.go>now+350)d.go=now+350*Math.random()
+      const done=()=>{over=()=>{};yes()};over=done;setTimeout(done,still?50:1600)}), // the end does not wait for a hidden page
+  }
 }
 
 // ------------------------------------------------------------ import and export
@@ -1432,16 +1509,24 @@ function partText(k,s){
   const t=k=='gear'?`${n} item${n==1?'':'s'}, ${e} enchant${e==1?'':'s'}`:k=='talents'?treePts(s.talents)+(same?'':`, you have ${treePts(S.setup.talents)} here`):k=='race'?s.race:k=='apl'?rotName(s.apl):k=='fight'?`${s.encounter.duration} seconds${BOSS[s.encounter.boss]?`, ${BOSS[s.encounter.boss].name}`:''}`:`${s.consumes.length} consumables`
   return esc(t)+(same?', the same as here':'')
 }
-$('#io').onclick=()=>{
-  $('#dlg').innerHTML=`<h2>Import</h2><p>Paste the text of the feralsim addon or the <a href="https://www.curseforge.com/wow/addons/wowsimsexporter" target="_blank" rel="noopener noreferrer">WowSims Exporter</a> addon, a JSON export of a wowsims character, or a character copied from this page.</p><textarea id="iot" rows="5" aria-label="Character to import" placeholder="Paste here"></textarea><div id="iop" aria-live="polite"></div><div class="row"><button class="go" id="ioi" disabled>Import</button>${WAS?'<button id="iou">Undo the last import</button>':''}<button data-x>Close</button></div>
-  <h2 style="margin-top:22px">Rankings for the game</h2><p>The <a href="https://zku.github.io/feralsimforever/FeralSim.zip">feralsim addon</a> shows on every item how much DPS it would add for this character, and where it ranks. This tries every item in every slot; copy the text and paste it into the addon with <code>/feralsim</code>.</p><p class="dim small">${BOSS[S.setup.encounter.boss]?`The ranking is for ${esc(BOSS[S.setup.encounter.boss].name)}.`:'The ranking is for no boss in particular.'} Choose the boss under Fight and buffs.</p><div class="row"><button class="go" id="iar">Rank every item</button><span class="dim small" id="iap" aria-live="polite"></span></div>
-  <h2 style="margin-top:22px">Export</h2><p>Your whole character with rotation, buffs and fight, to keep or to share.</p><div class="row"><button id="ioc">Copy my character</button></div><details style="margin-top:10px"><summary>Show it as text</summary><textarea id="iox" rows="8" readonly aria-label="Your character as text"></textarea></details>`
-  $('#iox').value=JSON.stringify(S.setup,null,1);$('#dlg').showModal();$('#iot').focus()
+$('#ex').onclick=()=>{
+  const b0=BOSS[S.setup.encounter.boss]
+  $('#dlg').innerHTML=`<h2>Export</h2><p>Your whole character with rotation, buffs and fight, to keep or to share. Import takes it back.</p><div class="row"><button id="ioc">Copy my character</button></div><details style="margin-top:10px"><summary>Show it as text</summary><textarea id="iox" rows="8" readonly aria-label="Your character as text"></textarea></details>
+  <h2 style="margin-top:22px">Rankings for the game</h2><p>The <a href="https://zku.github.io/feralsimforever/FeralSim.zip">feralsim addon</a> shows on every item how much DPS it would add for this character, and where it ranks. This tries every item in every slot, ${b0?`against ${esc(b0.name)}`:'against no boss in particular'}; you choose the boss under Fight and buffs.</p><div id="iaw"></div><div class="row"><button class="go" id="iar">Rank every item</button><span class="dim small" id="iap" aria-live="polite"></span><button data-x style="margin-left:auto">Close</button></div>`
+  $('#iox').value=JSON.stringify(S.setup,null,1);$('#dlg').showModal();$('#iar').focus()
   $('#ioc').onclick=async()=>{const b=$('#ioc');try{await navigator.clipboard.writeText($('#iox').value);b.textContent='Copied'}catch{$('#dlg details').open=true;$('#iox').select();b.textContent='Copy the marked text'}}
   let ranked='';$('#iar').onclick=async()=>{
     const b=$('#iar'),p=$('#iap')
     if(ranked){try{await navigator.clipboard.writeText(ranked);b.textContent='Copied';p.textContent='Paste it into the addon: /feralsim, then Import'}catch{p.innerHTML='<textarea rows="3" readonly aria-label="Rankings as text"></textarea>';$('textarea',p).value=ranked;$('textarea',p).select()}return}
-    b.disabled=true;try{const t=await rankings(x=>{if(b.isConnected)b.textContent=`Ranking, ${Math.floor(100*x)}%`});if(!b.isConnected)return;ranked=t;b.textContent='Copy the rankings';p.textContent=`${Math.round(t.length/1000)} kB of text`}catch(e){if(b.isConnected){b.textContent='Rank every item';p.textContent=e.message}}b.disabled=false}
+    b.disabled=true;b.textContent='Ranking';p.textContent='';const f=fireworks($('#iaw'));$('#dlg').scrollTo({top:1e4,behavior:calm()?'auto':'smooth'})
+    // with the window closed there is nobody to rank for
+    const open=()=>b.isConnected&&$('#dlg').open
+    try{const t=await rankings((x,...r)=>{if(!open())throw Error('closed');f.got(x,...r)});await f.end();if(!open())return;ranked=t;b.textContent='Copy the rankings';p.textContent=`${Math.round(t.length/1000)} kB of text`}
+    catch(e){if(!open())return;b.textContent='Rank every item';$('#iaw').innerHTML='';p.textContent=e.message}b.disabled=false}
+}
+$('#io').onclick=()=>{
+  $('#dlg').innerHTML=`<h2>Import</h2><p>Paste the text of the feralsim addon or the <a href="https://www.curseforge.com/wow/addons/wowsimsexporter" target="_blank" rel="noopener noreferrer">WowSims Exporter</a> addon, a JSON export of a wowsims character, or a character copied from this page.</p><textarea id="iot" rows="5" aria-label="Character to import" placeholder="Paste here"></textarea><div id="iop" aria-live="polite"></div><div class="row"><button class="go" id="ioi" disabled>Import</button>${WAS?'<button id="iou">Undo the last import</button>':''}<button data-x>Close</button></div>`
+  $('#dlg').showModal();$('#iot').focus()
   if(WAS)$('#iou').onclick=()=>{S.setup=WAS;WAS=null;$('#dlg').close();D={};changed()}
   let R=null,turn=0
   // S.take remembers which parts were not wanted last time

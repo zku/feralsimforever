@@ -83,9 +83,10 @@ try {
   if (program) { // the rankings go into the addon, and the character comes back from it; one item has a random suffix
     await page.evaluate("(()=>{const i=DB.items.find(i=>i.s=='wrist'&&sfx(i).length&&i.il>=50),g=S.setup.gear[5];g.id=i.id;g.sfx=sfx(i)[0][0];changed()})()"); await dps()
     const sent = await page.evaluate('JSON.stringify([S.setup.gear.map(g=>[g.id,g.ench,g.sfx]),S.setup.talents,S.setup.race])'), file = join(tmpdir(), `rankings-${who}.txt`)
-    await page.evaluate("navigator.clipboard.writeText=async t=>{window.copied=t}"); await page.click('#io'); await page.click('#iar')
+    await page.evaluate("navigator.clipboard.writeText=async t=>{window.copied=t}"); await page.click('#ex'); await page.click('#iar')
+    await page.waitForFunction("/^[1-9]/.test($('#iaw p')?.textContent)", null, { timeout: 60000 }); need(await page.locator('.sky .foot').count() == 17, 'the ranking shows every slot while it runs')
     await page.waitForFunction("$('#iar').textContent=='Copy the rankings'", null, { timeout: 300000 }); await page.click('#iar')
-    writeFileSync(file, await page.evaluate('copied')); console.log(execFileSync('lua5.1', ['addon/test.lua', file], { encoding: 'utf8' }).trim())
+    need(/^All [\d,]+ items/.test(await page.innerText('#iaw p')), 'and says when all are ranked'); writeFileSync(file, await page.evaluate('copied')); console.log(execFileSync('lua5.1', ['addon/test.lua', file], { encoding: 'utf8' }).trim())
     await page.click('#dlg [data-x] >> nth=-1'); await page.evaluate("$('#reset').click();$('#rsy').click()")
     await page.click('#io'); await page.fill('#iot', readFileSync(file + '.json', 'utf8')); await page.click('[data-all="1"]'); await page.click('#ioi'); await page.waitForFunction("!$('#dlg').open")
     need(await page.evaluate('JSON.stringify([S.setup.gear.map(g=>[g.id,g.ench,g.sfx]),S.setup.talents,S.setup.race])') == sent, 'a character exported by the addon arrives as it was, with its random suffix')

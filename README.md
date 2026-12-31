@@ -273,8 +273,8 @@ feralsim                     +6.2 DPS
 ```
 
 1. Put the folder `FeralSim` into `Interface/AddOns` of the game, from here or from [FeralSim.zip](https://zku.github.io/feralsimforever/FeralSim.zip). `/feralsim` or the button under the character window opens it.
-2. *Export* gives your gear, enchants, random suffixes and talents as text. Paste it into *Import or export* on the web page.
-3. Look over rotation, buffs and fight there, then press *Rank every item* in the same place. It tries every item of Phase 1 from item level 50 in every slot, with the enchant you have there: 256 fights each, 1,024 for the 40 best of a slot and what you wear, and 4,096 for the 14 best. A number far down the list can be off by about half a DPS, the leaders by 0.2.
+2. *Export* gives your gear, enchants, random suffixes and talents as text. Paste it into *Import* on the web page.
+3. Look over rotation, buffs and fight there, then press *Export* and *Rank every item*. It tries every item of Phase 1 from item level 50 in every slot, with the enchant you have there: 256 fights each, 1,024 for the 40 best of a slot and what you wear, and 4,096 for the 14 best. A number far down the list can be off by about half a DPS, the leaders by 0.2.
 4. *Import* in the addon takes the text, 45 to 65 kB.
 
 The window has the ranked list of every slot, with where each item comes from, a search by item, boss or place, and a switch that leaves out the rewards of the PvP ranks.
