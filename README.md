@@ -271,7 +271,7 @@ feralsim                     +6.2 DPS
 2nd of 175            yours is 9th
 ```
 
-1. Put the folder `FeralSim` into `Interface/AddOns` of the game, from here or from [FeralSim.zip](https://zku.github.io/feralsimforever/FeralSim.zip). `/feralsim` opens its window.
+1. Put the folder `FeralSim` into `Interface/AddOns` of the game, from here or from [FeralSim.zip](https://zku.github.io/feralsimforever/FeralSim.zip). `/feralsim` or the button under the character window opens it.
 2. *Export* gives your gear, enchants, random suffixes and talents as text. Paste it into *Import or export* on the web page.
 3. Look over rotation, buffs and fight there, then press *Rank every item* in the same place. It tries every item of Phase 1 from item level 50 in every slot, with the enchant you have there: 1,024 fights each, and 4,096 for the 40 best of a slot.
 4. *Import* in the addon takes the text, 45 to 65 kB.
@@ -281,6 +281,7 @@ The window has the ranked list of every slot, with where each item comes from, a
 - The addon simulates nothing, it only sorts. It always compares with what you wear at the moment. When that is no longer what you exported, the numbers are "about" right: a new item mostly shifts the others by less than 1 DPS, but breaking a set or losing hit can shift some by 6 to 20. The window says how many items have changed; export again when you can.
 - Rings and trinkets are one list, compared with the weaker of your two. A one-hander of a rogue has a line for each hand.
 - Random suffixes that are never the best choice are not tried. Such an item says "at most", which is the number of its best suffix.
+- The last rankings you imported are kept for each character, until you import others.
 - It uses the font Expressway if one of your addons provides it, else the narrow font of the game.
 - The way to read talents comes from the WowSims Exporter (MIT licence).
 

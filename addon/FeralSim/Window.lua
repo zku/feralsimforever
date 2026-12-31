@@ -2,7 +2,7 @@
 local name, ns = ...
 local C = ns.C
 local SITE = "https://zku.github.io/feralsimforever/"
-local W, H, LEFT, ROWS, ROW_H = 780, 549, 176, 14, 25
+local W, H, LEFT, ROWS, ROW_H = 860, 549, 176, 14, 25
 local win, slots, rows, cards, dialog, search, bar, thumb, empty, body
 local picked, offset, shown = nil, 0, {}
 
@@ -76,7 +76,7 @@ function ns.Paint()
             s.on:SetShown(on); s.mark:SetShown(on)
             s.label:SetText(g.label)
             s.label:SetTextColor(unpack(on and C.text or C.dim))
-            s.icon:SetTexture(icon(w and w.id))
+            s.icon:SetTexture(icon(w and w.id)); s.icon:SetShown(w ~= nil and w.id ~= 0)
             s.edge(item and C.quality[item.q] or C.line)
             local best = g.gain < 0.05
             s.gain:SetText(best and (#g.list > 0 and "best" or "") or ns.Signed(g.gain))
@@ -269,7 +269,7 @@ local function make()
         t:SetText(text)
     end
     local rw = width - 12
-    column("RANK", 38, "RIGHT"); column("ITEM", 74); column("WHERE FROM", 306); column("DPS", rw - 10, "RIGHT")
+    column("RANK", 38, "RIGHT"); column("ITEM", 74); column("WHERE FROM", 350); column("DPS", rw - 10, "RIGHT")
     local area = CreateFrame("Frame", nil, body)
     area:SetPoint("TOPLEFT", X, -142); area:SetSize(width, ROWS * ROW_H)
     area:EnableMouseWheel(true)
@@ -285,8 +285,8 @@ local function make()
         local p = CreateFrame("Frame", nil, r); p:SetSize(19, 19); p:SetPoint("LEFT", 47, 0)
         r.icon = p:CreateTexture(nil, "ARTWORK"); r.icon:SetPoint("TOPLEFT", 1, -1); r.icon:SetPoint("BOTTOMRIGHT", -1, 1); r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         r.edge = ns.Edge(p, C.line)
-        r.name = ns.Text(r, 13); r.name:SetPoint("LEFT", 74, 0); r.name:SetWidth(226)
-        r.src = ns.Text(r, 12, C.dim); r.src:SetPoint("LEFT", 306, 0); r.src:SetWidth(rw - 306 - 62)
+        r.name = ns.Text(r, 13); r.name:SetPoint("LEFT", 74, 0); r.name:SetWidth(270)
+        r.src = ns.Text(r, 12, C.dim); r.src:SetPoint("LEFT", 350, 0); r.src:SetWidth(rw - 350 - 62)
         r.up = ns.Text(r, 13, C.green, "RIGHT"); r.up:SetPoint("RIGHT", -10, 0)
         local over = ns.Fill(r, C.text, "HIGHLIGHT", 0.05); over:SetAllPoints()
         r:SetScript("OnEnter", function() GameTooltip:SetOwner(r, "ANCHOR_RIGHT"); GameTooltip:SetHyperlink(link(r.item)); GameTooltip:Show() end)
@@ -338,6 +338,31 @@ function FeralSim_Toggle()
     win:SetShown(not win:IsShown())
 end
 
+--- A small button under the character window, left of the ones that WoWSims puts there.
+local function characterButton()
+    if not CharacterFrame then return end
+    local b = CreateFrame("Button", "FeralSimCharacterButton", CharacterFrame, "UIPanelButtonTemplate")
+    b:SetText("feralsim")
+    b:SetSize(b:GetTextWidth() + 15, b:GetTextHeight() + 10)
+    b:SetFrameLevel(CharacterFrame:GetFrameLevel() + 10)
+    local function place()
+        local left, bottom, right = nil, CharacterFrame:GetBottom(), CharacterFrame:GetRight()
+        for _, o in ipairs({ CharacterFrame:GetChildren() }) do
+            if o ~= b and o:IsShown() and o:GetObjectType() == "Button" and bottom and o:GetTop() and math.abs(o:GetTop() - bottom) < 4 and right - o:GetRight() < 200 then
+                left = math.min(left or right, o:GetLeft())
+            end
+        end
+        b:ClearAllPoints()
+        b:SetPoint("TOPRIGHT", CharacterFrame, "BOTTOMRIGHT", left and left - right - 2 or 0, 0)
+    end
+    place()
+    -- the others find their place when the window opens
+    b:SetScript("OnShow", function() C_Timer.After(0, place) end)
+    b:SetScript("OnClick", FeralSim_Toggle)
+    b:SetScript("OnEnter", function() GameTooltip:SetOwner(b, "ANCHOR_RIGHT"); GameTooltip:SetText("Your rankings for every slot"); GameTooltip:Show() end)
+    b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+end
+
 -- ---------------------------------------------------------------- start
 
 local f = CreateFrame("Frame")
@@ -351,6 +376,7 @@ f:SetScript("OnEvent", function(_, event)
         local d = FeralSimDB.text and ns.Read(FeralSimDB.text)
         if d then ns.Accept(d) end
         ns.HookTooltips()
+        characterButton()
     elseif ns.data and ns.ReadGear() then
         ns.Paint()
     end

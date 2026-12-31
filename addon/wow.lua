@@ -52,6 +52,15 @@ function M:Rect()
 end
 function M:GetWidth() if not next(self.points) then return self.w end local l, _, r = self:Rect(); return r - l end
 function M:GetHeight() if not next(self.points) then return self.h end local _, t, _, b = self:Rect(); return b - t end
+function M:GetLeft() return (self:Rect()) end
+function M:GetRight() return (select(3, self:Rect())) end
+-- the game counts from the bottom of the screen
+function M:GetTop() return 768 - select(2, self:Rect()) end
+function M:GetBottom() return 768 - select(4, self:Rect()) end
+function M:GetObjectType() return self.kind end
+function M:GetChildren() local t = {}; for _, k in ipairs(self.kids) do if k.kind ~= "Texture" and k.kind ~= "FontString" then t[#t + 1] = k end end; return unpack(t) end
+function M:GetTextWidth() return width(self.text, 12) end
+function M:GetTextHeight() return 12 end
 function M:GetStringWidth() return width(plain(self.text), self.size) end
 function M:GetEffectiveScale() return 1 end
 function M:GetFrameLevel() return self.level or 1 end
@@ -92,6 +101,9 @@ function CreateFrame(kind, name, parent)
     W.frames[#W.frames + 1] = f
     return f
 end
+CharacterFrame = CreateFrame("Frame"); CharacterFrame:SetSize(540, 424); CharacterFrame:SetPoint("TOPLEFT", 16, -116); CharacterFrame:Hide()
+WSECharacterFrameButton = CreateFrame("Button", nil, CharacterFrame); WSECharacterFrameButton:SetSize(60, 22); WSECharacterFrameButton:SetPoint("TOPRIGHT", CharacterFrame, "BOTTOMRIGHT", 0, 0)
+C_Timer = { After = function(_, f) f() end }
 GameTooltip = CreateFrame("GameTooltip"); GameTooltip:SetPoint("CENTER"); GameTooltip:Hide(); GameTooltip.lines = {}
 UISpecialFrames, SlashCmdList, tinsert, date, unpack = {}, {}, table.insert, os.date, unpack or table.unpack
 STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"

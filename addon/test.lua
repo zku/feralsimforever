@@ -28,6 +28,9 @@ for _, file in ipairs(arg) do
     W.now = W.now + 1; edit:Paste('{"class":"druid"}'); assert(not ns.data)
     W.now = W.now + 1; edit:Paste("  " .. text .. "\n"); assert(ns.data, "the text was not taken")
     assert(ns.Changed() == 0 and #ns.data.groups >= 14)
+    -- the button under the character window opens and closes it, and stands beside the one of WoWSims
+    local shown = FeralSimWindow:IsShown(); FeralSimCharacterButton:Click(); assert(FeralSimWindow:IsShown() ~= shown); FeralSimCharacterButton:Click()
+    assert(FeralSimCharacterButton:GetRight() == WSECharacterFrameButton:GetLeft() - 2 and FeralSimCharacterButton:GetTop() == WSECharacterFrameButton:GetTop())
 
     -- every item of a slot is in its list, in order, and what the web page said is what the tooltip says
     local items, tips = 0, 0
@@ -81,5 +84,12 @@ for _, file in ipairs(arg) do
     -- the character as it was at the export, for the page to import
     for k = 0, 16 do local w = d.slots[k].worn; W.gear[INV[k]] = w.id ~= 0 and item(w.id, w.sfx, w.ench) or nil end
     local out = io.open(file .. ".json", "w"); out:write(ns.Export()); out:close()
+    -- after a reload the last rankings are there again, and nothing but them is kept
+    local kept, gear, class, shown_ = 0, W.gear, W.class, W.class_name
+    for _, v in pairs(FeralSimDB) do kept = kept + #tostring(v) end
+    assert(kept < #text + 100, "more is kept than the last rankings")
+    W = dofile(dir .. "/wow.lua"); W.gear, W.class, W.class_name = gear, class, shown_
+    ns = W.load(dir .. "/FeralSim")
+    assert(ns.data and ns.data.dps == d.dps and ns.Changed() == 0, "the rankings did not outlast a reload")
     print(("ok: %s, %d bytes read in %.2f s, %d places, %d tooltips"):format(d.class:lower(), #text, took, items, tips))
 end
