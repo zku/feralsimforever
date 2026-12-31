@@ -202,28 +202,30 @@ fn mistakes(b: &str) -> Result<Value, String> {
 }
 /// DPS of many options for the current character, in one go: what the item picker shows next to every item.
 fn rank(b: &str) -> Result<Value, String> {
-    #[derive(Deserialize)] struct Q { setup: Setup, slot: usize, options: Vec<Gear>, #[serde(default)] groups: u32 }
+    #[derive(Deserialize)] struct Q { setup: Setup, #[serde(default)] slot: usize, options: Vec<Gear>, /** the slot of each option, when they are not all for the same */ #[serde(default)] slots: Vec<usize>, #[serde(default)] groups: u32 }
     let q: Q = serde_json::from_str(b).map_err(|e| e.to_string())?;
-    if q.slot >= NSLOT { return Err("no such slot".into()) }
+    if q.slot >= NSLOT || q.slots.iter().any(|k| *k >= NSLOT) || !q.slots.is_empty() && q.slots.len() != q.options.len() { return Err("no such slot".into()) }
     fighter(&q.setup)?;
     // groups of 16 fights
     let n = if q.groups == 0 { 64 } else { q.groups.min(1024) as u64 };
     let mut base = q.setup.clone();
     base.gear.resize(NSLOT, Gear::default());
-    let run = |g: &Gear| -> Option<f64> {
+    let run = |slot: usize, g: &Gear| -> Option<f64> {
         let mut s = base.clone();
-        s.gear[q.slot] = *g;
+        s.gear[slot] = *g;
         let two = |i: u32| db().item(i).map_or(false, |x| x.hand.as_deref() == Some("2h"));
-        if q.slot == 14 && two(g.id) { s.gear[15] = Gear::default() }
-        if q.slot == 15 && two(s.gear[14].id) && g.id != 0 { return None }
+        if slot == 14 && two(g.id) { s.gear[15] = Gear::default() }
+        if slot == 15 && two(s.gear[14].id) && g.id != 0 { return None }
         if g.id != 0 && !Point::of(&s).wearable() { return None }
         let f = Fighter::new(&s).ok()?;
         let mut m = 0.0;
         Ready::new(&f).batches(1, 0, n, |_, x| m += x as f64);
         Some(m / n as f64)
     };
-    let now = run(&base.gear[q.slot]).unwrap_or(0.0);
-    let v: Vec<Option<f64>> = each(q.options.len() as u64, |i| run(&q.options[i as usize]).map(|x| x - now));
+    // what is worn goes first, as one of them: every share of the work would otherwise simulate it again
+    let v: Vec<Option<f64>> = each(q.options.len() as u64 + 1, |i| match i { 0 => run(q.slot, &base.gear[q.slot]), i => { let i = i as usize - 1; run(q.slots.get(i).copied().unwrap_or(q.slot), &q.options[i]) } });
+    let now = v[0].unwrap_or(0.0);
+    let v: Vec<Option<f64>> = v[1..].iter().map(|x| x.map(|x| x - now)).collect();
     Ok(json!({"dps": now, "delta": v}))
 }
 /// What one point more or less in each talent does, whether or not the build could be learned.

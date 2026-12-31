@@ -1371,19 +1371,23 @@ $('#reset').onclick=()=>{
 /// One fact per line, items in base 36 as the step from the one before, DPS in tenths; then packed. addon/FeralSim/Data.lua reads it.
 async function rankings(step){
   const s=clone(S.setup),used=new Map(),sfxs=new Map(),rows=[]
-  const mine=await api('sim',{setup:s,fights:20000})
+  const mine=await api('sim',{setup:s,fights:20000}),all=[]
   for(let k=0;k<17;k++){
-    step(k/17)
-    const w=s.gear[k],ench=i=>k==14&&!two(i.id)&&EN(w.ench,14)?.two?2564:w.ench
-    const items=DB.items.filter(i=>fits(i,k)&&(i.id==w.id||i.ph<=1&&(i.il>=50||i.s=='ranged')))
-    const opt=[{id:0,sfx:0,ench:0}];for(const i of items){const x=sfx(i).map(x=>x[0]);if(i.id==w.id&&!x.includes(w.sfx||0)&&(w.sfx||x.length))x.push(w.sfx||0);for(const y of x.length?x:[0])opt.push({id:i.id,sfx:y,ench:i.id==w.id&&y==w.sfx?w.ench:ench(i)})}
-    const d=[];for(let a=0;a<opt.length;a+=400){d.push(...(await api('rank',{setup:s,slot:k,options:opt.slice(a,a+400)})).delta);step((k+Math.min(1,(a+400)/opt.length)*.8)/17)}
-    // the leading ones, the worn one and the empty slot again, with more fights
-    const best=opt.map((_,n)=>n).filter(n=>d[n]!==null).sort((a,b)=>d[b]-d[a]).slice(0,40),again=[...new Set([0,...best,...opt.flatMap((o,n)=>o.id==w.id?[n]:[])])]
-    const e=(await api('rank',{setup:s,slot:k,options:again.map(n=>opt[n]),groups:256})).delta;again.forEach((n,i)=>d[n]=e[i])
-    let last=0;const line=[]
-    opt.map((o,n)=>[o,d[n]]).slice(1).filter(x=>x[1]!==null).sort((a,b)=>a[0].id-b[0].id).forEach(([o,v])=>{used.set(o.id,I[o.id]);const f=o.sfx&&SF(o);if(f)sfxs.set(o.sfx,f[1]);line.push((o.id-last).toString(36)+(o.sfx?'.'+o.sfx.toString(36):'')+':'+Math.round(v*10));last=o.id})
-    rows.push(`g ${w.id}.${w.sfx||0}.${w.ench||0}`,`r ${d[0]===null?'-':Math.round(d[0]*10)} ${line.join(' ')}`)
+    const w=s.gear[k],ench=i=>k==14&&!two(i.id)&&EN(w.ench,14)?.two?2564:w.ench,add=(id,sfx,ench)=>all.push({k,o:{id,sfx,ench},d:null})
+    add(0,0,0)
+    for(const i of DB.items.filter(i=>fits(i,k)&&(i.id==w.id||i.ph<=1&&(i.il>=50||i.s=='ranged')))){const x=sfx(i).map(x=>x[0]);if(i.id==w.id&&!x.includes(w.sfx||0)&&(w.sfx||x.length))x.push(w.sfx||0);for(const y of x.length?x:[0])add(i.id,y,i.id==w.id&&y==w.sfx?w.ench:ench(i))}
+  }
+  // everything with a few fights; the better ones of each slot, what is worn and the empty slot with more, the leaders with most
+  const lead=n=>s.gear.flatMap((w,k)=>{const v=all.filter(x=>x.k==k&&x.d!==null),top=new Set(v.slice().sort((a,b)=>b.d-a.d).slice(0,n));return v.filter(x=>top.has(x)||x.o.id==w.id||!x.o.id)})
+  let done=0;const cost=all.length*16+17*(40*48+14*192)
+  for(const[pick,groups]of[[()=>all,16],[()=>lead(40),48],[()=>lead(14),192]]){
+    const v=pick();for(let a=0;a<v.length;){const n=Math.ceil(12800/groups),p=v.slice(a,a+n);a+=n
+      const r=await api('rank',{setup:s,options:p.map(x=>x.o),slots:p.map(x=>x.k),groups});p.forEach((x,i)=>x.d=r.delta[i]);done+=p.length*groups;step(Math.min(.99,done/cost))}
+  }
+  for(let k=0;k<17;k++){
+    const w=s.gear[k],v=all.filter(x=>x.k==k),line=[];let last=0
+    v.slice(1).filter(x=>x.d!==null).sort((a,b)=>a.o.id-b.o.id).forEach(({o,d})=>{used.set(o.id,I[o.id]);const f=o.sfx&&SF(o);if(f)sfxs.set(o.sfx,f[1]);line.push((o.id-last).toString(36)+(o.sfx?'.'+o.sfx.toString(36):'')+':'+Math.round(d*10));last=o.id})
+    rows.push(`g ${w.id}.${w.sfx||0}.${w.ench||0}`,`r ${v[0].d===null?'-':Math.round(v[0].d*10)} ${line.join(' ')}`)
   }
   const src=[...new Set([...used.values()].map(i=>i.src||''))];let last=0
   const text=['feralsim 1','class '+ME.cls.toUpperCase(),'race '+s.race,'talents '+s.talents,'dps '+mine.dps.toFixed(1),'time '+Math.floor(Date.now()/1000),'seconds '+s.encounter.duration,...BOSS[s.encounter.boss]?['boss '+BOSS[s.encounter.boss].name]:[],'slots '+LAB.join('|'),...rows,...[...sfxs].map(([i,n])=>`f ${i} ${n}`),...src.map(x=>'s '+x),
