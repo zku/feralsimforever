@@ -20,6 +20,7 @@ Switch between the classes at the top of the page; each has its own address and 
   - Searches every item in the game: climbs to the best gear, enchants, talents and rotation, from a Shred and a Claw build, and can tune the rotation's numbers too. *Keep all* leaves every item as it is, to find the talents and rotation for the gear you wear.
   - *Must have*: talents, items, enchants or a minimum of a stat that every result has to have, such as 2 of 2 in Feral Swiftness or a speed enchant on the boots. The search finds the best of everything else around it.
   - *Items: only those on my list*: the same search for the items in your bags, or for choosing between a few. Every combination of them with what you wear is tried. Put items on the list with the + on the Gear tab, or paste a bag export of the addon.
+- **The boss**: choose one of the 23 by its portrait, or set creature type, subtype and biomes by hand, and items that do more there count as such. See *The boss and the place*.
 - **What each buff and consumable is worth** on your character: on its tile, and ranked under *Buff values*.
 - **Real logs**: feral rankings from Warcraft Logs, matched to your gear: how their DPS is spread, which talents they ran, and how much of the simulated DPS they reached.
 - **An addon for the game**: your own rankings on the tooltip of every item. See *The addon for the game*.
@@ -286,6 +287,20 @@ The window has the ranked list of every slot, with where each item comes from, a
 - The way to read talents comes from the WowSims Exporter (MIT licence).
 
 `lua5.1 addon/test.lua <rankings>` runs the addon outside of the game with a text from the web page; `addon/wow.lua` stands in for the game.
+
+## The boss and the place
+
+Some items are better against one kind of creature or in one kind of place: Hand of Justice gives three times as many extra attacks against dwarves, Heart of Wyrmthalak three times the damage against orcs, Cleansed Vilebranch Medallion 28 attack power more in forests. *Fight and buffs* has the bosses of Hyjal Summit, the Barrow Deeps and Onyxia's Lair, and choosing one sets three things, which can also be set by hand:
+
+- **Type**: beast, demon, dragonkin, elemental, giant, humanoid, mechanical or undead.
+- **Subtype**: one of 20 kinds, such as orc, dwarf, elf, plant, winged or aquatic.
+- **Biomes**: forest and grassland, mountainous, snowy, desert, swamp, wasteland, haunted, cavernous, volcanic, stronghold or city. A room can be several, and those of the whole raid count in every room. Day, night and standing in water are extra, since they are not part of a boss.
+
+The page says which of your items are stronger there, and every ranking counts it, the one for the addon too. With nothing set, none of these bonuses count.
+
+Where it comes from: items, rooms and their biomes are in the game files that wowsims/forever publishes. Where and how much more an effect does is read from its text in the game, so new items come with the data updates. Types and subtypes of the bosses are from guides and from real logs, by what the bonuses did there. Not certain are the room of Umbrinoth, and whether Bandalar and Anara Chillwind have a subtype. Time-Lost Battalion is three bosses of different types, so it sets none. The portraits are loaded from the picture server of Warcraft Logs; without them each boss shows its first letter.
+
+Compared with wowsims, with and without the right enemy or place, in 18 cases from the medallion to a sword that wants snow: the gains differ by at most 0.9 DPS, except for Bolt's Charged Eyeball against dinosaurs, 14 DPS here and 17 there. In wowsims bleeds set it off too.
 
 ## Where the difference comes from
 

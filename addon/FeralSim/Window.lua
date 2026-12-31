@@ -59,7 +59,7 @@ function ns.Paint()
     body:SetShown(d ~= nil); empty:SetShown(d == nil)
     win.state:SetShown(d ~= nil); win.dot:SetShown(d ~= nil)
     if not d then win.sub:SetText("Your own rankings, on every item") return end
-    win.sub:SetText(("%s, %.1f DPS, ranked %s"):format(d.class:sub(1, 1) .. d.class:sub(2):lower(), d.dps, when(d.time)))
+    win.sub:SetText(("%s, %.1f DPS%s, ranked %s"):format(d.class:sub(1, 1) .. d.class:sub(2):lower(), d.dps, d.boss and " against " .. d.boss or "", when(d.time)))
     local n = ns.Changed()
     win.state:SetText(n == 0 and "Matches your gear" or n == 1 and "1 item changed since" or n .. " items changed since")
     win.state:SetTextColor(unpack(n == 0 and C.green or C.gold)); win.dot:SetVertexColor(unpack(n == 0 and C.green or C.gold))

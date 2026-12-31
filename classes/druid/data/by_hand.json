@@ -245,7 +245,22 @@
     "demon": 3
    }
   ],
-  "269741": [],
+  "269741": [
+   {
+    "k": "proc",
+    "mask": 15,
+    "ppm": 1.6,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 84,
+      "max": 126,
+      "apc": 0
+     }
+    ]
+   }
+  ],
   "278229": [],
   "272438": [],
   "12590": [
@@ -270,7 +285,7 @@
  },
  "notes": {
   "249396": "5% more Spirit, which only gives mana, is not modelled",
-  "269741": "procs against Furbolg only",
+  "269741": "its damage works against Furbolg only",
   "278229": "procs from spells only",
   "272438": "5% crit for a single attack: nothing worth simulating",
   "10725": "summon not modelled (its 5% haste is worth about 3%)",

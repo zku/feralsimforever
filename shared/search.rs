@@ -751,8 +751,9 @@ pub fn fits(i: &Item, k: usize) -> bool {
 pub fn plain(k: usize) -> bool { matches!(k, 10..=13 | 16) || k == 15 && !class::DUAL }
 /// At least as much of everything, and more of something or first in line.
 fn beats(a: &[f64; 16], b: &[f64; 16], first: bool) -> bool { a.iter().zip(b).all(|(q, w)| q >= w) && (first || a.iter().zip(b).any(|(q, w)| q > w)) }
-fn vector(i: &Item, st: &crate::data::St, mob: u32, stamina: bool) -> [f64; 16] {
-    let mut s = *st;
+fn vector(i: &Item, st: &crate::data::St, e: &crate::stats::Encounter, stamina: bool) -> [f64; 16] {
+    let (mut s, mob) = (*st, e.mob_type);
+    s.add(&crate::data::Spot { mob, kin: e.family, areas: e.areas }.stats(&i.at));
     for (m, x) in &i.vs { if *m == mob && *m != 0 { s.add(x) } }
     if !class::MANA { s.int = 0.0; s.spi = 0.0; s.mp5 = 0.0 }
     // rating and percent of the same thing are one stat; Strength is never worth less than the attack power it gives
@@ -769,9 +770,9 @@ impl Pool {
             // an item with random suffixes is one candidate per suffix
             let v: Vec<(&Item, [f64; 16], bool, u32)> = d.items.iter().filter(|i| ok(i)).flat_map(|i| {
                 let special = !i.fx.is_empty() || class::DUAL && !i.skill.is_empty() || i.set.as_ref().map_or(false, |s| d.sets.contains_key(s));
-                let plain = vector(i, &i.st, base.encounter.mob_type, self.stamina);
+                let plain = vector(i, &i.st, &base.encounter, self.stamina);
                 if i.sfx.is_empty() { vec![(i, plain, special, 0)] } else {
-                    let mut w: Vec<_> = i.sfx.iter().map(|x| { let mut st = i.st; st.add(&x.2); (i, vector(i, &st, base.encounter.mob_type, self.stamina), false, x.0) }).collect();
+                    let mut w: Vec<_> = i.sfx.iter().map(|x| { let mut st = i.st; st.add(&x.2); (i, vector(i, &st, &base.encounter, self.stamina), false, x.0) }).collect();
                     // an effect works with any suffix: keep the plain ones that are best at something
                     if special { let all = w.clone(); w.retain(|a| !all.iter().any(|b| b.3 != a.3 && beats(&b.1, &a.1, b.3 < a.3))); for a in &mut w { a.2 = true } }
                     w
@@ -810,7 +811,7 @@ impl Pool {
     fn enchants_for(&self, k: usize) -> Vec<u32> {
         if plain(k) { return vec![] }
         let e: Vec<_> = db().enchants.iter().filter(|e| e.s == slot_name(k) && e.ph <= self.phase && !(class::DUAL && e.two != 0) && !e.n.starts_with("Off-Hand")).collect();
-        let ev = |e: &crate::data::Enchant| { let i = Item { st: e.st, dps: e.wd, ..blank() }; vector(&i, &i.st, 0, self.stamina) };
+        let ev = |e: &crate::data::Enchant| { let i = Item { st: e.st, dps: e.wd, ..blank() }; vector(&i, &i.st, &Default::default(), self.stamina) };
         e.iter().enumerate().filter(|(a, x)| {
             let vx = ev(x);
             if !x.fx.is_empty() { return true }

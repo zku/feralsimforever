@@ -36,6 +36,16 @@ try {
   const less = await dps()
   need(less < first - 5, `without Blessing of Kings: ${less} DPS`)
   for (const t of await page.locator('#nav button').allInnerTexts()) { await page.click(`#nav button:has-text("${t}")`); await page.waitForTimeout(1500); need((await page.innerText('#tab')).length > 100 && !wrong.length, `tab ${t}${wrong.length ? ': ' + wrong[0] : ''}`) }
+  // whom you fight and where: an item that is better against dwarves, by hand and with a boss
+  const before = await page.evaluate('JSON.stringify(S.setup)')
+  await page.click('#nav button:has-text("Fight and buffs")'); need(await page.locator('[data-boss]').count() == 24, 'every boss can be chosen')
+  await page.evaluate("S.setup.gear[12]={id:11815,ench:0,sfx:0};S.setup.gear[13]={id:0,ench:0,sfx:0};changed()"); const plain = await dps()
+  await page.selectOption('#mtype', '6'); await page.selectOption('#mkind', { label: 'Dwarf' }); const dwarf = await dps()
+  need(dwarf > plain && (await page.innerText('#stronger')).includes('Hand of Justice'), `Hand of Justice is better against a dwarf: ${plain}, ${dwarf}`)
+  await page.click('[data-boss="1084"]'); await dps()
+  need(await page.evaluate("JSON.stringify([S.setup.encounter.mob_type,S.setup.encounter.family,S.setup.encounter.areas])") == '[3,0,384]' && !(await page.innerText('#stronger')).includes('Hand of Justice'), 'Onyxia is a dragonkin in a volcanic cavern')
+  await page.click('[data-place="1"]'); need(await page.evaluate('S.setup.encounter.boss') == 0, 'another biome is a fight of your own')
+  await page.evaluate(x => { S.setup = JSON.parse(x); changed() }, before); await dps()
   await page.evaluate("S.think=false;U.tab='Find the best';draw();run({...bulkReq(),mode:'all',space:{slots:S.setup.gear.map((g,k)=>k?[]:[g,{...g,ench:0}]),talents:[],apls:allRots()},fights:2048},'bulk')")
   await page.waitForFunction('J&&J.v&&J.v.done', null, { timeout: 120000 })
   need(await page.evaluate('!J.v.error&&J.v.rows.length>1&&J.v.rows[0].dps>300'), 'a search ends with a ranking')

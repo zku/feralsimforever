@@ -32,7 +32,10 @@ impl Default for Buffs {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Encounter {
-    pub duration: f64, pub variation: f64, pub armor: f64, pub mob_type: u32, pub behind: bool,
+    pub duration: f64, pub variation: f64, pub armor: f64, pub mob_type: u32,
+    /// kind of creature within its type, the kinds of place it stands in as bits, and which boss the page took them from
+    pub family: u32, pub areas: u32, pub boss: u32,
+    pub behind: bool,
     /// the share of the fight at whose start the boss has 20% of its health left
     pub execute: f64,
     pub react_min_ms: f64, pub react_max_ms: f64,
@@ -52,7 +55,7 @@ pub struct Slips {
     pub wrong: f64,
 }
 impl Default for Encounter {
-    fn default() -> Self { Encounter { duration: 180.0, variation: 5.0, armor: 3731.0, mob_type: 0, behind: true, execute: 0.2, react_min_ms: 150.0, react_max_ms: 350.0, slips: Slips::default() } }
+    fn default() -> Self { Encounter { duration: 180.0, variation: 5.0, armor: 3731.0, mob_type: 0, family: 0, areas: 0, boss: 0, behind: true, execute: 0.2, react_min_ms: 150.0, react_max_ms: 350.0, slips: Slips::default() } }
 }
 #[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(default)]
@@ -210,6 +213,7 @@ impl Fighter {
         let ro = race(&s.race);
         let b = &s.buffs;
         let e = &s.encounter;
+        let spot = crate::data::Spot { mob: e.mob_type, kin: e.family, areas: e.areas };
         let mob_bit = if e.mob_type == 0 { 0 } else { 1u32 << (e.mob_type - 1) };
         let mut raw = St { str: 105.0 + ro[0], agi: 65.0 + ro[1], sta: 100.0 + ro[2], int: 70.0 + ro[3], spi: 75.0 + ro[4], ap: 160.0, ..Default::default() };
         let is = |r: &str| s.race == r;
@@ -227,6 +231,7 @@ impl Fighter {
             raw.add(&it.st);
             if g.sfx != 0 { if let Some(x) = it.sfx.iter().find(|x| x.0 == g.sfx) { raw.add(&x.2) } }
             for (m, st) in &it.vs { if *m == e.mob_type && *m != 0 { raw.add(st) } }
+            raw.add(&spot.stats(&it.at));
             for (n, v) in &it.skill { skills.push((n, *v)) }
             if let Some(n) = &it.set {
                 // two of the same item count once
@@ -234,7 +239,7 @@ impl Fighter {
             }
             if sl == 14 && it.dps > 0.0 { weapon = Some(it) }
             if sl == 15 && s.gear[14].id != 0 && d.item(s.gear[14].id).is_some_and(|w| w.hand.as_deref() == Some("2h")) { return Err("a two-hander leaves no room for an off hand".into()) }
-            for f in &it.fx { if sl == 13 && s.gear[12].id == g.id { continue } if sl == 11 && s.gear[10].id == g.id { continue } fx.push((it.n.clone(), f.clone(), sl == 14)) }
+            for f in it.effects(spot) { if sl == 13 && s.gear[12].id == g.id { continue } if sl == 11 && s.gear[10].id == g.id { continue } fx.push((it.n.clone(), f, sl == 14)) }
             if g.ench != 0 {
                 let slot = if sl == 10 || sl == 11 { "finger" } else if sl >= 14 && sl <= 15 { "weapon" } else { SLOTS[sl] };
                 if let Some(en) = d.enchant(g.ench, slot) {
@@ -247,6 +252,7 @@ impl Fighter {
             if let Some(bs) = d.sets.get(*n) { for (need, bo) in bs { if c >= need {
                 raw.add(&bo.st);
                 for (m, st) in &bo.vsm { if m & mob_bit != 0 { raw.add(st) } }
+                raw.add(&spot.stats(&bo.at));
                 for f in &bo.fx { fx.push((format!("{n} ({need})"), f.clone(), false)) }
             } } }
         }
@@ -262,7 +268,7 @@ impl Fighter {
             // food and drinks give the same buff, Well Fed: only one of them counts
             let g = match c.ty { 3 if c.fx.is_empty() => "well fed", 2 => "flask", 6 => "stone", _ => c.g.as_str() };
             if !g.is_empty() { if kinds.contains(&g) { continue } kinds.push(g) }
-            let mut st = c.st;
+            let mut st = c.stats(e.boss);
             for (m, x) in &c.vs { if *m == e.mob_type && *m != 0 { st.add(x) } }
             match c.ty {
                 1 => { // offensive potion

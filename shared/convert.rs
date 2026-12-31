@@ -174,6 +174,8 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         }
         let vs: Vec<Value> = list(&sc["mobTypeStats"]).flat_map(|m| { let c = conv(&m["unitStats"]["stats"], &null); list(&m["mobTypes"]).filter(|_| !c.is_empty()).map(|t| json!([t, c])).collect::<Vec<_>>() }).collect();
         if !vs.is_empty() { o.insert("vs".into(), json!(vs)); }
+        let at: Vec<Value> = list(&sc["areaStats"]).map(|a| (u(&a["areaType"]), conv(&a["unitStats"]["stats"], &a["unitStats"]["pseudoStats"]))).filter(|a| !a.1.is_empty()).map(|a| json!([a.0, a.1])).collect();
+        if !at.is_empty() { o.insert("at".into(), json!(at)); }
         // weapon skill counts for the weapon it names; the cat's paw has a stat of its own
         let skill: Vec<Value> = list(&sc["weaponSkills"]).filter_map(|w| Some(json!([match u(&w["skill"]) { 1 => "Axe", 3 => "Mace", 5 => "Sword", 9 => "Dagger", 10 => "Fist", 2 if class::TWO_HANDED => "Two-handed Axe", 4 if class::TWO_HANDED => "Two-handed Mace", 6 if class::TWO_HANDED => "Two-handed Sword", 7 if class::TWO_HANDED => "Polearm", _ => return None }, w["value"]]))).collect();
         if class::SKILLS && !skill.is_empty() { o.insert("skill".into(), json!(skill)); }
@@ -240,6 +242,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         // the Natural flasks work in some raids only
         let zone: Vec<Stats> = list(&c["zoneStats"]).map(|z| conv(&z["unitStats"]["stats"], &z["unitStats"]["pseudoStats"])).collect();
         for z in &zone { for (k, v) in z { *st.entry(k).or_default() += v } }
+        let hyjal = zone.first().filter(|z| !z.is_empty()).cloned();
         let vs: Vec<Value> = list(&c["mobTypeStats"]).flat_map(|m| { let x = conv(&m["unitStats"]["stats"], &m["unitStats"]["pseudoStats"]); list(&m["mobTypes"]).filter(|_| !x.is_empty()).map(|t| json!([u(t), x])).collect::<Vec<_>>() }).collect();
         // Dragonbreath Chili: a fire proc in place of stats
         let bomb = class::BOMBS.contains(&u(&c["id"]));
@@ -262,17 +265,66 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         if !zone.is_empty() { o["zone"] = json!(true) }
         if !text(&c["holiday"]).is_empty() { o["holiday"] = c["holiday"].clone() }
         if !fx.is_empty() { cons.last_mut().unwrap()["fx"] = json!(fx) }
+        if let Some(z) = hyjal { cons.last_mut().unwrap()["hyjal"] = json!(z) }
     }
 
-    let sets = sets(&source_text, &items, &s);
+    let mut sets = sets(&source_text, &items, &s);
     let (k, mut watch) = numbers(&s)?;
     // effects written by hand: an update cannot change them, but it can say that the original changed
     for i in list(&db["items"]).filter(|i| hand["effects"].get(i["id"].to_string()).is_some()) {
         for e in list(&i["itemEffects"]) { let b = u(&e["buffId"]); if let (Some(r), None) = (s.get(b), watch.get(b.to_string())) { let mut r = r.clone(); r["Name"] = i["name"].clone(); watch[b.to_string()] = r } }
     }
     let tips = tips(&db, &tt, &items, &cons);
+    // against whom and where an effect is stronger stands in its text alone
+    for i in &mut items {
+        let v: Vec<Value> = list(&tips["items"][i["id"].to_string()]["e"]).filter_map(|e| more(text(&e[1]))).collect();
+        if !v.is_empty() && i.get("fx").is_some() { i["more"] = json!(v) }
+    }
+    for (n, t) in tips["sets"].as_object().into_iter().flatten() {
+        for b in list(&t["b"]) {
+            let Some(m) = more(text(&b[1])) else { continue };
+            let st = sets[n.as_str()][b[0].to_string()]["st"].clone();
+            // doubled there: as much again
+            if m["buff"] == 2.0 && st.is_object() { let at: Vec<Value> = (0..17).filter(|k| u(&m["areas"]) >> k & 1 == 1).map(|k| json!([k + 1, st])).collect(); if !at.is_empty() { sets[n.as_str()][b[0].to_string()]["at"] = json!(at) } }
+        }
+    }
     let talents = talents(&tt, &tree)?;
     Ok(Built { db: json!({"items": items, "enchants": ench, "sets": sets, "consumables": cons, "k": k, "watch": watch}), tips, talents })
+}
+
+/// Creature types, kinds of creature and kinds of place, in the order of wowsims' lists, by how the texts name them.
+const MOBS: [&str; 8] = ["beast", "demon", "dragonkin", "elemental", "giant", "humanoid", "mechanical", "undead"];
+const KIN: [&str; 20] = ["naga", "satyr", "aquatic", "earth elemental|golem|titan-forged", "fire elemental", "mountain giant", "swine", "plant", "troll", "orc", "ogre", "wolf|wolves", "worgen", "murloc", "furbolg", "dwarf|dwarves", "dinosaur", "serpentine", "elf|elves", "winged"];
+const AREAS: [&str; 17] = ["forest", "mountain", "snowy", "desert", "swamp", "wasteland", "haunted", "cavernous", "volcanic", "stronghold", "day", "night", "water", "spring", "summer", "autumn", "winter"];
+/// Reads from the text of an effect how it differs against some enemies or in some places.
+fn more(t: &str) -> Option<Value> {
+    let find = |r: &str| Regex::new(r).unwrap().captures(t).map(|c| c.iter().skip(1).map(|x| x.map_or(String::new(), |x| x.as_str().to_string())).collect::<Vec<_>>());
+    let n = |s: &str| match s { "doubled" => 2.0, "tripled" => 3.0, s => s.parse::<f64>().unwrap_or(1.0) };
+    let mut o = Map::new();
+    // Sul'thraze: only a second hit that is not simulated
+    if t.contains("This additional") { return None }
+    let who = if let Some(c) = find(r"for (\d+) \w+ damage\. In (\w+) areas, also deals an additional (\d+) to (\d+)") { o.insert("dmg".into(), json!(1.0 + (n(&c[2]) + n(&c[3])) / 2.0 / n(&c[0]).max(1.0))); c[1].clone() }
+        else if let Some(c) = find(r"(?i)(?:deals|inflicts) (\d+) times as much damage to ([^.]+)\.") { o.insert("dmg".into(), json!(n(&c[0]))); c[1].clone() }
+        else if let Some(c) = find(r"([^.]+) take (\d+) times as much damage") { o.insert("dmg".into(), json!(n(&c[1]))); c[0].clone() }
+        else if let Some(c) = find(r"Damage is (doubled|tripled) (?:against|in) ([^.]+)\.") { o.insert("dmg".into(), json!(n(&c[0]))); c[1].clone() }
+        else if let Some(c) = find(r"against ([^.]+) are (\d+) times as likely") { o.insert("rate".into(), json!(n(&c[1]))); c[0].clone() }
+        else if let Some(c) = find(r"Effect and duration are (doubled|tripled) in ([^.]+)\.") { o.insert("buff".into(), json!(n(&c[0]))); o.insert("dur".into(), json!(n(&c[0]))); c[1].clone() }
+        else if let Some(c) = find(r"This effect is (doubled|tripled) (?:against|in|at|during|while in or on) ([^.]+)\.") { o.insert("buff".into(), json!(n(&c[0]))); c[1].clone() }
+        else if let Some(c) = find(r"(\d+) additional Attack Power against (\w+)") { o.insert("ap".into(), json!(n(&c[0]))); c[1].clone() }
+        else if let Some(c) = find(r"Attack Power against (\w+) by an additional (\d+)") { o.insert("ap".into(), json!(n(&c[1]))); c[0].clone() }
+        else if let Some(c) = find(r"attacks against (\w+) have a chance") { o.insert("only".into(), json!(true)); c[0].clone() }
+        else { return None };
+    let (mut mobs, mut kin, mut areas) = (0u32, 0u32, 0u32);
+    for w in Regex::new(r", and |, | and | or ").unwrap().split(&who.to_lowercase()) {
+        let w = w.trim();
+        let is = |name: &str| name.split('|').any(|x| w == x || w.strip_suffix('s') == Some(x) || w.starts_with(&format!("{x} ")) || w.starts_with(&format!("{x}s ")));
+        // "earth elementals" are no elementals of every kind
+        if let Some(k) = KIN.iter().position(|x| is(x)) { kin |= 1 << k } else if let Some(k) = MOBS.iter().position(|x| is(x)) { mobs |= 1 << k }
+        else if let Some(k) = AREAS.iter().position(|x| w.contains(x)) { areas |= 1 << k }
+    }
+    if mobs | kin | areas == 0 { return None }
+    for (k, v) in [("mobs", mobs), ("kin", kin), ("areas", areas)] { if v != 0 { o.insert(k.into(), json!(v)); } }
+    Some(Value::Object(o))
 }
 
 fn effects(i: &Value, id: u64, ty: usize, s: &Rows, hand: &Value, trig: &HashMap<u64, u64>) -> (Vec<Value>, String) {

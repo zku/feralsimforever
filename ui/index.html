@@ -136,6 +136,12 @@ p.wide{max-width:none;margin-bottom:12px}
 @media(max-width:760px){.lb{display:block;overflow-x:auto}.lb .rg div{width:120px}} .lb td{vertical-align:middle} .lb td:first-child{max-width:420px} .lb .rg{width:26%;text-align:left} .rg div{position:relative;height:16px} .rg i,.rg b,.rg u{position:absolute;display:block} .rg i{top:7px;height:2px;background:#6d8086} .rg b{top:3px;height:10px;border-radius:2px;background:#e8761a} .rg u{top:0;height:16px;width:2px;background:#e8eeec}
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px} .row[hidden]{display:none}
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px;margin-bottom:12px} .cols input,.keep input{flex:none} .cols label,.keep label{display:flex;align-items:baseline;padding:1px 0} .keep{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px 12px}
+/* the bosses, by raid: a raid is as wide as its bosses, so the small ones share a row */
+.raids{display:flex;flex-wrap:wrap;gap:12px 28px;margin:0 0 14px} .raids h3{margin:0 0 6px;font-size:13px;font-weight:400;color:var(--dim)} .raids>div>div{display:flex;flex-wrap:wrap;gap:3px} .raids>div{max-width:100%}
+.face{display:flex;flex-direction:column;align-items:center;gap:6px;width:77px;padding:8px 1px 6px;background:none;border-color:transparent;color:var(--dim);font-size:12px;line-height:1.2;text-align:center} .face[aria-pressed=true]{background:var(--raise);border-color:var(--druid);color:var(--text)}
+.face>span{position:relative;display:grid;place-items:center;width:56px;height:56px;flex:none;border-radius:50%;overflow:hidden;background:var(--deep);box-shadow:0 0 0 1px #000,0 0 0 2px var(--line);font-size:21px} .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .face svg{width:30px;height:30px} .face[aria-pressed=true]>span{box-shadow:0 0 0 1px #000,0 0 0 3px var(--druid)}
+.spot{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:4px 20px;align-items:end;padding-top:14px;border-top:1px solid var(--line);margin-bottom:12px} .spot .fields{grid-template-columns:repeat(2,minmax(0,1fr));grid-row:span 2;align-self:start} .places{display:flex;flex-wrap:wrap;gap:4px 18px} .places label{display:flex;align-items:baseline;padding:2px 0;white-space:nowrap}
+@media(max-width:700px){.spot{grid-template-columns:minmax(0,1fr);gap:10px}.raids>div:nth-child(-n+2){width:100%}.raids>div:nth-child(-n+2)>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.raids>div:nth-child(-n+2) .face{width:auto}}
 .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));grid-auto-rows:1fr;gap:8px} .tiles+p{margin-top:14px!important}
 .tile{display:flex;gap:9px;align-items:center;text-align:left;min-height:56px;padding:6px 12px 6px 9px;background:var(--tile,#1b2628);color:var(--dim);line-height:1.25} .tile .ic img{filter:grayscale(1) brightness(.6)}
 .tile small{display:block;font-size:12.5px;color:var(--dim)} .tile .v{margin-left:auto;font-style:normal;font-size:14.5px;white-space:nowrap} .tile.on .v{color:var(--druid);font-weight:600} .tile>span:nth-child(2){min-width:0}
@@ -237,6 +243,7 @@ function tipItem(id,ench,k,sx){
   if(s){const on=new Set(S.setup.gear.map(g=>g.id)),n=s.p.filter(p=>on.has(p[0])).length
     L.push(`<div class="y" style="margin-top:7px">${esc(i.set)} (${n}/${s.p.length})</div>`+s.p.map(([q,m])=>`<div class="set ${on.has(q)?'':'n'}">${esc(m)}</div>`).join('')+s.b.map(([c,t])=>`<div class="${n>=c?'g':'n'}">(${c}) ${esc(t)}</div>`).join(''))}
   if(i.src)L.push(`<div class="n" style="margin-top:6px">${esc(i.src)}${i.ph>1?`, phase ${i.ph}`:''}</div>`)
+  if(hereMore(i))L.push(`<div class="y" style="margin-top:6px">Stronger ${BOSS[S.setup.encounter.boss]?`against ${esc(BOSS[S.setup.encounter.boss].name)}`:'in this fight'}, which your numbers include</div>`)
   const d=D[id];if(U.tab=='Gear'&&d!==undefined&&id!=S.setup.gear[U.slot].id)L.push(`<hr><div class="${d>=0?'good':'bad'}">${sign(d)} DPS for you in this slot</div>`)
   if(i.note)L.push(`<div class="err">${esc(i.note)}</div>`)
   return L.map(l=>l[0]=='<'&&l.startsWith('<div')?l:`<div>${l}</div>`).join('')
@@ -918,13 +925,61 @@ function paintWorth(){
   for(const t of $$('[data-w]')){const w=W[t.dataset.w],o=$('.v',t);if(!o)continue;o.textContent=w?Math.abs(w.v)<.05?'0':w.on?w.v.toFixed(1):sign(w.v):'';o.className='v '+(w&&!w.on&&w.v>.05?'good':w&&w.v<-.05?'bad':'');t.dataset.tip=w?worthTip(t.dataset.w,$('.l',t).textContent):''}
   if($('#wsb')){$('#wsb').textContent=W.allb?`${W.allb.v.toFixed(0)} DPS together`:'Working out the values';$('#wsc').textContent=W.allc?`${W.allc.v.toFixed(0)} DPS together`:''}
 }
+// ------------------------------------------------------------ whom you fight, and where
+const TYPE=['Other','Beast','Demon','Dragonkin','Elemental','Giant','Humanoid','Mechanical','Undead']
+/// Kinds of creature by their number in wowsims, and the ones each type can be.
+const KINDS=['','Naga','Satyr','Aquatic','Earth elemental or golem','Fire elemental','Mountain giant','Swine','Plant','Troll','Orc','Ogre','Wolf','Worgen','Murloc','Furbolg','Dwarf','Dinosaur','Serpentine','Elf','Winged']
+const KINDOF=[[],[3,17,18,7,20,12],[2,20],[],[3,4,5,8],[4,6,8],[3,16,19,15,14,1,11,10,8,18,7,9,13],[],[17,19,9]]
+const PLACE=['','Forest and grassland','Mountainous','Snowy','Desert','Swamp','Wasteland','Haunted','Cavernous','Volcanic','Stronghold or city','By day','At night','In water']
+/// The raids: number in the game, name, type, kind of creature, kinds of place, and what else to know. Rooms and their places are from
+/// the game files. Portraits come from the picture server of Warcraft Logs, by the same number.
+const RAIDS=[['Hyjal Summit',[
+  [3337,'Bandalar',6,0,[1,2]],[3344,'Ancient of Decay',4,8,[1,2,7]],
+  [3339,'Time-Lost Battalion',0,0,[1,2,7],'A dragonkin, a giant and a humanoid, so no type is set. Choose the one you hit most.'],
+  [3340,'Sylvestris Dusksong',6,19,[1,2,7],'Stormwraith, who shares its health, is a winged beast.'],
+  [3338,'Old Gloomlurker',4,8,[1,2,5,7,8]],[3345,'Gharalis the Abyssal',8,17,[1,2,5,7,8]],[3346,'Kathris the Haunted',8,0,[1,2,5,7,8]],
+  [3341,'Anara Chillwind',6,0,[1,2,3]],[3342,'Elder Minderel',6,19,[1,2,3]],[3343,'Tracker Stillwind',6,19,[1,2,3]],
+  [3347,'Council of Thorns',6,19,[1,2],'Most of the council are elves.'],[3348,'Nythus the Dreambound',3,0,[1,2]],
+  [3349,'The Wild King',6,0,[1,2]]]],
+ ['The Barrow Deeps',[
+  [3491,'Chillhowl',1,0,[3,7,8]],[3486,'Elder Tangleclaw',6,15,[1,5,7,8]],[3489,'Khalith the Dreadspinner',1,0,[5,7,8]],
+  [3483,'Well of Sorrow',4,3,[1,5,7,8]],[3484,'Amethrax',5,4,[3,7,8]],[3487,"Del'lynar Songwood",6,0,[6,7,8,10]],
+  [3485,'Ravus and Darlissa',2,20,[6,7,8,10]],[3490,'Sonya Darkhallow',6,0,[3,7,8,10]],
+  [3488,'Umbrinoth',2,20,[6,7,8,10],'Which room he stands in is not certain yet, so check the biomes if one matters to you.']]],
+ ["Onyxia's Lair",[[1084,'Onyxia',3,0,[8,9],'The Natural flasks only work in Mount Hyjal and its raids, so they give nothing but Stamina here.']]]]
+const BOSS=Object.fromEntries(RAIDS.flatMap(([z,b])=>b.map(x=>[x[0],{id:x[0],name:x[1],type:x[2],kind:x[3],places:x[4],note:x[5]||'',raid:z}])))
+const bits=a=>a.reduce((m,n)=>m|1<<n-1,0), placesOf=e=>PLACE.map((_,n)=>n).filter(n=>n&&(e.areas||0)>>n-1&1)
+/// Whether something about this item only works, or works better, against this enemy in this place.
+const hereMore=(i,e=S.setup.encounter)=>{const t=e.mob_type?1<<e.mob_type-1:0,k=e.family?1<<e.family-1:0,a=e.areas||0;return!!i&&((i.vs||[]).some(x=>x[0]&&x[0]==e.mob_type)||(i.at||[]).some(x=>a>>x[0]-1&1)||(i.more||[]).some(m=>(m.mobs||0)&t||(m.kin||0)&k||(m.areas||0)&a))}
+const spotText=e=>{const p=placesOf(e).map(n=>PLACE[n].toLowerCase());return[e.mob_type?TYPE[e.mob_type]+(e.family?`, ${KINDS[e.family].toLowerCase()}`:''):'No type',p.length?p.join(', '):'no biome'].join('; ')}
+function bossPanel(){
+  const el=$('#boss');if(!el)return
+  const s=S.setup,e=s.encounter,b=BOSS[e.boss],kinds=[...new Set([...KINDOF[e.mob_type]||[],...e.family?[e.family]:[]])]
+  const face=(id,n,pic)=>`<button class="face" data-boss="${id}" aria-pressed="${(b?.id||0)==id}"><span>${pic}</span>${esc(n)}</button>`
+  const of=x=>face(x[0],x[1],`${esc(x[1].replace(/^(The|Old|Elder|Ancient of) /,'')[0])}<img src="https://assets.rpglogs.com/img/warcraft/bosses/${x[0]}-icon.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`)
+  const hand=face(0,'Set by hand','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 8h8M17 8h2M5 16h2M11 16h8"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>')
+  const worn=[...new Set(s.gear.map(g=>I[g.id]).filter(i=>hereMore(i)).map(i=>i.n))],box=n=>`<label><input type="checkbox" data-place="${n}" ${(e.areas||0)>>n-1&1?'checked':''}>${PLACE[n]}</label>`
+  el.innerHTML=`<h2 class="head">Boss<span>${esc(b?b.name:'Set by hand')}</span></h2><p class="dim small">Some items do more against one type of creature or in one kind of place. Choose the boss and they count, here and in every ranking.</p>
+  <div class="raids">${RAIDS.map(([z,l],n)=>`<div role="group" aria-label="${esc(z)}"><h3>${esc(z)}</h3><div>${l.map(of).join('')}</div></div>`).join('')}<div role="group" aria-label="Any other fight"><h3>Any other fight</h3><div>${hand}</div></div></div>
+  <div class="spot"><div class="fields"><label>Type<select id="mtype">${TYPE.map((n,i)=>`<option value="${i}" ${i==e.mob_type?'selected':''}>${n}</option>`).join('')}</select></label>
+  <label>Subtype<select id="mkind" ${kinds.length?'':'disabled'}><option value="0">None</option>${kinds.map(k=>[KINDS[k],k]).sort((a,b)=>a[0]<b[0]?-1:1).map(([n,k])=>`<option value="${k}" ${k==e.family?'selected':''}>${n}</option>`).join('')}</select></label></div>
+  <div class="places" role="group" aria-label="Biomes">${[1,2,3,4,5,6,7,8,9,10].map(box).join('')}</div><div class="places" role="group" aria-label="Time and water">${[11,12,13].map(box).join('')}</div></div>
+  <p class="small ${worn.length?'good':'dim'}" id="stronger">${worn.length?`Stronger here on your character: ${esc(worn.join(', '))}.`:e.mob_type||e.areas?'Nothing you wear changes in this fight.':'Without a type or a biome, these bonuses do not count.'}</p>${b?.note?`<p class="small dim">${esc(b.note)}</p>`:''}`
+  // drawn again after each choice, with the focus where it was
+  const set=(f,at)=>{f();bossPanel();$(at,$('#boss'))?.focus();changed(false)},own=()=>{e.boss=0}
+  $$('[data-boss]',el).forEach(x=>x.onclick=()=>set(()=>{const n=BOSS[x.dataset.boss];e.boss=n?.id||0;if(n){e.mob_type=n.type;e.family=n.kind;e.areas=bits(n.places)|(e.areas||0)&~1023}},`[data-boss="${x.dataset.boss}"]`))
+  $('#mtype').onchange=x=>set(()=>{own();e.mob_type=+x.target.value;if(!KINDOF[e.mob_type].includes(e.family))e.family=0},'#mtype')
+  $('#mkind').onchange=x=>set(()=>{own();e.family=+x.target.value},'#mkind')
+  // the time and the water go with any boss, the biomes are the boss's own; it is either day or night
+  $$('[data-place]',el).forEach(x=>x.onchange=()=>set(()=>{const n=+x.dataset.place;if(n<11)own();e.areas=(e.areas||0)^1<<n-1;if(x.checked&&(n==11||n==12))e.areas&=~(1<<(n==11?11:10))},`[data-place="${x.dataset.place}"]`))
+}
 function fightTab(){
   const s=S.setup,e=s.encounter,c=consAll(),on=id=>s.consumes.includes(id),one=ONE,what=consWhat,good=()=>true
   const chk=(o,k,l)=>`<label><input type="checkbox" data-o="${o}" data-k2="${k}" ${s[o][k]?'checked':''}>${l}</label>`
   const buff=(k,l)=>`<div role="button" tabindex="0" class="tile ${s.buffs[k]?'on':''}" data-b="${k}" data-w="b.${k}" aria-pressed="${!!s.buffs[k]}">${icon(TIP.icons.buff[k])}<span><span class="l">${named('spell',BSPELL[k],l)}</span><small>${BTIP[k]||''}</small></span><i class="v"></i></div>`
   const cons=(x,g)=>`<div role="button" tabindex="0" class="tile ${on(x.id)?'on':''}" data-cn="${x.id}" data-g="${g}" data-w="c.${x.id}" aria-pressed="${on(x.id)}">${icon(TIP.icons.cons[x.id])}<span><span class="l">${named('item',x.id,x.n)}</span><small>${esc(what(x))}</small></span><i class="v"></i></div>`
   const num=(k,l,x='')=>`<label>${l}<input type="number" data-n="${k}" value="${e[k]}" ${x}></label>`,grid=x=>`<div class="tiles">${x}</div>`,say=t=>`<p class="dim small" style="margin:0 0 6px;max-width:none">${t}</p>`
-  $('#tab').innerHTML=`<div class="stack"><section class="panel"><h2>Fight</h2><div class="fields">${num('duration','Length in seconds','min="5" max="900"')}${num('variation','Give or take','min="0"')}${num('armor','Boss armor')}<label>Boss type<select data-n="mob_type">${['Other','Beast','Demon','Dragonkin','Elemental','Giant','Humanoid','Mechanical','Undead'].map((n,i)=>`<option value="${i}" ${i==e.mob_type?'selected':''}>${n}</option>`).join('')}</select></label>${ROGUE?poisonHtml():''}${(ME.pick||[]).map(([k,l,o])=>`<label>${l}<select data-pick="${k}">${o.map(([v,n])=>`<option value="${v}" ${v==s[k]?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div>
+  $('#tab').innerHTML=`<div class="stack"><section class="panel" id="boss"></section><section class="panel"><h2>Fight</h2><div class="fields">${num('duration','Length in seconds','min="5" max="900"')}${num('variation','Give or take','min="0"')}${num('armor','Boss armor')}${ROGUE?poisonHtml():''}${(ME.pick||[]).map(([k,l,o])=>`<label>${l}<select data-pick="${k}">${o.map(([v,n])=>`<option value="${v}" ${v==s[k]?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div>
   <div class="cols" style="margin:14px 0 0">${ME.options.map(([k,l])=>chk('encounter',k,l)).join('')}${ME.own.map(([k,l])=>`<label><input type="checkbox" data-s1="${k}" ${s[k]?'checked':''}>${l}</label>`).join('')}</div>
   ${skillHtml()}</section>
   <section><h3 class="head">Raid buffs and boss debuffs<span id="wsb"></span></h3>${say('The number on a tile is its DPS on this character: what you would lose without it or, with a plus, what it would add.')}${grid(Object.entries(BUFF).map(([k,l])=>buff(k,l)).join('')+Object.entries(DEB).map(([k,l])=>buff(k,l)).join(''))}
@@ -942,7 +997,7 @@ function fightTab(){
   $$('[data-psn]').forEach(x=>x.onchange=()=>{s.poisons=[...(s.poisons||[0,0])];s.poisons[+x.dataset.psn]=+x.value;changed(false)})
   $$('[data-cn]').forEach(x=>x.onclick=()=>{const i=+x.dataset.cn,was=on(i),g=x.dataset.g;if(g){const ids=c.filter(one.find(o=>o[0]==g)[1]).map(y=>y.id);s.consumes=s.consumes.filter(y=>!ids.includes(y));$$(`[data-g="${g}"]`).forEach(y=>flip(y,false))}else{const kin=sameKind(i);s.consumes=s.consumes.filter(y=>y!=i&&(was||!kin.includes(y)));if(!was)kin.forEach(y=>{const t=$(`[data-cn="${y}"]`);if(t)flip(t,false)})}if(!was)s.consumes.push(i);flip(x,!was);changed(false)})
   $('#craid').onclick=()=>{s.consumes=RAID.slice();changed()};$('#cnone').onclick=()=>{s.consumes=[];changed()}
-  skillWire();paintWorth();showWorth()
+  bossPanel();skillWire();paintWorth();showWorth()
 }
 /// Poisons, one for each hand. Automatic takes what is best for the build; tried on every build of wowsims.
 const POISON=[[0,'Automatic'],[8928,'Instant Poison'],[8985,'Deadly Poison IV'],[20844,'Deadly Poison V, from a book'],[1,'None']]
@@ -1331,7 +1386,7 @@ async function rankings(step){
     rows.push(`g ${w.id}.${w.sfx||0}.${w.ench||0}`,`r ${d[0]===null?'-':Math.round(d[0]*10)} ${line.join(' ')}`)
   }
   const src=[...new Set([...used.values()].map(i=>i.src||''))];let last=0
-  const text=['feralsim 1','class '+ME.cls.toUpperCase(),'race '+s.race,'talents '+s.talents,'dps '+mine.dps.toFixed(1),'time '+Math.floor(Date.now()/1000),'seconds '+s.encounter.duration,'slots '+LAB.join('|'),...rows,...[...sfxs].map(([i,n])=>`f ${i} ${n}`),...src.map(x=>'s '+x),
+  const text=['feralsim 1','class '+ME.cls.toUpperCase(),'race '+s.race,'talents '+s.talents,'dps '+mine.dps.toFixed(1),'time '+Math.floor(Date.now()/1000),'seconds '+s.encounter.duration,...BOSS[s.encounter.boss]?['boss '+BOSS[s.encounter.boss].name]:[],'slots '+LAB.join('|'),...rows,...[...sfxs].map(([i,n])=>`f ${i} ${n}`),...src.map(x=>'s '+x),
     ...[...used.values()].sort((a,b)=>a.id-b.id).map(i=>{const l=`i ${(i.id-last).toString(36)} ${i.q} ${src.indexOf(i.src||'')} ${i.n}`;last=i.id;return l}),'end'].join('\n')
   const z=new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())
   let b='';for(let i=0;i<z.length;i+=8192)b+=String.fromCharCode(...z.subarray(i,i+8192))
@@ -1370,12 +1425,12 @@ async function readChar(text){
 }
 function partText(k,s){
   const same=PARTS.find(p=>p[0]==k)[2].every(f=>JSON.stringify(s[f])==JSON.stringify(S.setup[f])),n=s.gear?.filter(g=>g.id).length,e=s.gear?.filter(g=>g.ench).length
-  const t=k=='gear'?`${n} item${n==1?'':'s'}, ${e} enchant${e==1?'':'s'}`:k=='talents'?treePts(s.talents)+(same?'':`, you have ${treePts(S.setup.talents)} here`):k=='race'?s.race:k=='apl'?rotName(s.apl):k=='fight'?`${s.encounter.duration} seconds`:`${s.consumes.length} consumables`
+  const t=k=='gear'?`${n} item${n==1?'':'s'}, ${e} enchant${e==1?'':'s'}`:k=='talents'?treePts(s.talents)+(same?'':`, you have ${treePts(S.setup.talents)} here`):k=='race'?s.race:k=='apl'?rotName(s.apl):k=='fight'?`${s.encounter.duration} seconds${BOSS[s.encounter.boss]?`, ${BOSS[s.encounter.boss].name}`:''}`:`${s.consumes.length} consumables`
   return esc(t)+(same?', the same as here':'')
 }
 $('#io').onclick=()=>{
   $('#dlg').innerHTML=`<h2>Import</h2><p>Paste the text of the feralsim addon or the <a href="https://www.curseforge.com/wow/addons/wowsimsexporter" target="_blank" rel="noopener noreferrer">WowSims Exporter</a> addon, a JSON export of a wowsims character, or a character copied from this page.</p><textarea id="iot" rows="5" aria-label="Character to import" placeholder="Paste here"></textarea><div id="iop" aria-live="polite"></div><div class="row"><button class="go" id="ioi" disabled>Import</button>${WAS?'<button id="iou">Undo the last import</button>':''}<button data-x>Close</button></div>
-  <h2 style="margin-top:22px">Rankings for the game</h2><p>The <a href="https://zku.github.io/feralsimforever/FeralSim.zip">feralsim addon</a> shows on every item how much DPS it would add for this character, and where it ranks. This tries every item in every slot; copy the text and paste it into the addon with <code>/feralsim</code>.</p><div class="row"><button class="go" id="iar">Rank every item</button><span class="dim small" id="iap" aria-live="polite"></span></div>
+  <h2 style="margin-top:22px">Rankings for the game</h2><p>The <a href="https://zku.github.io/feralsimforever/FeralSim.zip">feralsim addon</a> shows on every item how much DPS it would add for this character, and where it ranks. This tries every item in every slot; copy the text and paste it into the addon with <code>/feralsim</code>.</p><p class="dim small">${BOSS[S.setup.encounter.boss]?`The ranking is for ${esc(BOSS[S.setup.encounter.boss].name)}.`:'The ranking is for no boss in particular.'} Choose the boss under Fight and buffs.</p><div class="row"><button class="go" id="iar">Rank every item</button><span class="dim small" id="iap" aria-live="polite"></span></div>
   <h2 style="margin-top:22px">Export</h2><p>Your whole character with rotation, buffs and fight, to keep or to share.</p><div class="row"><button id="ioc">Copy my character</button></div><details style="margin-top:10px"><summary>Show it as text</summary><textarea id="iox" rows="8" readonly aria-label="Your character as text"></textarea></details>`
   $('#iox').value=JSON.stringify(S.setup,null,1);$('#dlg').showModal();$('#iot').focus()
   $('#ioc').onclick=async()=>{const b=$('#ioc');try{await navigator.clipboard.writeText($('#iox').value);b.textContent='Copied'}catch{$('#dlg details').open=true;$('#iox').select();b.textContent='Copy the marked text'}}

@@ -223,6 +223,10 @@ impl Wowsims {
         p["equipment"]["items"] = s.gear.iter().map(|g| { let mut o = json!({}); if g.id > 0 { o["id"] = json!(g.id) } if g.ench > 0 { o["enchant"] = json!(g.ench) } if g.sfx > 1 { o["random_suffix"] = json!(g.sfx) } o }).collect();
         crate::class::dress(p, s);
         q["encounter"]["duration"] = json!(s.encounter.duration); q["encounter"]["duration_variation"] = json!(s.encounter.variation);
+        let (e, on) = (&s.encounter, |n: u32| s.encounter.areas >> (n - 1) & 1 == 1);
+        q["encounter"]["targets"][0]["mob_type"] = json!(e.mob_type); q["encounter"]["targets"][0]["creature_family"] = json!(e.family);
+        q["encounter"]["area_types"] = json!((1..=10).filter(|n| on(*n)).collect::<Vec<u32>>());
+        q["encounter"]["time_of_day"] = json!((11..=12).find(|n| on(*n)).unwrap_or(0)); q["encounter"]["in_water"] = json!(on(13));
         q["sim_options"] = json!({"iterations": fights, "random_seed": 11});
         let (i, o) = (at.join("in.json"), at.join("out.json"));
         std::fs::write(&i, q.to_string()).map_err(|e| e.to_string())?;
@@ -275,8 +279,9 @@ pub fn verify(mine: Option<Setup>) -> Result<Value, String> {
     let cases: Vec<Case> = serde_json::from_str(crate::class::REFERENCE).unwrap();
     let mut v: Vec<(String, Setup)> = presets::TALENTS.iter().map(|(n, t)| { let mut s = presets::default_setup(); s.talents = (*t).into(); (format!("Default {NAME}, {n}"), s) }).collect();
     if let Some(m) = mine {
-        // gear, talents and race of the user in the standard raid: what each buff does was checked separately
+        // gear, talents and race of the user against their kind of boss in the standard raid: what each buff does was checked separately
         let mut s = presets::default_setup(); s.gear = m.gear; s.talents = m.talents; s.race = m.race; s.encounter.duration = m.encounter.duration.clamp(60.0, 300.0);
+        (s.encounter.mob_type, s.encounter.family, s.encounter.areas) = (m.encounter.mob_type, m.encounter.family, m.encounter.areas);
         v.insert(0, ("Your gear, talents and race".into(), s));
     }
     let extra: Vec<Setup> = cases.into_iter().map(|c| c.setup).filter(|s| Fighter::new(s).is_ok()).collect();
