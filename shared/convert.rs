@@ -20,6 +20,8 @@ const ATTR: [&str; 5] = ["str", "agi", "sta", "int", "spi"];
 const W: u64 = 1; const SP: u64 = 2; const WF: u64 = 4; const SPELL: u64 = 8;
 /// A ranged ability, which some of a paladin's judgements count as.
 const FAR: u64 = 16;
+/// Any spell cast, whether or not it hits.
+const CASTS: u64 = 256;
 
 type Stats = BTreeMap<&'static str, f64>;
 /// Spell damage and what belongs to it count for classes that have spells.
@@ -35,6 +37,8 @@ fn conv(s: &Value, p: &Value) -> Stats {
     for v in o.values_mut() { *v = (*v * 1e4).round() / 1e4 }
     o
 }
+/// Set effects that a strike of Windfury Totem never sets off, as wowsims lists them.
+const DEAF: [u64; 2] = [450625, 450626];
 const MAGIC: &str = "sp holy shitp scritp shastep";
 fn any(s: &Stats, names: &str) -> bool { names.split(' ').chain(MAGIC.split(' ')).any(|n| s.get(n).map_or(false, |v| *v != 0.0)) }
 fn f(v: &Value) -> f64 { v.as_f64().unwrap_or(0.0) }
@@ -59,6 +63,24 @@ impl Rows {
     fn mask(&self, id: u64) -> Option<u64> {
         let pf = u(&self.get(id)?["ProcFlags"]["0"]);
         Some(if pf & 0x4 != 0 { W | WF } else { 0 } | if pf & 0x10 != 0 { SP } else { 0 } | if pf & 0x10000 != 0 { SPELL } else { 0 } | if class::SPELLS && pf & 0x100 != 0 { FAR } else { 0 })
+    }
+    /// The temporary effect a triggered spell puts on whoever wears the item, as an action.
+    fn boon(&self, id: u64) -> Option<Value> {
+        let r = self.get(id)?;
+        let (dur, mut st) = (f(&r["DurationMs"]) / 1000.0, Stats::new());
+        for e in self.fx(id) {
+            let (bp, mi) = (f(&e["BasePoints"]), e["Misc"].as_i64().unwrap_or(0));
+            let mut add = |k: &'static str| *st.entry(k).or_default() += bp;
+            match text(&e["Aura"]) {
+                "A_MOD_ATTACK_POWER" => add("ap"),
+                "A_MOD_STAT" => for (k, a) in ATTR.iter().enumerate() { if mi == -1 || mi == k as i64 { add(a) } },
+                "A_MOD_DAMAGE_DONE" if class::SPELLS && mi & 2 != 0 => add(if mi == 2 { "holy" } else { "sp" }),
+                _ if has(e, &HASTE) => add("hastep"),
+                _ if class::SPELLS && has(e, &CAST) => add("shastep"),
+                _ => {}
+            }
+        }
+        (dur > 0.0 && !st.is_empty()).then(|| json!({"t": "buff", "dur": dur, "stats": st, "max": u(&r["MaxStack"]).max(1)}))
     }
     /// Damage, bleed, buff and resource actions of a triggered spell.
     fn actions(&self, id: u64) -> Vec<Value> {
@@ -321,10 +343,17 @@ fn sets(src: &str, items: &[Value], s: &Rows) -> Value {
     }
     let (name, start, id) = (Regex::new(r#"Name:\s+"([^"]+)""#).unwrap(), Regex::new(r"\n\t\t(\d+):").unwrap(), Regex::new(if class::SPELLS { r"(?:MustFind|ExposeToAPL)\((\d+)\)" } else { r"MustFind\((\d+)\)" }).unwrap());
     let word = Regex::new(r"\b(dungeon\w+|pvp\w+)\b").unwrap();
+    let pieces = |body: &str| -> Vec<(u32, Vec<String>)> {
+        let at: Vec<_> = start.captures_iter(body).map(|c| (c.get(0).unwrap().start(), c.get(0).unwrap().end(), c[1].parse().unwrap_or(9))).collect();
+        at.iter().enumerate().map(|(k, a)| { let t = &body[a.1..at.get(k + 1).map_or(body.len(), |x| x.0)]; (a.2, id.captures_iter(t).map(|c| c[1].to_string()).chain(word.captures_iter(t).map(|c| c[1].to_string())).collect()) }).collect()
+    };
     for m in Regex::new(r"(?s)NewItemSet\((?:core\.)?ItemSet\{(.*?)\n\}\)").unwrap().captures_iter(src) {
-        let Some(n) = name.captures(&m[1]) else { continue };
-        let at: Vec<_> = start.captures_iter(&m[1]).map(|c| (c.get(0).unwrap().start(), c.get(0).unwrap().end(), c[1].parse().unwrap_or(9))).collect();
-        found.insert(n[1].into(), at.iter().enumerate().map(|(k, a)| { let t = &m[1][a.1..at.get(k + 1).map_or(m[1].len(), |x| x.0)]; (a.2, id.captures_iter(t).map(|c| c[1].to_string()).chain(word.captures_iter(t).map(|c| c[1].to_string())).collect()) }).collect());
+        if let Some(n) = name.captures(&m[1]) { found.insert(n[1].into(), pieces(&m[1])); }
+    }
+    // sets that share a function: `func arathiLeatherSet(id int32, name string)`, then `arathiLeatherSet(486, "...")`
+    for m in Regex::new(r"(?s)\nfunc (\w+Set)\(id int32, name string\)(.*?)\n\}\n").unwrap().captures_iter(src) {
+        let body = m[2].replace("\n\t\t\t", "\n\t\t");
+        for c in Regex::new(&format!(r#"= {}\(\d+, "([^"]+)"\)"#, &m[1])).unwrap().captures_iter(src) { found.insert(c[1].into(), pieces(&body)); }
     }
     let mut out = Map::new();
     for n in names {
@@ -357,7 +386,7 @@ fn bonus(ids: &[String], s: &Rows) -> Value {
                 "A_MOD_HIT_CHANCE" => add("hitp"), "A_MOD_POWER_REGEN" => add("mp5"),
                 "A_MOD_CRIT_PCT" if class::SPELLS => { add("critp"); *st.entry("scritp").or_default() += bp }
                 "A_MOD_CRIT_PCT" | "A_MOD_WEAPON_CRIT_PERCENT" => add("critp"),
-                "A_MOD_RATING" if mi & 0x80_0000 != 0 => add("exp"), "A_MOD_RATING" if mi & 224 != 0 => add("hit"),
+                "A_MOD_RATING" if mi & 0x80_0000 != 0 => add("exp"), "A_MOD_RATING" if mi & 224 != 0 => add("hit"), "A_MOD_RATING" if mi & 0x700 == 0x700 => add("crit"), "A_MOD_EXPERTISE" => add("expp"),
                 "A_MOD_MELEE_ATTACK_POWER_VERSUS" => vs.push(json!([(1..10).filter(|t| mi >> (t - 1) & 1 == 1).filter_map(mob).map(|t| 1u32 << (t - 1)).sum::<u32>(), {"ap": bp}])),
                 "A_ADD_FLAT_MODIFIER" if mi == 11 && u(&e["ClassFlags"]["Mask"]["1"]) == 0x8000_0000 => fx.push(json!({"k": "shift_cd", "s": -bp / 1000.0})),
                 m @ ("A_ADD_FLAT_MODIFIER" | "A_ADD_PCT_MODIFIER") if u(&e["ClassFlags"]["Family"]) == class::FAMILY => {
@@ -371,8 +400,15 @@ fn bonus(ids: &[String], s: &Rows) -> Value {
                 "A_MOD_SPELL_HIT_CHANCE" if class::SPELLS => add("shitp"), "A_MOD_SPELL_CRIT_CHANCE" if class::SPELLS => add("scritp"),
                 "A_PROC_TRIGGER_SPELL" => {
                     let r = s.get(id).unwrap();
-                    let (acts, m) = (s.actions(u(&e["TriggerID"])), s.mask(id).unwrap_or(0));
-                    if !acts.is_empty() && m != 0 { fx.push(json!({"k": "proc", "ch": (r["ProcChance"].as_f64().unwrap_or(100.0) / 100.0).min(1.0), "icd": f(&r["ICDMs"]) / 1000.0, "mask": m | s.dry(id), "act": acts})) }
+                    let (mut acts, m) = (s.actions(u(&e["TriggerID"])), s.mask(id).unwrap_or(0));
+                    acts.extend(s.boon(u(&e["TriggerID"])));
+                    // what listens to swings and spells at so many procs per minute rolls once for every cast, whether it hits
+                    let casts = f(&r["RPPM"]) != 0.0 && m & W != 0 && m & SPELL != 0 && text(&r["ProcHint"]).contains("ProcHintCastTrigger");
+                    let m = if casts { m & !SPELL | if class::SPELLS { CASTS } else { 0 } } else { m };
+                    let m = if DEAF.contains(&id) { m & !WF } else { m };
+                    let mut p = json!({"k": "proc", "icd": f(&r["ICDMs"]) / 1000.0, "mask": m | s.dry(id), "act": acts});
+                    if f(&r["RPPM"]) != 0.0 { p["ppm"] = r["RPPM"].clone() } else { p["ch"] = json!((r["ProcChance"].as_f64().unwrap_or(100.0) / 100.0).min(1.0)) }
+                    if !acts.is_empty() && m != 0 { fx.push(p) }
                 }
                 _ if has(e, &HASTE) => add("hastep"),
                 _ if class::SPELLS && has(e, &CAST) => add("shastep"),

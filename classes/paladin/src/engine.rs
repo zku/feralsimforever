@@ -43,6 +43,8 @@ pub(crate) const FAR: u32 = 16;
 pub(crate) const HOLY: u32 = 32;
 pub(crate) const VERDICT: u32 = 64;
 pub(crate) const GROUND: u32 = 128;
+/// any spell cast that costs mana, whether it lands or not
+pub(crate) const CASTS: u32 = 256;
 
 /// wyrand, one stream per purpose so that two gear sets see the same luck for the same swing or cast number
 #[derive(Clone, Copy)]
@@ -607,7 +609,7 @@ impl<'a, const LOG: bool> Sim<'a, LOG> {
                 (false, 0)
             }
         };
-        if !swift { self.procs(VERDICT, false, det, log) }
+        self.procs(if swift { CASTS } else { VERDICT | CASTS }, false, det, log);
         if land { self.landed(kind, true, kind == SPECIAL, false, det, log) }
         if f.refund > 0.0 && self.rx.f() < f.refund_p { self.gain_mana(f.refund * f.c_seal[s]) }
         if f.wild_sky > 0 { self.t[F_STRIKE] -= f.wild_sky }
@@ -648,6 +650,7 @@ impl<'a, const LOG: bool> Sim<'a, LOG> {
                 if me.saw && me.now < me.late { me.look = me.late; return false }
                 me.saw = false;
                 me.pay(f.c_seal[s], det);
+                me.procs(CASTS, false, det, log);
                 if me.up() != NONE { det.seal_up += (me.now - me.since[0]) as f64 * 1e-6 } else { det.seal_up += (me.t[F_SEAL] - me.since[0]).max(0) as f64 * 1e-6 }
                 me.since[0] = me.now;
                 me.seal = s;
@@ -689,6 +692,7 @@ impl<'a, const LOG: bool> Sim<'a, LOG> {
                     self.cons_next = self.now + S1;
                     self.mark = self.now + f.cons_ticks * S1 + 600_000;
                     if LOG { self.say(log, format!("Consecration cast  [mana {:.0}]", self.mana)) }
+                    self.procs(CASTS, false, det, log);
                     if self.rs.f() >= self.dv.smiss { self.landed(GROUND, true, false, false, det, log) }
                 }
                 Action::Shock => {
@@ -697,10 +701,11 @@ impl<'a, const LOG: bool> Sim<'a, LOG> {
                     self.t[F_SHOCK] = self.now + s.cd;
                     let more = if self.favor { 1.0 } else { 0.0 };
                     self.favor = false;
+                    self.procs(CASTS, false, det, log);
                     if self.cast(A_SHOCK, &s, Roll::Spell, more, det, log) { self.landed(MAGIC, true, false, false, det, log) }
                     self.avenge(det);
                 }
-                Action::Exorcism => { let s = f.exo; self.pay(s.cost, det); self.t[F_EXO] = self.now + s.cd; if self.cast(A_EXO, &s, Roll::Spell, 0.0, det, log) { self.landed(MAGIC, true, false, false, det, log) } self.avenge(det) }
+                Action::Exorcism => { let s = f.exo; self.pay(s.cost, det); self.t[F_EXO] = self.now + s.cd; self.procs(CASTS, false, det, log); if self.cast(A_EXO, &s, Roll::Spell, 0.0, det, log) { self.landed(MAGIC, true, false, false, det, log) } self.avenge(det) }
                 Action::Hammer => {
                     let s = f.hammer;
                     self.pay(s.cost, det);

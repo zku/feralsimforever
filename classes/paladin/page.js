@@ -1,6 +1,6 @@
 // What the page says about the retribution paladin, and what is particular to it there. Goes into ui/index.html.
 PAGES.paladin={title:'Paladin',one:'paladin',cls:'paladin',spec:'retribution',icon:'classicon_paladin',accent:'#f48cba',slot16:'Libram',off:'Off-hand',store:'feralsim-paladin',fights:32768,
-  raid:[13512,12451,12460,8410,250071,12217,18262,250351,12820,13444,12662],
+  raid:[13512,13454,13452,21546,12460,12451,8410,250071,12217,18262,13444,12662],
   extra:[{id:13444,n:'Major Mana Potion',type:1,d:'1350 to 2250 mana when low'},{id:12662,n:'Demonic Rune',type:91,d:'900 to 1500 mana when low'}],
   trees:['spell_holy_holybolt','spell_holy_devotionaura','spell_holy_auraoflight'],power:'Mana',
   up:i=>[['Seal up',pc(i.seal_up)],['Judgement on the boss',i.crusader_up>.0005?pc(i.crusader_up):null],['Vengeance on average',i.vengeance>.005?i.vengeance.toFixed(1)+' stacks':null],['Judgements',i.judges.toFixed(1)],['Seal of Command cast',i.seals[1]],['Seal of Righteousness cast',i.seals[2]],['Seal of Fury cast',i.seals[4]],['Stored copies lost at 3',i.echo_lost],['Divine Favor',i.favors],['Swift Judgement',i.swifts],['Mana potions',i.potions],['Runes',i.runes],['Mana spent',i.mana_spent.toFixed(0)],['Mana at the end',i.mana_end.toFixed(0)]].filter(x=>x[1]!==null&&(typeof x[1]!='number'||x[1]>.005)).map(([n,v])=>[n,typeof v=='number'?v.toFixed(1):v]),
@@ -37,6 +37,15 @@ PAGES.paladin={title:'Paladin',one:'paladin',cls:'paladin',spec:'retribution',ic
       gcd:[v=>`the global cooldown lasts at least ${secs(v)} more`,v=>v?`the global cooldown lasts more than ${secs(v)} longer`:'the global cooldown is running',v=>v?`the global cooldown ends within ${secs(v)}`:'the global cooldown is over',v=>`the global cooldown ends in less than ${secs(v)}`]}},
   facts:{'talent.command':['it needs the talent Seal of Command','only without the talent Seal of Command'],undead_or_demon:['only against undead and demons','only against anything but undead and demons'],two_handed:['it needs a two-hander','only without a two-hander'],assigned:['you have to keep a judgement on the boss','only if you keep no judgement on the boss']},
   fight:['encounter','judge_for','approach','extra','extra_dps'],
+  // what comparing with Warcraft Logs has shown, in totals
+  lessons:`<section class="panel"><h2>What real paladins do</h2><p>From 885 ranked Retribution kills on Warcraft Logs, December 2026. The 839 with Unsealed Wrath were simulated with the player's own gear, talents, consumables and fight length.</p>
+  <div class="g2"><div><table class="small"><tr><th>Boss</th><th>Fights</th><th>Real against simulated</th></tr>${[['Bandalar',93,139],['Old Gloomlurker',95,126],['Kathris the Haunted',91,121],['Ancient of Decay',99,115],['Anara Chillwind',88,112],['Sylvestris Dusksong',97,111],['Gharalis the Abyssal',88,107],['Onyxia',91,106],['Time-Lost Battalion',97,99]].map(([n,f,p])=>`<tr><td>${n}</td><td>${f}</td><td>${p}%</td></tr>`).join('')}</table><p class="small dim" style="margin:10px 0 0">The table shows the median player. Rankings hold the luckiest evenings, and a paladin has a lot of luck: one fight of 80 seconds lands 9% above or below the average as a rule. Consecration on adds does the rest. Single hits are 1 to 4% bigger than simulated.</p></div>
+  <ul style="margin:0;padding-left:20px;line-height:1.45"><li>They change seals just as the simulator says: 92% of the changes to Seal of Righteousness come with 3 stored copies, and 84% go back after one swing.</li>
+  <li>95% play Unsealed Wrath. The 42 with Holy Shock reach about the same rank on the same bosses.</li>
+  <li>Judgement is pressed every 8.0 seconds, right as it is ready. Consecration comes 5 to 6 times a minute, where 7 would be possible.</li>
+  <li>79% wear at least four pieces of the Soulforge set, for its spell power.</li>
+  <li>99% have the Flask of Supreme Power, 94% the Greater Arcane Elixir, 93% the Elixir of the Mongoose. Only 1% also drink the Elixir of Holy Power, which adds about 14 DPS.</li>
+  <li>63% drink a Major Spellblasting Potion. The Major Frenzy Potion adds about 1 DPS more, and in fights of three minutes or longer a Mana Potion adds more than either.</li></ul></div></section>`,
   icons:{'Extra attacks':'inv_sword_27'},
   /// The log of one paladin as events, with mana, Vengeance, the seal, Consecration and damage over time.
   follow(x){

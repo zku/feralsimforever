@@ -103,8 +103,8 @@ pub fn read_gear(v: &Value) -> (Vec<Gear>, f64, u32) {
 }
 /// Talents as `{id, rank}` lists. Warcraft Logs numbers them by trait entry, a fixed distance from the trait definitions
 /// the simulator's data has; some later talents sit at another distance, and a few on their own.
-/// Shifting Power; Flawless Execution, Lightning Reflexes, Relentless Strikes, Dual Wield Specialization.
-const MOVED: [(u32, u32); 5] = [(141188, 145859), (133482, 138268), (140697, 145370), (141295, 145964), (141297, 145965)];
+/// Shifting Power; Flawless Execution, Lightning Reflexes, Relentless Strikes, Dual Wield Specialization; Divine Strength, Turn Evil.
+const MOVED: [(u32, u32); 7] = [(141188, 145859), (133482, 138268), (140697, 145370), (141295, 145964), (141297, 145965), (141292, 145961), (141291, 145960)];
 pub fn read_talents(v: &Value) -> Option<String> {
     let mut b = [[0u8; 20]; 3];
     let mut any = false;

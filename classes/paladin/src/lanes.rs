@@ -634,9 +634,9 @@ impl<'a> Lanes<'a> {
         if DYN {
             if bits(hits) != 0 { self.procs(&t, 7 | HOLY, melee, now, vm) }
             for (k, p) in fi.procs.iter().enumerate() {
-                if p.mask & (MAGIC | FAR | VERDICT | GROUND) == 0 { continue }
+                if p.mask & (MAGIC | FAR | VERDICT | GROUND | CASTS) == 0 { continue }
                 let mut h = i(0);
-                if p.mask & MAGIC != 0 { h = h | (landed & (shock | exo)) } if p.mask & FAR != 0 { h = h | (landed & shot) } if p.mask & VERDICT != 0 { h = h | judge } if p.mask & GROUND != 0 { h = h | (landed & cons) }
+                if p.mask & MAGIC != 0 { h = h | (landed & (shock | exo)) } if p.mask & FAR != 0 { h = h | (landed & shot) } if p.mask & VERDICT != 0 { h = h | judge } if p.mask & CASTS != 0 { h = h | judge | sealing | cons | shock | exo } if p.mask & GROUND != 0 { h = h | (landed & cons) }
                 if bits(h) != 0 { self.set_off(k, h, f(p.p), now) }
             }
         }
@@ -685,6 +685,7 @@ impl<'a> Lanes<'a> {
         else {
             // Swift Judgement
             self.t[F_SWIFT][l] = now + f.swift_cd;
+            self.lane_procs(l, now, CASTS, false);
             let seal = if self.t[F_SEAL][l] > now { self.seal[l] as usize } else { NONE };
             let d = self.lane_derived(l);
             let (h, miss, luck, kind) = match seal { COMMAND => (H_JOC, d.miss, d.crit, SPECIAL), RIGHT => (H_JOR, d.rmiss, d.rcrit, FAR), FURY => (H_JOF, d.rmiss, d.rcrit, FAR), _ => { self.assigned(l, now); (NA, 1.0, 0.0, 0) } };

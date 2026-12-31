@@ -1,6 +1,7 @@
 //! Turns a character setup into the flat numbers the engine runs on. This follows the wowsims/forever stat order:
 //! raw sums, then percent multipliers, then each attribute floored before anything derives from it.
 use crate::apl::{self, Env, Program};
+use crate::engine::CASTS;
 use crate::data::{db, Act, Fx, St, K};
 use serde::{Deserialize, Serialize};
 
@@ -354,7 +355,10 @@ impl Fighter {
                     let p = if *ppm > 0.0 { ppm * if mask & 7 == 0 { 1.5 } else { speed } / 60.0 } else { *ch };
                     let a = acts(act, &mut buffs, &mut buff_names);
                     if a.is_empty() { continue }
-                    procs.push(Proc { mask: *mask, p: p as f32, icd: us(*icd), act: a, src: proc_names.len() });
+                    // one effect that swings set off at the weapon's speed and casts at theirs
+                    let both = *ppm > 0.0 && mask & CASTS != 0 && mask & 7 != 0;
+                    if both { procs.push(Proc { mask: CASTS, p: (ppm * 1.5 / 60.0) as f32, icd: us(*icd), act: a.clone(), src: proc_names.len() }); proc_names.push(name.clone()) }
+                    procs.push(Proc { mask: if both { mask & !CASTS } else { *mask }, p: p as f32, icd: us(*icd), act: a, src: proc_names.len() });
                     proc_names.push(name.clone());
                 }
                 // explosives wait for a moment without anything to press

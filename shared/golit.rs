@@ -43,7 +43,7 @@ impl<'a> Go<'a> {
         if let Ok(x) = t.parse::<i64>() { return Ok(x.into()) }
         if let Ok(x) = t.parse::<f64>() { return Ok(x.into()) }
         if t.is_empty() { return Err(format!("nothing where a value should be, at byte {a}")) }
-        Ok(Value::from(t.rsplit('.').next().unwrap()))
+        Ok(Value::from(t.split('|').map(|x| x.trim().rsplit('.').next().unwrap()).collect::<Vec<_>>().join(" | ")))
     }
     fn composite(&mut self) -> Result<Value, String> {
         self.i += 1;
