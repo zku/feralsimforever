@@ -102,12 +102,17 @@ fn sim(b: &str) -> Result<Value, String> {
     let (mean, se, speed) = mean_of(&r, 1, n / 16 + 1, watched);
     if stale(watched) { return Err("superseded".into()) }
     let nf = n as f64;
-    let rows: Vec<Value> = (0..NA).filter(|&k| x.by[k] > 0.0 || x.d.casts[k] > 0).map(|k| json!({"name": ANAME[k], "dps": x.by[k] / nf, "casts": x.d.casts[k] as f64 / nf, "hits": x.d.hits[k] as f64 / nf, "crits": x.d.crits[k] as f64 / nf, "avoided": x.d.avoided[k] as f64 / nf, "glances": x.d.glances[k] as f64 / nf})).collect();
-    let dur = f.dur;
-    Ok(json!({"dps": mean, "se": se, "speed": speed, "exact": {"dps": x.mean, "sd": x.sd, "lo": x.lo, "hi": x.hi, "bins": x.bins, "seconds": x.seconds}, "fights": n, "rows": rows, "sheet": f.sheet,
-        "info": x.d.info(nf, dur),
-        "buffs": f.buff_names.iter().zip(&x.d.buff_up).map(|(a, u)| json!({"name": a, "up": u / nf / dur})).collect::<Vec<_>>(),
-        "procs": f.proc_names.iter().zip(&x.d.proc_n).zip(&x.d.proc_dmg).map(|((a, k), d)| json!({"name": a, "n": *k as f64 / nf, "dps": d / nf / dur})).collect::<Vec<_>>()}))
+    let mut o = portrait(&f, &x.d, &x.by, nf);
+    let (to, more) = (o.as_object_mut().unwrap(), json!({"dps": mean, "se": se, "speed": speed, "exact": {"dps": x.mean, "sd": x.sd, "lo": x.lo, "hi": x.hi, "bins": x.bins, "seconds": x.seconds}, "fights": n}));
+    if let Value::Object(m) = more { to.extend(m) }
+    Ok(o)
+}
+/// What a character is and does in an average fight, out of the counts of `nf` fights.
+fn portrait(f: &Fighter, d: &Detail, by: &[f64; NA], nf: f64) -> Value {
+    let rows: Vec<Value> = (0..NA).filter(|&k| by[k] > 0.0 || d.casts[k] > 0).map(|k| json!({"name": ANAME[k], "dps": by[k] / nf, "casts": d.casts[k] as f64 / nf, "hits": d.hits[k] as f64 / nf, "crits": d.crits[k] as f64 / nf, "avoided": d.avoided[k] as f64 / nf, "glances": d.glances[k] as f64 / nf})).collect();
+    json!({"rows": rows, "sheet": f.sheet, "info": d.info(nf, f.dur),
+        "buffs": f.buff_names.iter().zip(&d.buff_up).map(|(a, u)| json!({"name": a, "up": u / nf / f.dur})).collect::<Vec<_>>(),
+        "procs": f.proc_names.iter().zip(&d.proc_n).zip(&d.proc_dmg).map(|((a, k), x)| json!({"name": a, "n": *k as f64 / nf, "dps": x / nf / f.dur})).collect::<Vec<_>>()})
 }
 fn log(b: &str) -> Result<Value, String> {
     #[derive(Deserialize)] struct Q { setup: Setup, #[serde(default)] fight: u64 }
@@ -116,35 +121,28 @@ fn log(b: &str) -> Result<Value, String> {
     let (dps, l) = Ready::new(&f).log(2, q.fight);
     Ok(json!({"dps": dps, "lines": l.iter().map(|x| json!([x.t, x.msg])).collect::<Vec<_>>()}))
 }
-/// Two characters in the same fights with the same luck: how often the first one wins, and one fight of the kind asked
-/// for, told event by event.
-fn duel(b: &str) -> Result<Value, String> {
-    #[derive(Deserialize)] struct Q { a: Setup, b: Setup, #[serde(default)] pick: String, #[serde(default)] skip: usize }
+/// Two characters over many fights: what each of them does on average, and how sure the difference of every ability is.
+fn versus(b: &str) -> Result<Value, String> {
+    #[derive(Deserialize)] struct Q { a: Setup, b: Setup, #[serde(default)] fights: u64 }
     let q: Q = serde_json::from_str(b).map_err(|e| e.to_string())?;
-    let mut b = q.b;
-    b.encounter = q.a.encounter.clone();
-    let (fa, fb) = (fighter(&q.a)?, fighter(&b).map_err(|e| format!("the rival: {e}"))?);
-    let (ra, rb) = (Ready::new(&fa), Ready::new(&fb));
-    const N: u64 = 4000;
-    const SEED: u64 = 21;
-    let run = |r: &Ready| -> Vec<f32> { each(N / 100, |c| { let mut v = vec![]; r.exact(SEED, c * 100, c * 100 + 100, &mut Detail::default(), &mut [0.0; NA], |x| v.push(x)); v }).concat() };
-    let (mut va, mut vb) = (run(&ra), run(&rb));
-    va.resize(N as usize, 0.0); vb.resize(N as usize, 0.0);
-    let (ma, mb) = (mean_all(&ra, 1, 1250).0, mean_all(&rb, 1, 1250).0);
-    let wins = va.iter().zip(&vb).filter(|(x, y)| x > y).count() as f64 / N as f64;
-    let sd = |v: &[f64]| { let m = v.iter().sum::<f64>() / v.len() as f64; (v.iter().map(|x| (x - m).powi(2)).sum::<f64>() / v.len() as f64).sqrt().max(1e-3) };
-    let d: Vec<f64> = va.iter().zip(&vb).map(|(x, y)| (x - y) as f64).collect();
-    let (sa, sdiff) = (sd(&va.iter().map(|x| *x as f64).collect::<Vec<_>>()), sd(&d));
-    // smaller is better: a typical fight has a normal lead and normal DPS, the others are about what they are named for
-    let score = |i: usize| match q.pick.as_str() {
-        "lucky" => -(va[i] as f64), "unlucky" => va[i] as f64, "close" => d[i].abs(), "upset" => if ma >= mb { d[i] } else { -d[i] },
-        _ => ((va[i] as f64 - ma) / sa).abs() + 2.0 * ((d[i] - (ma - mb)) / sdiff).abs(),
+    let f = [fighter(&q.a)?, fighter(&q.b).map_err(|e| format!("the other: {e}"))?];
+    let r = [Ready::new(&f[0]), Ready::new(&f[1])];
+    const PART: u64 = 256;
+    let groups = q.fights.clamp(4096, 1_000_000).div_ceil(PART);
+    // the same fights with the same luck for both, as far as that goes
+    let v = each(groups * 2, |i| { let (mut d, mut by) = (Detail::default(), [0.0; NA]); r[i as usize % 2].exact(2, i / 2 * PART, (i / 2 + 1) * PART, &mut d, &mut by, |_| {}); (d, by) });
+    let (mut d, mut by) = ([Detail::default(), Detail::default()], [[0.0; NA]; 2]);
+    for (i, (e, x)) in v.iter().enumerate() { d[i % 2].add(e); for k in 0..NA { by[i % 2][k] += x[k] } }
+    let nf = (groups * PART) as f64;
+    let sure = |of: &dyn Fn(&[f64; NA]) -> f64| {
+        let x: Vec<f64> = v.chunks(2).map(|g| (of(&g[1].1) - of(&g[0].1)) / PART as f64).collect();
+        let (n, m) = (x.len() as f64, x.iter().sum::<f64>() / x.len() as f64);
+        (m, (x.iter().map(|y| (y - m).powi(2)).sum::<f64>() / (n - 1.0) / n).sqrt())
     };
-    let mut order: Vec<usize> = (0..N as usize).collect();
-    order.sort_by(|x, y| score(*x).total_cmp(&score(*y)));
-    let i = order[q.skip % 200];
-    let tell = |f: &Fighter, r: &Ready, mean: f64| { let (dps, l) = r.log(SEED, i as u64); json!({"dps": dps, "mean": mean, "mana": f.sheet.mana, "sheet": f.sheet, "lines": l.iter().map(|x| json!([x.t, x.msg])).collect::<Vec<_>>()}) };
-    Ok(json!({"fight": i, "of": N, "wins": wins, "a": tell(&fa, &ra, ma), "b": tell(&fb, &rb, mb), "luck": va.iter().filter(|x| **x <= va[i]).count() as f64 / N as f64}))
+    let (diff, se) = sure(&|x| x.iter().sum());
+    let each_se: serde_json::Map<String, Value> = (0..NA).filter(|&k| by[0][k] > 0.0 || by[1][k] > 0.0).map(|k| (ANAME[k].to_string(), json!(sure(&|x| x[k]).1))).collect();
+    let side = |i: usize| { let mut o = portrait(&f[i], &d[i], &by[i], nf); o["dps"] = json!(by[i].iter().sum::<f64>() / nf); o };
+    Ok(json!({"fights": groups * PART, "a": side(0), "b": side(1), "diff": diff, "se": se, "each_se": each_se}))
 }
 fn weights(b: &str) -> Result<Value, String> {
     #[derive(Deserialize)] struct Q { setup: Setup, #[serde(default)] show: Option<u64> }
@@ -393,7 +391,7 @@ fn info() -> Value {
 pub fn call(path: &str, b: &str) -> Option<Result<Value, String>> {
     let mut p = path.split('/');
     Some(match p.next().unwrap_or("") {
-        "sim" => sim(b), "pulse" => Ok(pulse(b)), "log" => log(b), "weights" => weights(b), "mistakes" => mistakes(b), "rank" => rank(b), "points" => points(b), "variants" => variants(b), "duel" => duel(b), "check" => check(b), "count" => count(b), "info" => Ok(info()),
+        "sim" => sim(b), "pulse" => Ok(pulse(b)), "log" => log(b), "weights" => weights(b), "mistakes" => mistakes(b), "rank" => rank(b), "points" => points(b), "variants" => variants(b), "versus" => versus(b), "check" => check(b), "count" => count(b), "info" => Ok(info()),
         "bulk" => match p.next() { None => start(b), id => progress(id) },
         "swarm" => swarm(p.next(), p.next()),
         "stop" => job(p.next()).map(|j| { j.stop.store(true, Relaxed); json!({}) }),

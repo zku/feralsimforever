@@ -6,7 +6,7 @@
   const base = new URL('.', me).href, wasm = document.currentScript.dataset.wasm
   const cores = Math.max(1, Math.min(16, navigator.hardwareConcurrency || 4))
   // requests worth splitting, the most urgent first; a newer one replaces an older one of its kind
-  const RANK = { sim: 0, rank: 1, duel: 2, points: 3, weights: 3, mistakes: 3, variants: 4 }, SEARCH = 5
+  const RANK = { sim: 0, rank: 1, versus: 2, points: 3, weights: 3, mistakes: 3, variants: 4 }, SEARCH = 5
   let lead, crew = [], queue = [], next = 1, module
 
   class Copy {

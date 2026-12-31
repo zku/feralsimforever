@@ -12,9 +12,6 @@ PAGES.druid={title:'Feral druid',one:'cat',cls:'druid',spec:'feral',icon:'abilit
   own:[['prowl','Open from Prowl'],['pummeler','Open with the Manual Crowd Pummeler, then change weapons'],['prepull_clearcasting','Start with Clearcasting'],['bite_book','Ferocious Bite rank from the book']],
   // lanes of the strip of one fight
   lanes:[['Rip','#d8574b',/^Rip (applied|avoided)/],['Rake','#e08a80',/^Rake \(hit\)/],['Shred','#ff8a24',/^Shred/],['Claw','#ffb872',/^Claw/],['Bite','#f4e3b2',/^Ferocious/],['Shift','#6fb7e0',/^Shifting/],['Omen','#8fd6a8',/Clearcasting/]],
-  // head to head: what is kept up, the marked button, what is counted
-  bars:['Rip','Rake'],mark:/^Shifting Power/,marks:'Shifting Power',count:[['Shifting Power','Shifting Power'],['Rips','Rip'],['Bites','Ferocious Bite']],
-  dice:'the first special attack of each rolls the same number, and so on',
   help:[['energy, cp, mana','what you have now; cp is combo points'],['mana.missing','how much mana you are below full'],['fight.left, time','seconds until the boss dies, and since the pull'],['rip.missing, rake.missing, ff.missing','the bleed, or Faerie Fire, is not on the boss'],['rip.remains, rake.remains, ff.remains','seconds it still has on the boss'],['rip.down, rake.down','seconds since you noticed the bleed is gone'],['clearcasting, stealth','the next ability is free; you are in Prowl'],['shift.cd, innervate.cd, tea.cd, potion.cd, rune.cd, ff.cd','seconds until it is ready again, 0 when it is'],['buff.remains','seconds left on your longest trinket, proc or racial bonus']],
   consts:'cost.shred, cost.claw, cost.rake, cost.rip, cost.bite, cost.shift, talent.blood_frenzy, talent.predatory_discipline, talent.shredding_attacks, talent.ferocity, talent.shifting_power, behind, bleed_immune, fight.length, mana.max',
   sayActions:'shred, claw, rake, rip, bite, shift, ff, ravage, innervate, tea, potion, rune, pool (wait: nothing below it is pressed)',

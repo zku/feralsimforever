@@ -124,21 +124,10 @@ textarea{width:100%;resize:vertical}
 .says{margin:0;padding:0 0 0 30px} .says>li{padding:6px 8px;border-top:1px solid #2a383b;line-height:1.45} .says>li:hover,.says>li:focus-visible{background:var(--pane)} .says>li::marker{color:var(--dim)} .says b{color:#ffab5e;font-weight:600} .says ul{margin:2px 0 0;padding-left:18px}
 .ed .ln.off{opacity:.42} .ed .ln.off.at{opacity:.8} .says .off{list-style:none;counter-increment:list-item 0;color:#7e8a88} .rogue .says .off{color:#7d7b8b} .says .off b,.says .off code{color:inherit} .says .off small{display:block;font-size:13px;color:var(--dim)}
 .ed .ln.at{background:#3a4c50;box-shadow:0 0 0 2px #3a4c50}
-.chg{margin:4px 0 10px;padding-left:20px;max-height:260px;overflow:auto;line-height:1.5} main.wide{grid-template-columns:minmax(0,1fr)} main.wide #side{display:none}
-.race{position:relative;height:min(72vh,calc(100vh - 170px));min-height:430px;background:#05090c;border-radius:8px;overflow:hidden;margin-bottom:6px;color:#eef3f1} .race:fullscreen{height:100vh;border-radius:0} .race>canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none} .race.flat{height:260px;min-height:0}
-.nums{position:absolute;inset:0;pointer-events:none;overflow:hidden} .tr{position:absolute;left:0;top:0;opacity:0;white-space:nowrap;text-shadow:0 0 6px #05090c,0 1px 3px #05090c;font-variant-numeric:tabular-nums} .tr.head{font-size:14px;font-weight:600} .tr.pop{font-size:16px;font-weight:600} .tr.tick{font-size:12px;color:#7f979e} .tr.mark{font-size:14px;font-weight:600;padding:3px 9px;border-radius:5px;background:#0b1317b3;cursor:pointer} .tr.mark:hover{background:#22363e}
-.key2{max-width:none} .key2 i{display:inline-block;vertical-align:middle;margin:0 5px 0 8px;width:20px;height:3px;border-radius:2px;background:linear-gradient(90deg,#7a3408,#ff9a45,#fff)} .key2 .k2{background:#ff2a30} .key2 .k3{background:#ff6d90} .key2 .k4{width:11px;height:11px;border-radius:50%;background:none;border:2px solid #ffdf9a}
-.hud{position:absolute;top:12px;width:min(270px,34%);padding:9px 11px;background:#0b1317e0;border-radius:7px;font-size:13.5px} .h0{left:12px;border-top:3px solid #e8761a} .h1{right:12px;border-top:3px solid #4a9fd4}
-.who{display:flex;justify-content:space-between;gap:8px;margin-bottom:6px} .who b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .who .d{white-space:nowrap;font-variant-numeric:tabular-nums}
-.nrg{position:relative;height:15px;background:#0008;border-radius:3px;overflow:hidden} .nrg i{position:absolute;inset:0 auto 0 0;background:#d9c03f} .nrg em{position:absolute;inset:0;text-align:center;font-style:normal;font-size:11.5px;line-height:15px;color:#fff;text-shadow:0 1px 2px #000}
-.cps{display:flex;gap:4px;margin:6px 0} .cps i{flex:1;height:7px;border-radius:4px;background:#0009} .cps i.on{background:#ff5a3c;box-shadow:0 0 6px #ff5a3c99} .bleeds{display:flex;gap:6px} .bleeds span{position:relative;flex:1;height:17px;border-radius:3px;background:#0008;overflow:hidden;padding:0 6px;line-height:17px;font-size:12px;color:#93a3a3;isolation:isolate} .bleeds span.on{color:#fff} .bleeds i{position:absolute;inset:0 auto 0 0;background:#9d2f2a;z-index:-1}
-.casts{display:flex;gap:3px;height:28px;margin-top:7px;overflow:hidden} .casts .ic{width:28px;height:28px} .casts .crit{--f:#ffd54d;box-shadow:0 0 7px #ffc94d} .casts .miss{opacity:.4;filter:grayscale(1)}
-.gap{position:absolute;top:14px;left:50%;transform:translateX(-50%);margin:0;font-size:18px;font-weight:600;text-shadow:0 0 8px #05090c;white-space:nowrap;font-variant-numeric:tabular-nums} .y{color:#ffb56b} .g{color:#9fd6ff}
-.endcard{position:absolute;left:50%;top:16px;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 0 8px #05090c} .endcard b{display:block;font-size:28px;line-height:1.25} .endcard[hidden]{display:none}
-.ctl{position:absolute;left:0;right:0;bottom:0;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 12px;background:linear-gradient(#0b131700,#0b1317d9 35%)} .ctl #lead{flex:1 1 260px;width:auto;min-width:180px;cursor:pointer;touch-action:none} #play{width:46px;height:40px;padding:0} #clock{min-width:88px;text-align:center;font-variant-numeric:tabular-nums}
-.mom{list-style:none;margin:0;padding:0} .mom button{width:100%;text-align:left;margin-bottom:6px} .racebar .lead{margin-left:auto;font-size:15px}
-p.wide{max-width:none;margin-bottom:12px} .side2{display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr;gap:16px;min-width:0} #swarm .view{position:relative;margin:14px 0 8px;height:clamp(380px,56vh,620px);background:radial-gradient(#16242a,#0b1215);border-radius:8px;overflow:hidden} #swarm canvas{width:100%;height:100%;touch-action:none;cursor:grab} .tags{position:absolute;inset:0;pointer-events:none;overflow:hidden} .tag{position:absolute;left:0;top:0;font-size:12px;color:#93a6a5;white-space:nowrap} .tag.top{font-size:17px;font-weight:600;color:#ffd58a;text-shadow:0 0 6px #000}
-@media(max-width:900px){.hud{width:44%;font-size:12px;top:44px}.gap{top:10px;font-size:15px}.casts{display:none}.endcard{top:auto;bottom:130px;width:92%}.racebar .lead{margin-left:0}}
+.chg{margin:4px 0 10px;padding-left:20px;max-height:260px;overflow:auto;line-height:1.5}
+p.wide{max-width:none;margin-bottom:12px}
+#dlg:has(#vb){width:min(940px,96vw)} .vd{margin:12px 0;max-width:none} .vf{margin-top:14px} #vb .lead{max-width:none} .vt td,.vt th{white-space:nowrap} .vt td:first-child{white-space:normal} .vt .db{width:17%;padding-left:16px} .db div{position:relative;height:20px} .db div::before{content:'';position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--line)} .db i{position:absolute;top:5px;height:10px;border-radius:2px;background:currentColor;opacity:.75} .vt .tot td{font-weight:600;border-top-color:var(--line)} .vg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:0 28px;margin-bottom:12px}
+@media(max-width:700px){.vt .mo,.vt .db{display:none} .vt td,.vt th{padding-left:4px;padding-right:4px} .vt td:first-child,.vt th:first-child{padding-left:0} .vt td:first-child>:first-child:not(.w){display:none} #vo{max-width:100%}} #swarm .view{position:relative;margin:14px 0 8px;height:clamp(380px,56vh,620px);background:radial-gradient(#16242a,#0b1215);border-radius:8px;overflow:hidden} #swarm canvas{width:100%;height:100%;touch-action:none;cursor:grab} .tags{position:absolute;inset:0;pointer-events:none;overflow:hidden} .tag{position:absolute;left:0;top:0;font-size:12px;color:#93a6a5;white-space:nowrap} .tag.top{font-size:17px;font-weight:600;color:#ffd58a;text-shadow:0 0 6px #000}
 .panel>h3:first-child:not(.head){font-size:18px;margin-bottom:8px} #rk,#r1,#r2{flex:1 1 120px;min-width:0;width:auto!important}
 .steps{max-width:78ch;padding-left:22px;line-height:1.6} .lead{font-size:16.5px;line-height:1.5} .filt{padding-bottom:10px;border-bottom:1px solid var(--line)}
 .two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 26px} @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}} figure{margin:6px 0 0} figcaption{font-size:14px;margin-bottom:6px}
@@ -268,12 +257,12 @@ document.addEventListener('scroll',hideTip,true)
 function save(){try{localStorage.setItem(ME.store,JSON.stringify(S))}catch{}}
 function fresh(){return{setup:{...clone(INFO.setup),consumes:RAID.slice()},bulk:{only:false,slots:LAB.map(()=>[]),talents:[],rot:[],free:true,num:false,allrot:true,maxil:80,phase:1,lock:[],ban:[],must:{talents:[],items:[],enchants:[],stats:[]},fights:ME.fights},sets:{}}}
 let PREV=null
-let timer,seq=0,last=null,prev=null,simmed=''
+let timer,seq=0,last=null,prev=null,simmed='',moved=false
 /// Anything about the character changed: save, redraw, simulate.
 function changed(redraw=true){save();if(redraw)draw();clearTimeout(timer);timer=setTimeout(simulate,60)}
 async function simulate(fights,show){
   const me=++seq,q={setup:S.setup},key=JSON.stringify(S.setup);if(fights)q.fights=fights;if(show)q.show=show.range
-  try{const r=await api('sim',q);if(me!=seq)return;if(show){await show.end();if(me!=seq)return}if(simmed&&simmed!=key)PREV=JSON.parse(simmed);simmed=key;prev=last;last=r;side()}catch(e){if(me==seq){$('#side').innerHTML=`<h2>Cannot simulate</h2><p class="err">${esc(e.message)}</p>`}}
+  try{const r=await api('sim',q);if(me!=seq)return;if(show){await show.end();if(me!=seq)return}moved=!!simmed&&simmed!=key;if(moved)PREV=JSON.parse(simmed);simmed=key;prev=last;last=r;side()}catch(e){if(me==seq){$('#side').innerHTML=`<h2>Cannot simulate</h2><p class="err">${esc(e.message)}</p>`}}
   if(U.tab=='Gear'){races();deltas()}
   if(U.tab=='Fight and buffs')showWorth()
 }
@@ -284,10 +273,10 @@ function side(){
   const r=last;if(!r)return
   const d=prev?r.dps-prev.dps:0, m=Math.max(...r.rows.map(x=>x.dps)), x=r.exact, i=r.info, s=r.sheet
   $('#side').innerHTML=`<div class="dps">${r.dps.toFixed(1)}<small>DPS</small></div>
-  <p class="small dim" style="margin-top:6px">${Math.abs(d)>.05?`<span class="${d>0?'good':'bad'}">${sign(d)} from the last change</span><br>`:''}±${(r.se*1.96).toFixed(2)} from ${big(r.fights)} fights at ${big(r.speed)} a second. A single fight lands between ${(x.dps-1.96*x.sd).toFixed(0)} and ${(x.dps+1.96*x.sd).toFixed(0)}.${levelOf()=='Flawless'?'':`<br>With the mistakes of ${levelOf()?`${/^A/.test(levelOf())?'an':'a'} ${levelOf().toLowerCase()} player`:'your own setting'}. <button class="link" data-a="skill">Change</button>`}</p>
+  <p class="small dim" style="margin-top:6px">${moved&&Math.abs(d)>.05?`<span class="${d>0?'good':'bad'}">${sign(d)} from the last change</span> <button class="link" data-a="why">Why?</button><br>`:''}±${(r.se*1.96).toFixed(2)} from ${big(r.fights)} fights at ${big(r.speed)} a second. A single fight lands between ${(x.dps-1.96*x.sd).toFixed(0)} and ${(x.dps+1.96*x.sd).toFixed(0)}.${levelOf()=='Flawless'?'':`<br>With the mistakes of ${levelOf()?`${/^A/.test(levelOf())?'an':'a'} ${levelOf().toLowerCase()} player`:'your own setting'}. <button class="link" data-a="skill">Change</button>`}</p>
   <canvas id="hist" height="54" role="img" aria-label="Distribution of DPS over single fights"></canvas>
   <table class="src" style="margin-top:10px"><tr><th>Source</th><th>DPS</th><th>Share</th><th>Uses</th><th>Crit</th></tr>${r.rows.slice().sort((a,b)=>b.dps-a.dps).map(q=>{const h=q.hits+q.crits+q.glances;return`<tr><td>${icon(TIP.icons.ability[q.name],'m')}<span class="w">${esc(q.name.replace(' Totem',''))}<div class="bar ${/Rip|bleed|Rupture|Garrote/.test(q.name)?'b':''}" style="width:${100*q.dps/m}%"></div></span></td><td>${q.dps.toFixed(1)}</td><td>${(100*q.dps/x.dps).toFixed(0)}%</td><td>${q.casts||h?(q.casts||h).toFixed(1):''}</td><td>${h?(100*q.crits/h).toFixed(0)+'%':''}</td></tr>`}).join('')}</table>
-  <div class="acts" style="margin-top:14px"><button data-a="weights">Stat weights</button><button data-a="worth">Buff values</button><button data-a="slips">What mistakes cost</button><button data-a="log">Watch one fight</button><button data-a="more">1 million fights</button></div>
+  <div class="acts" style="margin-top:14px"><button data-a="weights">Stat weights</button><button data-a="worth">Buff values</button><button data-a="slips">What mistakes cost</button><button data-a="log">Watch one fight</button><button data-a="versus">Compare</button><button data-a="more">1 million fights</button></div>
   <div id="extra"></div>
   <h3>Uptime and resources</h3><table>${[...ME.up(i),...r.buffs.map(b=>[b.name,pc(b.up)]),...r.procs.map(b=>[b.name+' procs',b.n.toFixed(1)])].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join('')}</table>
   <h3>${ME.sheet[0]}</h3><table>${ME.sheet[1](s).map(([a,b])=>`<tr><td>${a}</td><td>${typeof b=='number'?+b.toFixed(1):b}</td></tr>`).join('')}</table>`
@@ -507,6 +496,8 @@ const acts={
     }finally{b.disabled=false}
   },
   async more(b){b.disabled=true;b.textContent='Simulating';await simulate(1e6,rain(1e6))},
+  async why(){versus('prev')},
+  async versus(){versus()},
   async log(){U.fight=(U.fight??-1)+1;logData=await api('log',{setup:S.setup,fight:U.fight});showLog()}
 }
 $('#side').onclick=e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.a](b).catch(x=>alertBox(x.message))}
@@ -530,9 +521,9 @@ function alertBox(m){$('#dlg').innerHTML=`<p>${esc(m)}</p><button data-x>Close</
 $('#dlg').onclick=e=>{if(e.target.closest('[data-x]')||e.target==$('#dlg'))$('#dlg').close()}
 
 // ------------------------------------------------------------ tabs
-const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fightTab,'Find the best':bulkTab,'Real logs':logTab,'Head to head':raceTab}
+const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fightTab,'Find the best':bulkTab,'Real logs':logTab}
 if(WEB)delete TABS['Real logs'] // needs a key that must not leave the computer
-function draw(){leaveRace();$('main').classList.toggle('wide',U.tab=='Head to head');$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()}
+function draw(){$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()}
 $('#nav').onclick=e=>{if(e.target.tagName=='BUTTON'){U.tab=e.target.textContent;U.add=false;draw();scrollTo(0,0)}}
 /// The random suffix an item was given, and the ones worth looking at: none of the others has as much of everything.
 const SF=g=>g&&g.sfx?I[g.id]?.sfx?.find(x=>x[0]==g.sfx):null, sfn=g=>{const x=SF(g);return x?' '+x[1]:''}
@@ -1056,15 +1047,13 @@ function results(){
   const el=$('#res');if(!el||!J)return;const v=J.v;if(!v){el.innerHTML='<p>Starting.</p>';return}
   if(v.error){el.innerHTML=`<p class="err">${esc(v.error)}</p>`;return}
   const B=J.base
-  // rings and trinkets have no order: line them up with what they are compared to
-  const line=(n,o)=>{const g=n.gear.slice(),m=(a,b)=>(a.id==b.id)*2+(a.ench==b.ench);for(const k of[10,12])if(m(g[k+1],o[k])+m(g[k],o[k+1])>m(g[k],o[k])+m(g[k+1],o[k+1]))[g[k],g[k+1]]=[g[k+1],g[k]];return g}
-  const bk=(n,to=B)=>line(n,to.gear).map((g,k)=>{const o=to.gear[k];if(g.id==o.id&&g.ench==o.ench&&g.sfx==o.sfx)return'';return`<span class="chip ${g.id==o.id?'plain':''}">${g.id==o.id?`<span class="dim small">${LAB[k]}</span>`:''} ${g.id==o.id?esc(g.sfx!=o.sfx?SF(g)?.[1]||'no suffix':ename(g.ench,k)):(g.id?nameI(g,k):`<span class="dim">${LAB[k]} empty</span>`)+(g.ench!=o.ench&&EN(g.ench,k)?` <small class="dim">${esc(ename(g.ench,k))}</small>`:'')}${g.id!=o.id&&g.id?`<button class="bare" data-ban="${g.id}" data-tip="Never use this item in a search" aria-label="Never use this item in a search">×</button>`:''}</span>`}).join('')
-  const top=v.rows[0]&&{...v.rows[0],gear:line(v.rows[0],B.gear)}
+  const bk=(n,to=B)=>lineUp(n.gear,to.gear).map((g,k)=>{const o=to.gear[k];if(g.id==o.id&&g.ench==o.ench&&g.sfx==o.sfx)return'';return`<span class="chip ${g.id==o.id?'plain':''}">${g.id==o.id?`<span class="dim small">${LAB[k]}</span>`:''} ${g.id==o.id?esc(g.sfx!=o.sfx?SF(g)?.[1]||'no suffix':ename(g.ench,k)):(g.id?nameI(g,k):`<span class="dim">${LAB[k]} empty</span>`)+(g.ench!=o.ench&&EN(g.ench,k)?` <small class="dim">${esc(ename(g.ench,k))}</small>`:'')}${g.id!=o.id&&g.id?`<button class="bare" data-ban="${g.id}" data-tip="Never use this item in a search" aria-label="Never use this item in a search">×</button>`:''}</span>`}).join('')
+  const top=v.rows[0]&&{...v.rows[0],gear:lineUp(v.rows[0].gear,B.gear)}
   // the 3D view lives in a box of its own, which redrawing the list leaves alone
   let box=$('#swarm');if(!box){el.insertAdjacentHTML('beforebegin','<div id="swarm"></div>');box=$('#swarm')}const think=S.think!==false;if(think)watchSearch(box)
   el.innerHTML=`<h2 style="margin-top:14px">${why[J.kind]}</h2><p>${v.done?`Done: ${big(v.built)} characters and ${big(v.fights)} fights in ${v.seconds.toFixed(1)} s.`:`${esc(v.phase[0].toUpperCase()+v.phase.slice(1))}: ${big(v.total)} candidates${v.alive?`, ${big(v.alive)} still in`:''}. ${big(v.fights)} fights so far.`} ${v.done?'':'<button id="stop">Stop</button>'} <button id="think" aria-pressed="${think}">${think?'Hide the view':'Watch it think'}</button></p>${v.done?'':`<div class="prog"><i style="width:${(100*v.progress).toFixed(0)}%"></i></div>`}
   ${v.missing?.length?`<p class="small dim">What you have now does not meet your rules itself. It lacks ${esc(v.missing.join(', '))}.</p>`:''}
-  ${v.rows.length?`<table class="rank"><tr><th></th><th>DPS</th><th>Against yours</th><th>Behind the best</th><th class="l">What changes</th><th></th></tr>${v.rows.slice(0,50).map((r,i)=>{const same=!bk(r)&&r.talents==B.talents&&r.apl==B.apl,rn=rotName(r.apl);return`<tr class="${same?'cur':''}"><td>${i+1}</td><td>${r.dps.toFixed(1)}</td><td class="${r.vs_base>.05?'good':r.vs_base<-.05?'bad':''}">${same?'':sign(r.vs_base)+` <small class="dim">±${(1.96*r.vs_base_se).toFixed(1)}</small>`}</td><td>${i?(-r.vs_top).toFixed(1)+` <small class="dim">±${(1.96*r.vs_top_se).toFixed(1)}</small>`:''}</td><td class="l">${same?'what you have now':i&&J.kind=='bulk'?`<span class="dim small">like 1, but</span> ${bk(r,top)}`:bk(r)}${r.talents!=(i&&J.kind=='bulk'?top:B).talents&&!same?`<span class="chip plain" title="${esc(r.talents)}">${esc(INFO.talents.find(x=>x.talents==r.talents)?.name||talDiff((i&&J.kind=='bulk'?top:B).talents,r.talents))}</span>`:''}${r.apl!=(i&&J.kind=='bulk'?top:B).apl&&!same?`<span class="chip plain">${rn=='Edited'?(rotKin(r.apl)?esc(rotKin(r.apl).name)+': '+esc(numDiff(rotKin(r.apl).text,r.apl)):esc(numDiff((i&&J.kind=='bulk'?top:B).apl,r.apl))):esc(rn)}</span>`:''}</td><td style="white-space:nowrap">${same?'':`<button data-use="${i}">Use</button> <button data-race="${i}" data-tip="Race this one against your ${ME.one}">Race</button>`}</td></tr>`}).join('')}</table>`:''}`
+  ${v.rows.length?`<table class="rank"><tr><th></th><th>DPS</th><th>Against yours</th><th>Behind the best</th><th class="l">What changes</th><th></th></tr>${v.rows.slice(0,50).map((r,i)=>{const same=!bk(r)&&r.talents==B.talents&&r.apl==B.apl,rn=rotName(r.apl);return`<tr class="${same?'cur':''}"><td>${i+1}</td><td>${r.dps.toFixed(1)}</td><td class="${r.vs_base>.05?'good':r.vs_base<-.05?'bad':''}">${same?'':sign(r.vs_base)+` <small class="dim">±${(1.96*r.vs_base_se).toFixed(1)}</small>`}</td><td>${i?(-r.vs_top).toFixed(1)+` <small class="dim">±${(1.96*r.vs_top_se).toFixed(1)}</small>`:''}</td><td class="l">${same?'what you have now':i&&J.kind=='bulk'?`<span class="dim small">like 1, but</span> ${bk(r,top)}`:bk(r)}${r.talents!=(i&&J.kind=='bulk'?top:B).talents&&!same?`<span class="chip plain" title="${esc(r.talents)}">${esc(INFO.talents.find(x=>x.talents==r.talents)?.name||talDiff((i&&J.kind=='bulk'?top:B).talents,r.talents))}</span>`:''}${r.apl!=(i&&J.kind=='bulk'?top:B).apl&&!same?`<span class="chip plain">${rn=='Edited'?(rotKin(r.apl)?esc(rotKin(r.apl).name)+': '+esc(numDiff(rotKin(r.apl).text,r.apl)):esc(numDiff((i&&J.kind=='bulk'?top:B).apl,r.apl))):esc(rn)}</span>`:''}</td><td style="white-space:nowrap">${same?'':`<button data-use="${i}">Use</button> <button data-why="${i}" data-tip="Which abilities the difference comes from">Why?</button>`}</td></tr>`}).join('')}</table>`:''}`
   if($('#stop'))$('#stop').onclick=()=>api('stop/'+J.id,{})
   $('#think').onclick=()=>{S.think=!think;save();if(!S.think)stopSwarm(true);results()}
   // the settings stay open above, so go to the first results once, when there is something to see
@@ -1074,7 +1063,7 @@ function talDiff(a,b){const p=parseT(a),q=parseT(b),o=[];T.forEach((t,i)=>t.t.fo
 function numDiff(a,b){const p=s=>Object.fromEntries([...s.matchAll(/^let (\w+)\s*=\s*([\d.]+)\s*(?:#.*)?$/gm)].map(m=>[m[1],m[2]])),x=p(a),y=p(b),d=Object.keys(y).filter(k=>x[k]!=y[k]);return d.length?d.map(k=>`${k} ${y[k]}`).join(', '):'edited rotation'}
 $('#tab').addEventListener('click',e=>{
   const u=e.target.closest('[data-use]');if(u){const r=J.v.rows[+u.dataset.use];S.setup.gear=clone(r.gear);D={};S.setup.talents=r.talents;S.setup.apl=r.apl;changed(false);u.textContent='In use';side()}
-  const g=e.target.closest('[data-race]');if(g){const r=J.v.rows[+g.dataset.race];return raceWith(`Search result ${+g.dataset.race+1}`,{...clone(S.setup),gear:clone(r.gear),talents:r.talents,apl:r.apl})}
+  const g=e.target.closest('[data-why]');if(g){const r=J.v.rows[+g.dataset.why];return versus('row',J.base,['Last search','row',`result ${+g.dataset.why+1}`,{...clone(J.base),gear:clone(r.gear),talents:r.talents,apl:r.apl}])}
   const b=e.target.closest('[data-ban]');if(b){const i=+b.dataset.ban;if(!S.bulk.ban.includes(i))S.bulk.ban.push(i);save();if(S.bulk.only)S.bulk.slots=S.bulk.slots.map(s=>s.filter(x=>x!=i));bulkTab()}
 })
 
@@ -1096,137 +1085,68 @@ async function watchSearch(box){
     w.poll=setTimeout(ask,120)};ask()
 }
 
-// ------------------------------------------------------------ head to head
-let RC=null
-const G2={rival:null,pick:'',skip:0,speed:2,detail:1,...(()=>{try{return JSON.parse(localStorage.getItem(ME.store+'-race')||'{}')}catch{return{}}})()}
-const keepRace=()=>{try{localStorage.setItem(ME.store+'-race',JSON.stringify({rival:G2.rival,pick:G2.pick,speed:G2.speed,detail:G2.detail}))}catch{}}
-let CUSTOM=null
-function raceWith(name,setup){CUSTOM={name,setup};G2.rival='custom';G2.skip=0;U.tab='Head to head';draw();scrollTo(0,0)}
-/// Everyone your character can race, as [group, key, name, setup].
-function rivals(){
-  const s=S.setup,o=[],own=norm(s.apl);if(CUSTOM)o.push(['Chosen','custom',CUSTOM.name,CUSTOM.setup])
-  if(PREV)o.push([`Your ${ME.one}`,'prev',`Your ${ME.one} before the last change`,PREV]);if(J?.v?.rows?.length)o.push([`Your ${ME.one}`,'top','Best of the last search',{...s,gear:J.v.rows[0].gear,talents:J.v.rows[0].talents,apl:J.v.rows[0].apl}])
-  for(const[n,x]of Object.entries(S.rivals||{}))o.push([`Saved ${ME.one}s`,'s:'+n,n,x])
-  for(const r of INFO.rotations)if(norm(r.text)!=own)o.push([`Your ${ME.one} with another rotation`,'r:'+r.name,r.name,{...s,apl:r.text}])
-  for(const t of INFO.talents)if(t.talents!=s.talents)o.push([`Your ${ME.one} with other talents`,'t:'+t.name,t.name,{...s,talents:t.talents}])
-  o.push(['Others','default',`The default ${ME.one}`,{...clone(INFO.setup),consumes:s.consumes,buffs:s.buffs,encounter:s.encounter}]);return o
+// ------------------------------------------------------------ why one character does more than another
+/// The other characters yours can be compared with, as [group, key, name, setup].
+function others(own){
+  const s=own,o=[],text=norm(s.apl)
+  if(PREV)o.push([`Your ${ME.one}`,'prev','before the last change',PREV]);if(J?.v?.rows?.length)o.push([`Your ${ME.one}`,'top','the best of the last search',{...clone(J.base),gear:J.v.rows[0].gear,talents:J.v.rows[0].talents,apl:J.v.rows[0].apl}])
+  for(const[n,x]of Object.entries(S.rivals||{}))o.push(['Saved','s:'+n,n,{...x,encounter:s.encounter}])
+  for(const t of INFO.rotations)if(norm(t.text)!=text)o.push(['With another rotation','r:'+t.name,t.name,{...s,apl:t.text}])
+  for(const t of INFO.talents)if(t.talents!=s.talents)o.push(['With other talents','t:'+t.name,t.name,{...s,talents:t.talents}])
+  o.push(['Others','default',`the default ${ME.one}`,{...clone(INFO.setup),consumes:s.consumes,buffs:s.buffs,encounter:s.encounter}]);return o
 }
-const HITS=/^(Auto attack|Extra attacks|Shred|Claw|Ravage|Rake \(hit\)|Ferocious Bite|Windfury strike) (?:(crit|glance) )?(\d+)/
-/// The log of one cat as events, with energy, combo points, bleeds and damage over time.
-function follow(x){
-  if(ME.follow)return ME.follow(x)
-  if(ROGUE)return shadow(x)
-  const E=[],en=[[-9,100]],cp=[[-9,0]],bl=[[],[]],ab={};let tot=0,open=[null,null]
-  const pt=(m,t)=>{const e=/energy (\d+)/.exec(m);if(e){const l=en.at(-1),r=Math.min(100,l[1]+10*(t-l[0]));en.push([t,r],[t,+e[1]])}}
-  for(const[t,m]of x.lines){let e={t,k:'',dmg:0},q
-    if(q=HITS.exec(m))e={t,k:q[1].replace(' strike','').replace(' (hit)',''),crit:q[2]=='crit',dmg:+q[3]}
-    else if(q=/^(Auto attack|Extra attacks|Shred|Claw|Ravage|Rake|Ferocious Bite|Rip)(?: \(hit\))? (avoided|missed|dodged)/.exec(m))e={t,k:q[1],miss:q[2]=='avoided'?'miss':q[2].replace('ed','').replace('dodg','dodge'),dmg:0}
-    else if(q=/^(Rip|Rake \(bleed\)) tick (crit )?(\d+)/.exec(m))e={t,k:q[1].slice(0,4).trim()+' tick',crit:!!q[2],dmg:+q[3]}
-    else if(q=/^Rip applied  \[(\d)/.exec(m))e={t,k:'Rip',cp:+q[1],dmg:0}
-    else if(/^Shifting Power/.test(m))e.k='Shifting Power';else if(/Clearcasting/.test(m))e.k='Clearcasting';else if(/^Innervate/.test(m)){e.k='Innervate'}else if(/^Faerie Fire/.test(m))e.k='Faerie Fire'
-    else if(q=/^(.*) gained$/.exec(m)){e.k='gain';e.n=q[1]}else if(/ faded$|^Used |^Main weapon/.test(m))continue
-    else if(/^(Thistle Tea|Mana potion|Rune)$/.test(m)){e.k='drink';e.n=m;if(m=='Thistle Tea'){const l=en.at(-1);en.push([t,Math.min(100,l[1]+10*(t-l[0]))],[t,100])}}
-    else if(q=/^(.*?)( tick)? (\d+)$/.exec(m)){e.k='proc';e.n=q[1];e.dmg=+q[3]}
-    pt(m,t);const c=/, cp (\d)/.exec(m);if(c)cp.push([t,+c[1]]);if((e.k=='Rip'||e.k=='Ferocious Bite')&&!e.miss)cp.push([t,0])
-    for(const[i,k]of[[0,'Rip'],[1,'Rake']]){if(e.k==k&&!e.miss){open[i]=[t,t];bl[i].push(open[i])}else if(e.k==k+' tick'&&open[i])open[i][1]=t}
-    tot+=e.dmg;e.sum=tot;const g=e.k=='Rip'||e.k=='Rip tick'?'Rip':e.k=='Rake tick'?'Rake (bleed)':e.k=='Rake'?'Rake (hit)':e.k=='proc'?e.n:e.k;if(e.dmg)ab[g]=(ab[g]||0)+e.dmg;e.g=g;E.push(e)}
-  return{E,en,cp,bl,ab,tot,mean:x.mean,dps:x.dps}
+/// Rings and trinkets have no order: lines `gear` up with the gear it is compared with.
+function lineUp(gear,o){const g=gear.slice(),m=(a,b)=>(a.id==b.id)*2+(a.ench==b.ench);for(const k of[10,12])if(m(g[k+1],o[k])+m(g[k],o[k+1])>m(g[k],o[k])+m(g[k+1],o[k+1]))[g[k],g[k+1]]=[g[k+1],g[k]];return g}
+/// What `b` has that `a` has not, as chips.
+function differs(a,b){
+  const o=[],chip=(h,plain=1)=>o.push(`<span class="chip ${plain?'plain':''}">${h}</span>`),y=lineUp(b.gear,a.gear)
+  a.gear.forEach((g,k)=>{const n=y[k];if(g.id!=n.id)chip(n.id?`${nameI(n,k)}${n.ench!=g.ench&&EN(n.ench,k)?` <small class="dim">${esc(ename(n.ench,k))}</small>`:''}${g.id&&I[g.id]?` <small class="dim">instead of ${esc(I[g.id].n)}</small>`:''}`:`<span class="dim">${LAB[k]} empty</span>`,!n.id);else if(n.sfx!=g.sfx)chip(`<span class="dim small">${LAB[k]}</span> ${esc(SF(n)?.[1]||'no suffix')}`);else if(n.id&&n.ench!=g.ench)chip(`<span class="dim small">${LAB[k]}</span> ${esc(ename(n.ench,k))}`)})
+  if(a.talents!=b.talents)chip(esc(INFO.talents.find(x=>x.talents==b.talents)?.name||talDiff(a.talents,b.talents)))
+  if(norm(a.apl)!=norm(b.apl)){const n=rotName(b.apl);chip(esc(n!='Edited'?n:numDiff(a.apl,b.apl)))}
+  if(a.race!=b.race)chip(esc(b.race))
+  const has=x=>new Set((x.consumes||[]).map(String)),p=has(a),q=has(b);for(const i of q)if(!p.has(i))chip('+ '+esc(nameOf('c.'+i)));for(const i of p)if(!q.has(i))chip('− '+esc(nameOf('c.'+i)))
+  for(const k in b.buffs)if(!!a.buffs[k]!=!!b.buffs[k])chip((b.buffs[k]?'+ ':'− ')+esc(nameOf('b.'+k)||k))
+  if(JSON.stringify(a.encounter)!=JSON.stringify(b.encounter))chip('fight or player settings')
+  const known=/^(gear|talents|apl|race|consumes|buffs|encounter)$/;if([...new Set([...Object.keys(a),...Object.keys(b)])].some(k=>!known.test(k)&&JSON.stringify(a[k])!=JSON.stringify(b[k])))chip(PALADIN||ROGUE?'other settings under Fight and buffs':'other settings')
+  return o.join('')
 }
-/// The same for a rogue.
-const STAB=/^(Main hand|Off hand|Extra attacks|Rumination|Sinister Strike|Backstab|Hemorrhage|Mutilate \((?:main|off) hand\)|Ghostly Strike|Shank|Ambush|Eviscerate|Windfury strike|Instant Poison) (?:(crit|glance) )?(\d+)/
-function shadow(x){
-  const E=[],max=last?.sheet.energy||100,en=[[-9,max]],cp=[[-9,0]],bl=[[],[]],ab={},L=x.lines;let tot=0,open=[null,null]
-  const full=(l,t)=>Math.min(max,l[1]+regen(L,Math.max(0,l[0]),Math.max(0,t)))
-  for(const[t,m]of L){let e={t,k:'',dmg:0},q
-    if(q=STAB.exec(m))e={t,k:q[1].replace(' strike',''),crit:q[2]=='crit',dmg:+q[3]}
-    else if(q=/^(Main hand|Off hand|Extra attacks|Sinister Strike|Backstab|Hemorrhage|Mutilate|Ghostly Strike|Ambush|Garrote|Eviscerate|Rupture|Death Mark) (avoided|missed|dodged)/.exec(m))e={t,k:q[1],miss:q[2]=='avoided'?'miss':q[2].replace('ed','').replace('dodg','dodge'),dmg:0}
-    else if(q=/^(Rupture|Garrote|Deadly Poison) tick (crit )?(\d+)/.exec(m))e={t,k:q[1]+' tick',crit:!!q[2],dmg:+q[3]}
-    else if(q=/^(Rupture|Garrote|Death Mark) applied/.exec(m))e.k=q[1];else if(/^Slice and Dice  /.test(m))e.k='Slice and Dice'
-    else if(q=/^Death Mark (\d+)$/.exec(m))e={t,k:'Death Mark pays',dmg:+q[1]}
-    else if(ME.mark.test(m)||/^(Preparation|Premeditation)$/.test(m))e.k=m
-    else if(m=='Slice and Dice faded'){if(open[0])open[0][1]=t;open[0]=null;continue}
-    else if(q=/^(.*) gained$/.exec(m)){e.k='gain';e.n=q[1]}else if(/ faded$|^Used |^Deadly Poison, stack|^Hack and Slash$/.test(m))continue
-    else if(m=='Thistle Tea'){e.k='drink';e.n=m;const l=en.at(-1);en.push([t,full(l,t)],[t,max])}
-    else if(q=/^(.*?)( tick)? (\d+)$/.exec(m)){e.k='proc';e.n=q[1];e.dmg=+q[3]}
-    const n=/energy (\d+)/.exec(m);if(n)en.push([t,full(en.at(-1),t)],[t,+n[1]])
-    const c=/, cp (\d)/.exec(m)||/\[(\d) cp,/.exec(m);if(c)cp.push([t,/ cp,/.test(m)?e.miss?+c[1]:0:Math.min(5,+c[1]+(/^(Sinister|Backstab|Hemo|Ghostly|Ambush)/.test(m)?1:0))])
-    if(e.k=='Slice and Dice'){if(open[0])open[0][1]=t;bl[0].push(open[0]=[t,x.end||1e3])}
-    if(e.k=='Rupture'&&!e.miss)bl[1].push(open[1]=[t,t]);else if(e.k=='Rupture tick'&&open[1])open[1][1]=t
-    tot+=e.dmg;e.sum=tot;const g=e.k=='proc'?e.n:e.k.replace(' tick','').replace(' pays','');if(e.dmg)ab[g]=(ab[g]||0)+e.dmg;e.g=g;E.push(e)}
-  const end=tot/x.dps;for(const s of bl[0])s[1]=Math.min(s[1],end)
-  return{E,en,cp,bl,ab,tot,mean:x.mean,dps:x.dps,max,at:t=>{const i=upto(en,t)-1;return t<0?max:full(en[Math.max(0,i)],t)}}
+let VS=0
+/// Opens the comparison. `own` is the character on the left, yours unless a search began with another.
+function versus(pick,own=S.setup,extra){
+  const L=[...extra?[extra]:[],...others(own)],at=L.find(x=>x[1]==pick)||L[0],[,key,name,x]=at,back=key=='prev',a=back?x:own,b=back?own:x,left=back?'Before':'Yours',right=back?'Now':'The other',me=++VS
+  const gs=[...new Set(L.map(x=>x[0]))]
+  $('#dlg').innerHTML=`<h2>Where the difference comes from</h2><div class="row"><label>Your ${ME.one} against <select id="vo">${gs.map(g=>`<optgroup label="${esc(g)}">${L.filter(x=>x[0]==g).map(x=>`<option value="${esc(x[1])}" ${x==at?'selected':''}>${esc(x[2])}</option>`).join('')}</optgroup>`).join('')}</select></label></div>
+  <p class="vd">${differs(a,b)||'<span class="dim">Nothing differs.</span>'}</p><div id="vb"><p class="dim">Simulating.</p></div>
+  <div class="row vf"><button id="vu">${back?'Go back to before':'Use the other'}</button><button id="vk">Save yours to compare later</button><button data-x>Close</button></div>`
+  if(!$('#dlg').open)$('#dlg').showModal();$('#dlg').scrollTop=0
+  $('#vo').onchange=e=>versus(e.target.value,own,extra)
+  $('#vu').onclick=()=>{S.setup=clone(x);D={};$('#dlg').close();changed()}
+  $('#vk').onclick=()=>{$('#vk').outerHTML=`<input id="vn" aria-label="Name" value="My ${ME.one}"><button id="vs">Save</button>`;$('#vn').select();$('#vs').onclick=()=>{const n=$('#vn').value.trim();if(!n)return;(S.rivals??={})[n]=clone(own);save();$('#vn').remove();$('#vs').outerHTML='<span class="dim">Saved</span>'}}
+  const alive=()=>me==VS&&$('#dlg').open&&$('#vb')
+  ;(async()=>{try{for(const fights of[8192,Math.round(Math.max(3e4,Math.min(2e5,(last?.speed||2e5)*.5)))]){const v=await api('versus',{a,b,fights});if(!alive())return;$('#vb').innerHTML=verdict(v,a,b,left,right,back)}}catch(e){if(alive()&&e.message!='superseded')$('#vb').innerHTML=`<p class="err">${esc(e.message)}</p>`}})()
 }
-/// Last entry of a list of [time, ...] at or before t.
-const upto=(a,t,k=x=>x[0])=>{let l=0,h=a.length;while(l<h){const m=l+h>>1;k(a[m])<=t?l=m+1:h=m}return l}
-const energyAt=(c,t)=>{if(c.at)return c.at(t);const i=upto(c.en,t)-1,l=c.en[Math.max(0,i)];return t<0?100:Math.min(100,l[1]+10*Math.max(0,t-Math.max(0,l[0])))}
-const sumAt=(c,t)=>{const i=upto(c.E,t,x=>x.t);return i?c.E[i-1].sum:0}
-function moments(a,b,end){
-  // the stretches of five seconds in which one cat won the most, with what made the difference
-  const W=5,all=[];for(let t=0;t<end-1;t+=.5){const z=Math.min(end,t+W);all.push([t,(sumAt(a,z)-sumAt(a,t))-(sumAt(b,z)-sumAt(b,t))])}
-  const o=[];for(const s of[1,-1]){const v=all.filter(x=>x[1]*s>0).sort((x,y)=>(y[1]-x[1])*s),k=[];for(const x of v){if(k.length>=3)break;if(k.every(y=>Math.abs(y[0]-x[0])>=W))k.push(x)}o.push(...k)}
-  const max=Math.max(...o.map(x=>Math.abs(x[1])),1);return o.filter(x=>Math.abs(x[1])>.35*max).sort((x,y)=>x[0]-y[0]).map(([t,d])=>{const w=d>0?a:b,l=d>0?b:a,part=c=>{const m={};for(const e of c.E)if(e.t>t&&e.t<=t+W&&e.dmg){m[e.g]=(m[e.g]||0)+e.dmg}return m},p=part(w),q=part(l),g=Object.keys(p).map(k=>[k,p[k]-(q[k]||0)]).filter(x=>x[1]>0).sort((x,y)=>y[1]-x[1]).slice(0,2),cr=w.E.filter(e=>e.t>t&&e.t<=t+W&&e.crit&&e.dmg>400).length
-    return{t,d,why:g.map(([k,v])=>`${k} +${Math.round(v).toLocaleString('en-US')}`).join(', '),cr}})
+/// The comparison in words and tables.
+function verdict(v,a,b,left,right,back){
+  const part=(o,s)=>Object.fromEntries(o.rows.map(q=>{const n=q.casts||q.hits+q.crits+q.glances,h=q.hits+q.crits+q.glances;return[q.name,{dps:q.dps,n,each:n?q.dps*s.encounter.duration/n:0,crit:h?q.crits/h:0}]})),P=part(v.a,a),Q=part(v.b,b),none={dps:0,n:0,each:0,crit:0}
+  const rows=[...new Set([...Object.keys(P),...Object.keys(Q)])].map(n=>{const x=P[n]||none,y=Q[n]||none,d=y.dps-x.dps;return{n,x,y,d,sure:Math.abs(d)>Math.max(.4,1.96*(v.each_se[n]||0)),often:(y.n-x.n)*(x.each+y.each),big:(y.each-x.each)*(x.n+y.n)}}).sort((p,q)=>Math.abs(q.d)-Math.abs(p.d))
+  const clear=rows.filter(r=>r.sure),rest=rows.filter(r=>!r.sure),m=Math.max(...clear.map(r=>Math.abs(r.d)),1),e=1.96*v.se,sn=n=>esc(n.replace(' Totem',''))
+  const why=r=>!r.x.n&&!r.y.n?'':!r.x.n?'new':!r.y.n?'gone':Math.abs(r.often)>=Math.abs(r.big)?(r.often>0?'more often':'less often'):r.big>0?'bigger hits':'smaller hits'
+  const total=up=>clear.reduce((s,r)=>s+(r.d>0==up?Math.abs(r.d):0),0),most=Math.max(total(true),total(false)),list=up=>clear.filter(r=>r.d>0==up&&Math.abs(r.d)>=.12*most).slice(0,3).map(r=>`${sn(r.n)} (${sign(r.d)}${why(r)?', '+why(r):''})`),join=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' and '+l.at(-1)
+  const G=list(true),B=list(false),who=back?'Now you do':'The other does',say=Math.abs(v.diff)<=e?`No clear difference: ${sign(v.diff)} DPS, uncertain by ±${e.toFixed(1)}.`:`${who} <b class="${v.diff>0?'good':'bad'}">${Math.abs(v.diff).toFixed(1)} DPS ${v.diff>0?'more':'less'}</b> (±${e.toFixed(1)}).`
+  const it=back?'You':'It',end=back?'':'s',up=G.length?`gain${end} with ${join(G)}`:'',down=B.length?`lose${end} with ${join(B)}`:'',words=[v.diff<0?[down,up]:[up,down]].flat().filter(Boolean).map((x,i)=>i?'and '+x:it+' '+x).join(', ')
+  const two=(x,y,f)=>!x&&!y?'':!x?`<span class="dim">0</span> → ${f(y)}`:!y?`${f(x)} → <span class="dim">0</span>`:Math.abs(y-x)<=.005*Math.max(x,y)?`<span class="dim">${f(y)}</span>`:`${f(x)} → ${f(y)}`,n1=x=>x.toFixed(1),n0=x=>x.toFixed(x<100?1:0)
+  const line=r=>`<tr><td>${icon(TIP.icons.ability[r.n],'m')}<span class="w">${sn(r.n)}</span></td><td>${n1(r.x.dps)}</td><td>${n1(r.y.dps)}</td><td class="${r.d>0?'good':'bad'}">${sign(r.d)}</td><td class="db"><div><i class="${r.d>0?'good':'bad'}" style="width:${50*Math.abs(r.d)/m}%;${r.d>0?'left':'right'}:50%"></i></div></td><td class="mo">${two(r.x.n,r.y.n,n1)}</td><td class="mo">${two(r.x.n?r.x.each:r.y.each,r.y.n?r.y.each:r.x.each,n0)}</td><td class="mo">${two(r.x.n?r.x.crit:r.y.crit,r.y.n?r.y.crit:r.x.crit,x=>(100*x).toFixed(0)+'%')}</td></tr>`,sum=(l,k)=>l.reduce((s,r)=>s+r[k].dps,0)
+  // what is up how long, and what is made or wasted: only what differs
+  const ups=o=>new Map([...ME.up(o.info),...o.buffs.map(b=>[b.name,pc(b.up)]),...o.procs.map(b=>[b.name+' procs',b.n.toFixed(1)])]),pairs=(p,q)=>[...new Set([...p.keys(),...q.keys()])].map(k=>[k,p.get(k),q.get(k)]).filter(([,x,y])=>{const f=parseFloat(x??0),g=parseFloat(y??0);return Math.abs(f-g)>Math.max(.15,.01*Math.max(Math.abs(f),Math.abs(g)))}),show=x=>x===undefined?'<span class="dim">none</span>':x
+  const U1=pairs(ups(v.a),ups(v.b)),sh=o=>new Map(ME.sheet[1](o.sheet).map(([k,x])=>[k,typeof x=='number'?String(+x.toFixed(1)):x])),C1=[...sh(v.a)].map(([k,x])=>[k,x,sh(v.b).get(k)]).filter(([,x,y])=>x!=y)
+  const small=(h,l)=>l.length?`<section><h3>${h}</h3><table class="small"><tr><th></th><th>${left}</th><th>${right}</th></tr>${l.map(([k,x,y])=>`<tr><td>${esc(k)}</td><td>${show(x)}</td><td>${show(y)}</td></tr>`).join('')}</table></section>`:''
+  return`<p class="lead">${say}${words?` ${words}.`:''}</p>
+  <table class="src vt"><tr><th>Source</th><th>${left}</th><th>${right}</th><th>Difference</th><th class="db"></th><th class="mo">Uses</th><th class="mo">Damage each</th><th class="mo">Crit</th></tr>${clear.map(line).join('')}
+  ${rest.length?`<tr class="dim"><td><span class="w">${clear.length?'Everything else':'All abilities'}, no clear difference</span></td><td>${n1(sum(rest,'x'))}</td><td>${n1(sum(rest,'y'))}</td><td>${sign(rest.reduce((s,r)=>s+r.d,0))}</td><td class="db"></td><td class="mo"></td><td class="mo"></td><td class="mo"></td></tr>`:''}
+  <tr class="tot"><td><span class="w">Total</span></td><td>${n1(v.a.dps)}</td><td>${n1(v.b.dps)}</td><td>${sign(v.diff)}</td><td class="db"></td><td class="mo"></td><td class="mo"></td><td class="mo"></td></tr></table>
+  <div class="vg">${small('Uptime and resources that differ',U1)}${small('Stats that differ',C1)}</div>
+  <p class="dim small">From ${big(v.fights)} fights each. Uses and damage are per fight and per use.</p>`
 }
-function leaveRace(){if(!RC)return;cancelAnimationFrame(RC.raf);RC.stage?.dispose();RC=null}
-function raceTab(){
-  const L=rivals();if(!L.some(x=>x[1]==G2.rival))G2.rival=(L.find(x=>x[1]=='prev')||L.find(x=>x[1]=='top')||L.find(x=>x[1][0]=='r')).at(1)
-  const gs=[...new Set(L.map(x=>x[0]))],card=(i,n)=>`<div class="hud h${i}"><div class="who"><b>${n}</b><span class="d">0</span></div><div class="nrg"><i></i><em></em></div><div class="cps">${'<i></i>'.repeat(5)}</div><div class="bleeds">${ME.bars.map(b=>`<span>${b}<i></i></span>`).join('')}</div><div class="casts"></div></div>`
-  $('#tab').innerHTML=`<div class="row racebar"><label>Your ${ME.one} against <select id="rv">${gs.map(g=>`<optgroup label="${g}">${L.filter(x=>x[0]==g).map(x=>`<option value="${esc(x[1])}" ${x[1]==G2.rival?'selected':''}>${esc(x[2])}</option>`).join('')}</optgroup>`).join('')}</select></label>
-   <label>Fight <select id="rp">${[['','a typical one'],['lucky','your luckiest'],['unlucky','your unluckiest'],['close','the closest'],['upset',`the weaker ${ME.one} wins`]].map(([v,n])=>`<option value="${v}" ${v==G2.pick?'selected':''}>${n}</option>`).join('')}</select></label><button id="ragain">Another like it</button><button id="rsave">Save my ${ME.one} as a rival</button><span id="rword" class="lead"></span></div>
-  <div class="race" id="race"><canvas></canvas><div class="nums"></div>${card(0,'You')}${card(1,'Rival')}<p class="gap"></p><div class="endcard" hidden></div>
-   <div class="ctl"><button id="play" aria-label="Play or pause"></button><canvas id="lead" height="58" role="img" aria-label="Lead over the fight; click to jump"></canvas><span id="clock"></span><label>Speed <select id="spd">${[.5,1,2,4,8].map(v=>`<option value="${v}" ${v==G2.speed?'selected':''}>${v}×</option>`).join('')}</select></label><button id="camb">Whole fight</button><label>Detail <select id="det">${[['0','low'],['1','normal'],['2','high']].map(([v,n])=>`<option value="${v}" ${v==G2.detail?'selected':''}>${n}</option>`).join('')}</select></label><button id="full">Full screen</button></div></div>
-  <p class="dim small key2">Height is damage against the average pace of both ${ME.one}s: a hit is a step up, waiting is a slope down, and the gap between the trails is the lead. <i class="k1"></i>brighter with more ${(ME.power||'Energy').toLowerCase()}, white when it is full${ME.power?'':' and wasted'}. <i class="k2"></i>${ME.bars[0]} <i class="k3"></i>${ME.bars[1]}${ME.power?'':', a gap is lost uptime'}. <i class="k4"></i>${ME.marks}. Bursts are crits. Drag to turn, scroll to zoom, double-click to let go.</p>
-  <div id="rmore"></div>`
-  $('#rv').onchange=e=>{G2.rival=e.target.value;G2.skip=0;keepRace();raceTab2()};$('#rp').onchange=e=>{G2.pick=e.target.value;G2.skip=0;keepRace();raceTab2()};$('#ragain').onclick=()=>{G2.skip++;raceTab2()}
-  $('#rsave').onclick=()=>{$('#dlg').innerHTML=`<h2>Save my ${ME.one} as a rival</h2><div class="row"><input id="rn" placeholder="Name" value="My ${ME.one}"><button class="go" id="rok">Save</button><button data-x>Cancel</button></div>`;$('#dlg').showModal();$('#rok').onclick=()=>{const n=$('#rn').value.trim();if(!n)return;(S.rivals??={})[n]=clone(S.setup);save();$('#dlg').close();leaveRace();raceTab()}}
-  $('#full').onclick=()=>document.fullscreenElement?document.exitFullscreen():$('#race').requestFullscreen?.()
-  raceTab2()
-}
-/// Runs the two cats and starts the show.
-async function raceTab2(){
-  leaveRace();const rv=rivals().find(x=>x[1]==G2.rival),w=RC={t:-1.6,playing:!matchMedia('(prefers-reduced-motion:reduce)').matches,at:[0,0]},say=$('#rword');say.textContent='Running 4,000 fights';$('#rmore').innerHTML=''
-  let v;try{v=await api('duel',{a:S.setup,b:rv[3],pick:G2.pick,skip:G2.skip})}catch(e){if(RC==w)say.innerHTML=`<span class="err">${esc(e.message)}.</span>`;return}
-  if(RC!=w)return;const a=follow(v.a),b=follow(v.b),end=w.end=a.tot/a.dps,c=w.c=[a,b],win=a.tot>=b.tot?0:1;w.v=v;w.m=moments(a,b,end)
-  say.innerHTML=`You win <b>${(100*v.wins).toFixed(0)}%</b> of ${v.of.toLocaleString('en-US')} fights with the same luck. On average ${Math.abs(v.a.mean-v.b.mean)<.05?'they are level':`${v.a.mean>v.b.mean?'you do':'your rival does'} ${Math.abs(v.a.mean-v.b.mean).toFixed(1)} DPS more`}.`
-  $$('.hud .who b').forEach((x,i)=>x.textContent=i?rv[2]:'You');$$('.hud .d')[1].title=rv[2]
-  const box=$('#race'),cv=$('canvas',box),H=$$('.hud'),dom=H.map(h=>({d:$('.d',h),n:$('.nrg i',h),t:$('.nrg em',h),c:$$('.cps i',h),b:$$('.bleeds i',h),bs:$$('.bleeds span',h),k:$('.casts',h)}))
-  const camera=()=>{$('.endcard').hidden=!(w.over&&w.stage?.mode=='whole');$('#camb').textContent=w.stage&&w.stage.mode!='fly'?'Fly along':'Whole fight'}
-  try{const{Trails}=await scene();if(RC!=w)return;w.stage=new Trails(cv,$('.nums',box),{cats:c,end,moments:w.m,names:['You',rv[2]],quality:+G2.detail,mark:ME.mark});w.stage.onmode=camera}catch(e){console.error(e);box.classList.add('flat');say.insertAdjacentHTML('beforeend',' <span class="err">The 3D view needs WebGL, which this browser does not offer here.</span>')}
-  if(RC!=w)return
-  const cast=(i,e)=>{const n=e.k=='Rake'?'Rake (hit)':e.k=='Mutilate'?'Mutilate (main hand)':e.k;if(!TIP.icons.ability[n]||/^(Auto attack|Windfury|Main hand|Off hand|Extra attacks|Instant Poison|Mutilate \(off hand\))$/.test(e.k))return;dom[i].k.insertAdjacentHTML('beforeend',icon(TIP.icons.ability[n],e.crit?'crit':e.miss?'miss':''));while(dom[i].k.children.length>7)dom[i].k.firstChild.remove()}
-  const seek=t=>{w.t=t;w.at=c.map(x=>upto(x.E,t,e=>e.t));if(w.stage&&t<end&&w.stage.mode!='fly'){w.stage.view('fly');camera()}dom.forEach((d,i)=>{d.k.innerHTML='';for(const e of c[i].E.slice(Math.max(0,w.at[i]-40),w.at[i]))cast(i,e)});hud()}
-  w.seek=seek
-  const hud=()=>{
-    const t=Math.max(0,Math.min(w.t,end)),L=[0,1].map(i=>{const x=c[i],s=w.at[i]?x.E[w.at[i]-1].sum:0,D=dom[i],e=energyAt(x,w.t),k=x.cp[upto(x.cp,w.t)-1][1];D.d.textContent=t>2?`${(s/t).toFixed(0)} DPS`:'';D.n.style.width=100*e/(x.max||100)+'%';D.t.textContent=Math.round(e);D.c.forEach((q,j)=>q.className=j<k?'on':'')
-      D.b.forEach((q,j)=>{const g=x.bl[j],n=upto(g,w.t)-1,r=n>=0?g[n][1]-w.t:0,tot=j?9:n>=0?Math.max(12,g[n][1]-g[n][0]):12;q.style.width=100*Math.max(0,Math.min(1,r/tot))+'%';D.bs[j].className=r>0?'on':''});return s})
-    const d=L[0]-L[1];$('.gap').textContent=w.t<0||w.t>=end?'':Math.abs(d)<1?'Level':`${d>0?'You lead':'Your rival leads'} by ${Math.round(Math.abs(d)).toLocaleString('en-US')}`;$('.gap').className='gap '+(d>0?'y':'g')
-    $('#clock').textContent=w.t<0?'Ready':`${mins(t)} / ${mins(end)}`;const pb=w.playing&&w.t<end;if($('#play').textContent!=(pb?'❚❚':'►'))$('#play').textContent=pb?'❚❚':'►'
-  }
-  // the lead over the whole fight
-  const lead=$('#lead'),gr=[...Array(301)].map((_,i)=>{const t=end*i/300;return sumAt(a,t)-sumAt(b,t)}),mx=Math.max(...gr.map(Math.abs),1)
-  const paint=()=>{const[g,W,Hh]=ctx(lead),y=v=>Hh/2-v/mx*(Hh/2-6),x=i=>i/300*W;g.fillStyle='#31434a';g.fillRect(0,Hh/2,W,1)
-    for(const[s,col]of[[1,'#e8761a'],[-1,'#4a9fd4']]){g.fillStyle=col;g.globalAlpha=.75;g.beginPath();g.moveTo(0,Hh/2);gr.forEach((v,i)=>g.lineTo(x(i),y(v*s>0?v:0)));g.lineTo(W,Hh/2);g.fill()}g.globalAlpha=1
-    w.m.forEach((m,i)=>{const p=m.t/end*W;g.fillStyle='#e8eeec';g.beginPath();g.arc(Math.min(W-5,p+3),m.d>0?5:Hh-5,3.2,0,7);g.fill()});const p=Math.max(0,Math.min(1,w.t/end))*W;g.fillStyle='#fff';g.fillRect(p-1,0,2,Hh)}
-  const jump=e=>{const r=lead.getBoundingClientRect();seek(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*end);w.over=false;$('.endcard').hidden=true};lead.onpointerdown=e=>{lead.setPointerCapture(e.pointerId);jump(e);lead.onpointermove=jump};lead.onpointerup=()=>lead.onpointermove=null
-  $('#play').onclick=()=>{if(w.t>=end){seek(-1.6);w.over=false;$('.endcard').hidden=true;w.playing=true}else w.playing=!w.playing;hud()};$('#spd').onchange=e=>{G2.speed=+e.target.value;keepRace()};$('#det').onchange=e=>{G2.detail=+e.target.value;keepRace();raceTab2()}
-  camera();$('#camb').onclick=()=>{if(!w.stage)return;w.stage.view(w.stage.mode=='fly'?'whole':'fly');camera()}
-  // what decided it
-  const ks=[...new Set([...Object.keys(a.ab),...Object.keys(b.ab)])].map(k=>[k,(a.ab[k]||0)/end,(b.ab[k]||0)/end]).sort((x,y)=>Math.max(y[1],y[2])-Math.max(x[1],x[2])),many=(x,k)=>x.E.filter(e=>e.k==k&&!e.miss).length
-  $('#rmore').innerHTML=`<div class="two"><section><h3>Where it was decided</h3>${w.m.length?`<ul class="mom">${w.m.map((m,i)=>`<li><button data-m="${i}"><b class="${m.d>0?'y':'g'}">${m.d>0?'You':'Rival'} ${sign(Math.abs(m.d),0)}</b> at ${mins(m.t)}<br><span class="dim small">${esc(m.why)}${m.cr>1?`, ${m.cr} big crits`:''}</span></button></li>`).join('')}</ul>`:'<p>Nothing stands out: the two fight the same way.</p>'}</section>
-   <section><h3>DPS in this fight</h3><table class="small"><tr><th>Source</th><th>You</th><th>Rival</th><th>Difference</th></tr>${ks.map(([k,x,y])=>`<tr><td>${esc(k)}</td><td>${x.toFixed(1)}</td><td>${y.toFixed(1)}</td><td class="${x-y>.5?'good':x-y<-.5?'bad':''}">${sign(x-y)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td><b>${v.a.dps.toFixed(1)}</b></td><td><b>${v.b.dps.toFixed(1)}</b></td><td><b>${sign(v.a.dps-v.b.dps)}</b></td></tr></table>
-   <p class="dim small">${ME.count.map(([n,k])=>`${n} ${many(a,k)} against ${many(b,k)}`).join(', ')}. Both ${ME.one}s get the same dice in the same order: ${ME.dice}. In this fight your ${ME.one} was luckier than in ${(100*v.luck).toFixed(0)}% of its fights.</p></section></div>`
-  $$('[data-m]').forEach(x=>x.onclick=()=>{seek(Math.max(-.5,w.m[+x.dataset.m].t-1));w.playing=true;w.over=false;$('.endcard').hidden=true;$('#race').scrollIntoView({block:'nearest',behavior:'smooth'})})
-  new ResizeObserver(()=>{if(RC==w){w.stage?.size();paint()}}).observe(box)
-  let was=performance.now(),slow=0
-  const loop=n=>{if(RC!=w)return;w.raf=requestAnimationFrame(loop);const dt=Math.min(.12,(n-was)/1000);was=n;const sp=w.t<0||w.t>=end?1:G2.speed
-    if(w.playing&&w.t<end){w.t=Math.min(end,w.t+dt*sp);[0,1].forEach(i=>{const E=c[i].E;while(w.at[i]<E.length&&E[w.at[i]].t<=w.t){const e=E[w.at[i]++];cast(i,e)}})}
-    if(w.t>=end&&!w.over){w.over=true;const e=$('.endcard');e.hidden=false;if(w.stage){w.stage.view('whole');camera()}e.innerHTML=`<b class="${win?'g':'y'}">${win?esc(rv[2])+' wins':'You win'}</b><span>${v.a.dps.toFixed(0)} against ${v.b.dps.toFixed(0)} DPS, ${Math.round(Math.abs(a.tot-b.tot)).toLocaleString('en-US')} damage apart</span>`}
-    hud();paint();w.stage?.frame(dt,{t:w.t,pace:G2.speed})
-    // a computer that cannot keep up gets the simpler picture
-    if(w.stage&&+G2.detail>0&&dt>.055){if(++slow>70){slow=-1e9;G2.detail=0;$('#det').value='0';keepRace();const t=w.t;raceTab2().then(()=>RC?.seek?.(t))}}else slow=Math.max(0,slow-1)}
-  hud();paint();w.raf=requestAnimationFrame(loop)
-}
-document.addEventListener('keydown',e=>{if(RC&&e.code=='Space'&&!/INPUT|SELECT|TEXTAREA|BUTTON/.test(e.target.tagName)){e.preventDefault();$('#play')?.click()}})
 
 // ------------------------------------------------------------ real parses from Warcraft Logs
 let R=null,RS=null,rTimer=null,mineAt={}
@@ -1306,14 +1226,14 @@ async function compare(){
   <h3>By boss</h3><table class="lb"><tr><th>Boss</th><th>Parses</th><th>Length</th><th class="rg">Lowest to best</th><th>Median</th><th>Best</th><th>Of simulated</th><th>Likely for you</th></tr>${byBoss.map(row).join('')}</table>
   <p class="dim small">Bar: lowest to best parse, the middle half filled, the line is the median. Likely for you: your current character simulated at that length, times what the middle half of these parses reach of their own simulation. Above 100% points to extra damage in the fight, such as a phase where the boss takes more, or a second target.</p>
   <h3>Talents they used</h3>${T2.length?`<table class="lb"><tr><th>Talents</th><th>Parses</th><th>Median</th><th>Best</th><th>Against the same bosses</th><th></th></tr>${T2.map(([t,p])=>{const r=med(p.map(x=>x.dps/typical[x.boss]))-1,n=INFO.talents.find(x=>x.talents==t)?.name;return`<tr><td>${points(t)}${n?` ${esc(n)}`:''}${t==S.setup.talents?' <span class="dim">(yours)</span>':`<br><small class="dim">${esc(talDiff(S.setup.talents,t))}</small>`}</td><td>${p.length}</td><td>${med(p.map(x=>x.dps)).toFixed(0)}</td><td>${Math.max(...p.map(x=>x.dps)).toFixed(0)}</td><td class="${p.length>4&&r>.01?'good':p.length>4&&r<-.01?'bad':''}">${sign(100*r)}%</td><td>${t==S.setup.talents?'':`<button data-lt="${esc(t)}">Use</button>`}</td></tr>`}).join('')}</table><p class="dim small">Under each build: how it differs from yours. Against the same bosses compares with the median parse of each boss, so a build is not judged by which bosses it was logged on. With few parses this is mostly chance.${noTal?` ${noTal} parses came without readable talents; they are simulated with yours.`:''}</p>`:'<p>These parses came without readable talents, so they are simulated with yours.</p>'}
-  <h3>Best of these parses</h3><table class="lb"><tr><th>Boss</th><th>DPS</th><th>Simulated</th><th>Length</th><th>Your items</th><th>Talents</th><th></th></tr>${hit.slice().sort((a,b)=>b.dps-a.dps).slice(0,20).map(p=>`<tr><td>${esc(bossName(p.boss))}, rank ${p.rank}</td><td>${p.dps.toFixed(0)}</td><td>${p.sim?p.sim.toFixed(0):''}</td><td>${mins(p.len)}</td><td>${p.same}</td><td>${p.talents?points(p.talents):''}</td><td>${link(p)?`<a href="${esc(link(p))}" target="_blank" rel="noopener">Log</a> `:''}<button data-lg="${R.parses.indexOf(p)}">Load</button> <button data-lr="${R.parses.indexOf(p)}">Race</button></td></tr>`).join('')}</table>
+  <h3>Best of these parses</h3><table class="lb"><tr><th>Boss</th><th>DPS</th><th>Simulated</th><th>Length</th><th>Your items</th><th>Talents</th><th></th></tr>${hit.slice().sort((a,b)=>b.dps-a.dps).slice(0,20).map(p=>`<tr><td>${esc(bossName(p.boss))}, rank ${p.rank}</td><td>${p.dps.toFixed(0)}</td><td>${p.sim?p.sim.toFixed(0):''}</td><td>${mins(p.len)}</td><td>${p.same}</td><td>${p.talents?points(p.talents):''}</td><td>${link(p)?`<a href="${esc(link(p))}" target="_blank" rel="noopener">Log</a> `:''}<button data-lg="${R.parses.indexOf(p)}">Load</button> <button data-lr="${R.parses.indexOf(p)}">Compare</button></td></tr>`).join('')}</table>
   <p class="dim small">Load puts that parse's gear${good.length?' and talents':''} into the simulator. The simulations use your race, buffs, consumables and fight settings, since rankings do not say what each raid had, and the better of your rotation and Adaptive. Rankings hold the best kill of each player, so they sit above what a normal evening gives.</p>`}`
   if(hit.length){drawHist(real,hit);drawDots(all,hit)}
   $('#fb').onchange=e=>{LF.boss=e.target.value=='all'||zones.includes(e.target.value)?e.target.value:+e.target.value;keepF();compare()}
   $('#fm').onchange=e=>{LF.min=+e.target.value;keepF();compare()};if($('#fa'))$('#fa').onclick=()=>{LF.min=null;keepF();compare()}
   $('#fw').onchange=e=>{LF.weapon=e.target.checked;keepF();compare()}
   $$('[data-lt]').forEach(b=>b.onclick=()=>{S.setup.talents=b.dataset.lt;changed(false);compare()})
-  $$('[data-lr]').forEach(b=>b.onclick=()=>{const p=R.parses[+b.dataset.lr];raceWith(`${bossName(p.boss)}, rank ${p.rank}`,{...clone(S.setup),gear:clone(p.gear),talents:p.talents||S.setup.talents})})
+  $$('[data-lr]').forEach(b=>b.onclick=()=>{const p=R.parses[+b.dataset.lr];versus('log',S.setup,['Warcraft Logs','log',`${bossName(p.boss)}, rank ${p.rank}`,{...clone(S.setup),gear:clone(p.gear),talents:p.talents||S.setup.talents}])})
   $$('[data-lg]').forEach(b=>b.onclick=()=>{const p=R.parses[+b.dataset.lg];S.setup.gear=clone(p.gear);if(p.talents)S.setup.talents=p.talents;D={};changed(false);U.tab='Gear';draw();scrollTo(0,0)})
 }
 const INK='#9db0ad',GRID='#31434a',REAL='#e8761a',SIM='#4a9fd4'

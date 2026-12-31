@@ -22,7 +22,7 @@ Switch between the classes at the top of the page; each has its own address and 
   - *Items: only those on my list*: the same search for the items in your bags, or for choosing between a few. Every combination of them with what you wear is tried. Put items on the list with the + on the Gear tab, or paste a bag export of the addon.
 - **What each buff and consumable is worth** on your character: on its tile, and ranked under *Buff values*.
 - **Real logs**: feral rankings from Warcraft Logs, matched to your gear: how their DPS is spread, which talents they ran, and how much of the simulated DPS they reached.
-- **Head to head**: your cat and a rival fight the same boss with the same luck, in 3D. See below.
+- **Why is it better?** Any two characters side by side: which abilities gain or lose, how often each is used and what it hits for, and which uptimes, wasted resources and stats differ. See *Where the difference comes from*.
 - **Watch it think**, beside a running search: every character it tries as a dot, the best one in the middle.
 - **How well do you play?** Flawless, good, average or sloppy, or each mistake by itself: slow reactions, dead time after a button, Shifting Power late, bleeds noticed late or refreshed too early, wrong buttons. Every result, *Find the best* included, is then for a player like that. The rogue and the paladin have late cooldowns, Judgements and seals instead. *What mistakes cost* shows what to practise first. The levels are estimates, not measured from players; flawless is the default.
 - **Make it easier**, on the Rotation tab: the same rotation with fewer rules to keep in mind. See *Rotations*.
@@ -261,17 +261,22 @@ The tab asks once for a Warcraft Logs API client ID and secret, which are free: 
 - Rankings hold the best kill of each player, so they are better than an average evening.
 - The format was taken from the API's schema and from open source tools that read Forever logs, and tested against a stand-in, not against the live site. `sample.json` in that folder keeps the start of the first answer, without names, in case something does not fit.
 
-## Head to head
+## Where the difference comes from
 
-Pick a rival: your cat before the last change, with another rotation or other talents, the best of the last search, a parse from Warcraft Logs, or any cat you saved. *Race* buttons in the search results and the logs do the same. Both fight the same 4,000 fights with the same dice in the same order, which gives the share you win, and one of them is shown: a typical one, your luckiest, the closest, or one the weaker cat wins.
+A number like +12 DPS does not say why. This table does: it plays both characters for up to 200,000 fights each, with the same luck, and splits the difference by ability. It opens from
 
-The fight stands in space as two trails of light, orange for you and blue for the rival. Height is damage against the average pace of both, so a hit is a step up, waiting is a slope down, and the gap between the trails is the lead. A trail glows more the more energy there is, and turns white when energy is full and going to waste. The red thread below it is Rip, the rose one Rake; where a thread is missing, the boss was not bleeding. Rings are Shifting Power, bursts are crits.
+- *Why?* beside the difference your last change made, on the right of every tab,
+- *Why?* beside each result of *Find the best*,
+- *Compare* beside the breakdown, against another rotation, other talents or a character you saved,
+- *Compare* beside a parse in *Real logs*.
 
-The camera flies along and steps back at the end, when the whole fight can be turned and looked at. The labels are the five-second stretches that mattered most, the same as in *Where it was decided*; click one to go there. The strip at the bottom is the lead; click it to jump.
+One sentence names what gains and what loses most, and whether that is because it is used more often or hits harder. Below it every ability has its DPS on both sides, how often it is used and what one use does. Differences too small to be sure of are added up in one line, so the lines always add up to the total. Then follow uptimes, procs, wasted resources and stats, only those that differ. *Use the other* takes the other character over.
 
-*Detail* sets how much is drawn; a computer that cannot keep up is switched to low by itself. The 3D code is only fetched when one of these views is opened. The search records what it tries only while somebody watches: over eight searches there was no measurable difference (2.38 microseconds per fight without, 2.37 with).
+## The search in 3D
 
-To change the 3D part: `cd ui/src && npm install && npm run build`, then build the program again.
+*Watch it think* draws every character the search tries. The 3D code is only fetched when that view is opened, and the search records what it tries only while somebody watches: over eight searches there was no measurable difference (2.38 microseconds per fight without, 2.37 with).
+
+To change it: `cd ui/src && npm install && npm run build`, then build the program again.
 
 ## Staying up to date
 
@@ -308,7 +313,7 @@ More than one target (so no second target for Blade Flurry), pets from trinkets,
       update.rs            fetches new data, checks it, and compares with the newest wowsims release
     src/                 the program: command line, local web server, and the list of classes (classes.rs)
     ui/index.html        the page, for every class
-    ui/src/              the 3D views: trails.js (the race), swarm.js (the search); ui/scene.js is built from them
+    ui/src/              the 3D view of a search; ui/scene.js is built from it
     web/                 the version for browsers
     tools/oracle.go      the program that made the reference results
 

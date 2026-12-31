@@ -56,6 +56,11 @@ try {
     await page.waitForFunction(q => document.querySelectorAll(q).length > 9, rows, { timeout: 60000 })
     need(!await page.evaluate("$('#dlg').open"), `${what} end with a list`)
   }
+  await page.evaluate('S.setup.buffs.kings=!S.setup.buffs.kings;changed()'); await dps(); await page.click('[data-a=versus]')
+  await page.waitForFunction("$('.vt')&&$('#vb').textContent.match(/From ([\\d,]+)/)?.[1].replace(/,/g,'')>3e4", null, { timeout: 120000 })
+  const col = await page.evaluate("[...document.querySelectorAll('.vt tr')].slice(1).map(r=>parseFloat(r.cells[3].textContent.replace('−','-')))"), all = col.pop()
+  need(col.length > 3 && Math.abs(all) > 5 && Math.abs(col.reduce((s, x) => s + x, 0) - all) < .06 * col.length, `the comparison splits ${all} DPS into ${col.length} lines that add up`)
+  await page.click('#dlg [data-x] >> nth=-1')
   await page.evaluate("$('#reset').click();$('#rsy').click()")
   const mine = await page.evaluate("S.setup.gear.map(g=>g.id?{id:g.id,enchant:g.ench}:null)"), was = await page.evaluate('S.setup.talents')
   mine[16] = { id: relic }; mine[1] = { id: 999999 }

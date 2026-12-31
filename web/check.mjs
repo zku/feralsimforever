@@ -21,7 +21,7 @@ const need = (ok, what) => { if (!ok) { console.error('failed:', what); process.
 const lead = copy(), crew = copy(), info = lead.call('info'), S = info.setup, near = (a, b, by = 1e-6) => Math.abs(a / b - 1) < by
 const split = (p, b, of = 5) => lead.merge(p, b, Array.from({ length: of }, (_, me) => crew.share(p, b, me, of)))
 const plain = r => { delete r.speed; delete r.exact?.seconds; return JSON.stringify(r) }
-for (const [p, b] of [['sim', { setup: S, fights: 3000 }], ['variants', { setup: S, variants: [{ consumes: [13452] }, { consumes: [] }] }], ['duel', { a: S, b: { ...S, consumes: [13452] } }], ['points', { setup: S }], ['weights', { setup: S }], ['mistakes', { setup: { ...S, encounter: { ...S.encounter, ...info.levels[2], name: undefined } } }], ['rank', { setup: S, slot: 0, options: [S.gear[0], { id: 0, ench: 0, sfx: 0 }] }]])
+for (const [p, b] of [['sim', { setup: S, fights: 3000 }], ['variants', { setup: S, variants: [{ consumes: [13452] }, { consumes: [] }] }], ['versus', { fights: 4000, a: S, b: { ...S, consumes: [13452] } }], ['points', { setup: S }], ['weights', { setup: S }], ['mistakes', { setup: { ...S, encounter: { ...S.encounter, ...info.levels[2], name: undefined } } }], ['rank', { setup: S, slot: 0, options: [S.gear[0], { id: 0, ench: 0, sfx: 0 }] }]])
   need(plain(split(p, b)) == plain(lead.call(p, b)), `${p}: shares put together give the same as one core alone`)
 const program = JSON.parse(execFileSync(exe, [who, 'json'], { input: JSON.stringify({ n: 20000, setup: S }) + '\n', env: { ...process.env, FERALSIM_WOWSIMS: 'http://127.0.0.1:9/' } })), here = lead.call('sim', { setup: S })
 need(near(here.dps, program.lanes, 2e-3), `the default ${who} does ${here.dps.toFixed(2)} DPS, ${program.lanes.toFixed(2)} in the program`)
