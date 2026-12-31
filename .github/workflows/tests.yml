@@ -43,10 +43,10 @@ jobs:
             target
           key: ${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
       - name: Tests
-        run: cargo test --release --locked -p druid -p rogue
+        run: cargo test --release --locked -p druid -p rogue -p paladin
       - name: Build
         run: cargo build --release --locked
-      - name: Start the program and simulate a cat and a rogue
+      - name: Start the program and simulate one of each class
         run: node .github/smoke.mjs
 
   web:
@@ -67,30 +67,26 @@ jobs:
           key: web-${{ hashFiles('Cargo.lock') }}
       - name: Build for browsers
         run: |
-          cargo build --release --locked -p feralsim-web --features druid --target wasm32-unknown-unknown
-          cp target/wasm32-unknown-unknown/release/feralsim_web.wasm "$RUNNER_TEMP/druid.wasm"
-          cargo build --release --locked -p feralsim-web --features rogue --target wasm32-unknown-unknown
-          cp target/wasm32-unknown-unknown/release/feralsim_web.wasm "$RUNNER_TEMP/rogue.wasm"
+          for c in druid rogue paladin; do
+            cargo build --release --locked -p feralsim-web --features $c --target wasm32-unknown-unknown
+            cp target/wasm32-unknown-unknown/release/feralsim_web.wasm "$RUNNER_TEMP/$c.wasm"
+          done
         env:
           RUSTFLAGS: -C target-feature=+simd128
       - name: Build the program to compare with
         run: cargo build --release --locked
       - name: Both give the same numbers
-        run: |
-          node web/check.mjs "$RUNNER_TEMP/druid.wasm" target/release/feralsim druid
-          node web/check.mjs "$RUNNER_TEMP/rogue.wasm" target/release/feralsim rogue
+        run: for c in druid rogue paladin; do node web/check.mjs "$RUNNER_TEMP/$c.wasm" target/release/feralsim $c || exit 1; done
       - name: Put the page together
-        run: node web/build.mjs "$RUNNER_TEMP/druid.wasm" "$RUNNER_TEMP/rogue.wasm" dist
-      - name: Open both pages in Chrome and use them
+        run: node web/build.mjs "$RUNNER_TEMP/druid.wasm" "$RUNNER_TEMP/rogue.wasm" "$RUNNER_TEMP/paladin.wasm" dist
+      - name: Open the pages in Chrome and use them
         run: |
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" playwright-core@1
           ln -s "$RUNNER_TEMP/browser/node_modules" node_modules
-          node .github/open.mjs dist
-          node .github/open.mjs dist rogue
+          for c in druid rogue paladin; do node .github/open.mjs dist $c; done
           FERALSIM_DIR="$RUNNER_TEMP/feralsim" FERALSIM_WOWSIMS=http://127.0.0.1:9/ ./target/release/feralsim serve --port 7397 --no-open &
           sleep 3
-          node .github/open.mjs http://localhost:7397/
-          node .github/open.mjs http://localhost:7397/ rogue
+          for c in druid rogue paladin; do node .github/open.mjs http://localhost:7397/ $c; done
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist

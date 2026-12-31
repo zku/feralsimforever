@@ -30,13 +30,21 @@ pub struct St {
     /// chance of a poison, in percent
     pub psn: f64,
     pub armor: f64,
+    /// damage of every spell, and of Holy spells
+    pub sp: f64,
+    pub holy: f64,
+    /// percent that spells alone get: to hit, to crit, casting speed
+    pub shitp: f64,
+    pub scritp: f64,
+    pub shastep: f64,
 }
-macro_rules! each_stat { ($m:ident, $a:expr, $b:expr) => { $m!($a,$b; str agi sta int spi ap hit crit haste exp arp phys mp5 hitp critp expp wskill armor psn) } }
+macro_rules! each_stat { ($m:ident, $a:expr, $b:expr) => { $m!($a,$b; str agi sta int spi ap hit crit haste exp arp phys mp5 hitp critp expp wskill armor psn sp holy shitp scritp) } }
 macro_rules! add_fields { ($a:expr,$b:expr; $($f:ident)*) => { $( $a.$f += $b.$f; )* } }
 impl St {
     pub fn add(&mut self, o: &St) {
         each_stat!(add_fields, self, o);
         self.hastep = ((1.0 + self.hastep / 100.0) * (1.0 + o.hastep / 100.0) - 1.0) * 100.0;
+        self.shastep = ((1.0 + self.shastep / 100.0) * (1.0 + o.shastep / 100.0) - 1.0) * 100.0;
     }
 }
 
@@ -80,6 +88,18 @@ pub enum Fx {
     RevealedFlaw,
     /// Abilities that do more damage.
     Harder { spells: Vec<String>, pct: f64 },
+    /// Abilities with a shorter cooldown, that cost less (in percent), or that crit more often (in percent).
+    Cooldown { spells: Vec<String>, s: f64 },
+    Cheaper { spells: Vec<String>, pct: f64 },
+    Sharper { spells: Vec<String>, pct: f64 },
+    /// More Holy damage from the paladin's own Judgement of the Crusader.
+    Crusader { amt: f64 },
+    /// More damage against one kind of enemy.
+    Versus { mob: u32, pct: f64 },
+    /// A Judgement on a beast brings Holy Strike back sooner.
+    WildSky { s: f64 },
+    /// Stats against an enemy with less than this share of its health left, in percent.
+    Finish { health: f64, stats: St },
     /// A white swing that misses strikes again.
     Again { ch: f64, icd: f64 },
     #[serde(other)] Unknown,

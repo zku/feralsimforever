@@ -13,7 +13,7 @@ use std::sync::Arc;
 /// The share of the DPS that a condition has to add to be worth remembering.
 const WORTH: f64 = 0.0007;
 /// Names that are either true or not.
-const FLAGS: [&str; 3] = ["clearcasting", "stealth", "cold_blood"];
+const FLAGS: [&str; 9] = ["clearcasting", "stealth", "cold_blood", "seal.command", "seal.righteousness", "seal.crusader", "seal.fury", "seal.any", "favor.up"];
 #[derive(Clone)]
 struct Rule { name: String, act: Action, when: Vec<Range> }
 #[derive(Clone)]
@@ -38,11 +38,11 @@ fn number(f: usize, lower: bool, v: f32) -> (f64, bool) {
 fn show(v: f64) -> String { let s = format!("{v:.3}"); s.trim_end_matches('0').trim_end_matches('.').to_string() }
 fn say(s: Side, v: f32) -> String {
     let (n, _, mul) = FEATURES.iter().find(|x| x.1 == s.0).copied().unwrap_or(("?", 0, 1.0));
-    if FLAGS.contains(&n) { return if s.1 { n.into() } else { format!("not {n}") } }
+    if FLAGS.contains(&n) { let t = if s.1 { n.into() } else { format!("not {n}") }; return SHORT.iter().find(|q| q.1.trim_matches(['(', ')']) == t).map_or(t, |q| q.0.into()) }
     let (x, strict) = number(s.0, s.1, v);
     let (x, lower) = if mul < 0.0 { (0.0 - x, !s.1) } else { (x, s.1) };
     // of whole things, more than 4 is at least 5
-    let (x, strict) = if s.0 == F_CP && strict { (if lower { x + 1.0 } else { x - 1.0 }, false) } else { (x, strict) };
+    let (x, strict) = if counted(s.0).is_some() && strict { (if lower { x + 1.0 } else { x - 1.0 }, false) } else { (x, strict) };
     let t = format!("{n} {}{} {}", if lower { '>' } else { '<' }, if strict { "" } else { "=" }, show(x));
     SHORT.iter().find(|q| q.1.trim_matches(['(', ')']) == t).map_or(t, |q| q.0.into())
 }
@@ -74,7 +74,7 @@ impl Rule {
 #[cfg(test)]
 pub fn again(src: &str, env: &Env) -> Result<String, String> { List::read(src, env).map(|l| l.text()) }
 /// A number that is easy to keep in mind, near `x`: energy in fives, seconds whole.
-fn round(f: usize, x: f64) -> f64 { if f == F_CP { x.round() } else if f < NT { x.round() } else if x > 200.0 { (x / 100.0).round() * 100.0 } else { (x / 5.0).round() * 5.0 } }
+fn round(f: usize, x: f64) -> f64 { if counted(f).is_some() || f < NT { x.round() } else if x > 200.0 { (x / 100.0).round() * 100.0 } else { (x / 5.0).round() * 5.0 } }
 
 impl List {
     fn read(src: &str, env: &Env) -> Result<List, String> {
@@ -87,6 +87,8 @@ impl List {
             let mut r = Rule { name: l.name, act: l.act, when };
             // what the action needs anyway is no condition
             for s in sides(&i) { for w in &mut r.when { let v = get(w, s); if v != open(s) && (if s.1 { v <= get(&i, s) } else { v >= get(&i, s) }) { set(w, s, open(s)) } } }
+            // of something that is there or not, only one side says anything
+            for w in &mut r.when { for s in sides(w) { let v = get(w, s); if FEATURES.iter().any(|q| q.1 == s.0 && FLAGS.contains(&q.0)) && (if s.1 { v <= 0.0 } else { v >= 1.0 }) { set(w, s, open(s)) } } }
             r.tidy();
             o.push(r);
         }
@@ -128,8 +130,8 @@ impl List {
         let mut o = vec![];
         for n in self.numbers() {
             let (f, x) = (n.1.0, number(n.1.0, n.1.1, n.2).0);
-            let by: &[f64] = if f == F_CP { &[-1.0, 1.0] } else if f < NT { if x == 0.0 { &[] } else { &[-2.0, -1.0, 1.0, 2.0] } } else if x > 200.0 { &[-500.0, 500.0] } else { &[-15.0, -10.0, -5.0, 5.0, 10.0, 15.0] };
-            for d in by { let y = round(f, x + d); if f < NT || y > 0.0 { if !(f == F_CP && !(1.0..=5.0).contains(&y)) { o.push(self.with(n, y)) } } }
+            let by: &[f64] = if counted(f).is_some() { &[-1.0, 1.0] } else if f < NT { if x == 0.0 { &[] } else { &[-2.0, -1.0, 1.0, 2.0] } } else if x > 200.0 { &[-500.0, 500.0] } else { &[-15.0, -10.0, -5.0, 5.0, 10.0, 15.0] };
+            for d in by { let y = round(f, x + d); if f < NT || y > 0.0 { if !counted(f).is_some_and(|n| !(1.0..=n).contains(&y)) { o.push(self.with(n, y)) } } }
         }
         o
     }

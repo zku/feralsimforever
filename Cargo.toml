@@ -2,7 +2,7 @@
 name = "feralsim"
 version = "0.1.0"
 edition = "2021"
-description = "High performance DPS simulator for the feral druid (cat) and the rogue for WoW Forever"
+description = "High performance DPS simulator for the feral druid (cat), the rogue and the Retribution paladin for WoW Forever"
 license = "MIT"
 
 [workspace]
@@ -11,6 +11,7 @@ members = ["classes/*", "web"]
 [dependencies]
 druid = { path = "classes/druid" }
 rogue = { path = "classes/rogue" }
+paladin = { path = "classes/paladin" }
 serde_json = "1"
 tiny_http = "0.12.0"
 

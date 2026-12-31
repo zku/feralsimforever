@@ -1,15 +1,15 @@
 # feralsim
 
-A DPS simulator for WoW Forever: the feral druid (cat) and the rogue. Rust engine, runs on your machine, opens in your browser.
+A DPS simulator for WoW Forever: the feral druid (cat), the rogue and the retribution paladin. Rust engine, runs on your machine, opens in your browser.
 
-**Try it without installing anything: [cat](https://zku.github.io/feralsimforever/), [rogue](https://zku.github.io/feralsimforever/rogue/).** The page runs the same engine inside your browser. It gives the same results, at about a quarter of the speed, and leaves out the comparison with real logs.
+**Try it without installing anything: [cat](https://zku.github.io/feralsimforever/), [rogue](https://zku.github.io/feralsimforever/rogue/), [paladin](https://zku.github.io/feralsimforever/paladin/).** The page runs the same engine inside your browser. It gives the same results, at about a quarter of the speed, and leaves out the comparison with real logs.
 
 The program itself:
 
     cargo run --release          # builds, starts http://localhost:7373 and opens it
 
 Needs Rust 1.90 or newer ([rustup.rs](https://rustup.rs)). The build targets the CPU it runs on, so build it on the machine you use it on.
-Switch between cat and rogue at the top of the page; each has its own address and keeps its own character.
+Switch between the classes at the top of the page; each has its own address and keeps its own character.
 `--port 8000` picks another port, `--no-open` keeps the browser closed.
 
 ## What it does
@@ -24,7 +24,7 @@ Switch between cat and rogue at the top of the page; each has its own address an
 - **Real logs**: feral rankings from Warcraft Logs, matched to your gear: how their DPS is spread, which talents they ran, and how much of the simulated DPS they reached.
 - **Head to head**: your cat and a rival fight the same boss with the same luck, in 3D. See below.
 - **Watch it think**, beside a running search: every character it tries as a dot, the best one in the middle.
-- **How well do you play?** Flawless, good, average or sloppy, or each mistake by itself: slow reactions, dead time after a button, Shifting Power late, bleeds noticed late or refreshed too early, wrong buttons. Every result, *Find the best* included, is then for a player like that. *What mistakes cost* shows what to practise first. The levels are estimates, not measured from players; flawless is the default.
+- **How well do you play?** Flawless, good, average or sloppy, or each mistake by itself: slow reactions, dead time after a button, Shifting Power late, bleeds noticed late or refreshed too early, wrong buttons. Every result, *Find the best* included, is then for a player like that. The rogue and the paladin have late cooldowns, Judgements and seals instead. *What mistakes cost* shows what to practise first. The levels are estimates, not measured from players; flawless is the default.
 - **Make it easier**, on the Rotation tab: the same rotation with fewer rules to keep in mind. See *Rotations*.
 - **Stat weights, breakdown, fight log.**
 - Hover an item for its tooltip and what it does for you, or a talent for what one point more or less is worth.
@@ -133,6 +133,29 @@ What changed because of it: explosives were added, and four talents that were mi
 
 How far to trust it: rankings hold each player's best kill, so this is how good evenings go. Above 100% means that the fight added something, such as adds or a second target for Blade Flurry, which is not simulated. 18 Hemorrhage fights are too few to say much. The logs themselves are not kept here, only these totals.
 
+## The paladin
+
+Retribution with a two-hander, or a one-hander and shield: all five seals, both of its builds (Unsealed Wrath, and Holy Shock with 25 points in Holy), and spell power, which works on more than half of its damage.
+
+- Seal of Command and Seal of Righteousness take turns with Unsealed Wrath: every landed swing stores a copy of its seal, up to three, and the next swing under another seal uses them up. The page shows them as *(Echo)*.
+- *You keep on the boss*, under *Fight and buffs*, is your judgement: the Crusader (the default), Wisdom, Light or none. Its seal goes up before the pull, and Holy Strike and swings keep it on the boss.
+- The fight starts 25 yards away, as in wowsims: Judgement comes first, then the run in. This can be switched off.
+- Mana counts: the five second rule, Judgement of Wisdom, Sanctified Judgement, potions and runes.
+- The best cycle is three swings under Seal of Command and one under Seal of Righteousness, as wowsims and the guides say for slow weapons. For faster ones some guides recommend two or three swings under Seal of Righteousness and one under Seal of Command. The simulator finds the first cycle ahead for every two-hander with a speed of 2.2 or slower, and about level at 2.0 to 2.1. Only one-handers of 1.6 or faster want the other one.
+- At 180 s in wowsims' best Phase 1 set, with raid buffs and no consumables: Unsealed Wrath 907 (tuned), 901 (Adaptive), 895 (Method), 885 (Icy Veins), 803 with one seal all the time; Holy Shock in the same gear 854, 835, not made for it, 840, 852. The lists are my reading of each guide.
+- The tuned lists were found by the simulator and are short. The one for Unsealed Wrath has eight rules that matter.
+
+How well it agrees with wowsims (version 1.0.174):
+
+- The two builds in their default gear: 901.1 against 901.6, and 846.2 against 845.4. With all consumables, or against undead, up to 0.3% apart.
+- 40 characters with random gear, talents, race and fight length: 0.25% on average, 1.2% at most. The largest ones are builds with little mana, where one cast more or less counts.
+- 74 items with effects, one at a time: within 0.5%.
+- Consumables one at a time: within 0.4 DPS, except the grenade (2.4 less here) and Dragonbreath Chili (1.5 less).
+
+One core simulates about 113,000 fights a second, sixteen at a time. The two paladin engines agree within 0.1% for the builds, 0.16% for 120 random characters with random mistakes, and 0.3% for every item.
+
+Not modelled besides what is listed below: healing and Holy Wrath, items that only work in one zone, the second use that Rumination can give a cast, and changing to the Manual Crowd Pummeler.
+
 ## Rotations
 
 The Rotation tab shows the list in plain words beside its text, with your talents and costs filled in and the lines that can never apply in grey, with the reason. Rotations saved with the shorter names of earlier versions (`left`, `last_rake`, `funded`, ...) are translated when they are loaded.
@@ -214,7 +237,7 @@ To change the 3D part: `cd ui/src && npm install && npm run build`, then build t
 
 ## Staying up to date
 
-wowsims/forever checks the game for hotfixes every hour and publishes its data on GitHub. This program looks there at every start and every three hours, fetches what changed and swaps it in: items, enchants, sets, consumables, tooltips, and the numbers of the cat's abilities, talents and raid buffs. *Game data* at the top right shows when that happened and what changed, and has the switch for it.
+wowsims/forever checks the game for hotfixes every hour and publishes its data on GitHub. This program looks there at every start and every three hours, fetches what changed and swaps it in: items, enchants, sets, consumables, tooltips, and the numbers of each class's abilities, talents and raid buffs. *Game data* at the top right shows when that happened and what changed, and has the switch for it.
 
 - New data is tried before it is used. If a file cannot be read, a spell is gone, or the default cat suddenly does half or double, the old data stays and the panel says why.
 - *Compare with wowsims* downloads the newest release of their command-line program and simulates your character and eleven others in both. On 27 December 2026 the largest difference was 0.12%.
@@ -228,7 +251,7 @@ More than one target (so no second target for Blade Flurry), pets from trinkets,
 
 ## Files
 
-    classes/druid/       everything that is particular to the druid, classes/rogue/ the same for the rogue:
+    classes/druid/       everything that is particular to the druid; classes/rogue/ and classes/paladin/ are the same for those:
       src/class.rs         what the shared files have to know about the class
       src/engine.rs        one fight at a time: every hit rolled, the breakdown and the log
       src/lanes.rs         sixteen fights at a time, used by every comparison
@@ -251,7 +274,7 @@ More than one target (so no second target for Blade Flurry), pets from trinkets,
     web/                 the version for browsers
     tools/oracle.go      the program that made the reference results
 
-The shared files are compiled once for every class, against that class's own files (`classes/*/src/lib.rs`). So the compiler sees one class at a time, and neither pays for the other in speed.
+The shared files are compiled once for every class, against that class's own files (`classes/*/src/lib.rs`). So the compiler sees one class at a time, and none pays for the others in speed.
 
 To add a class: a folder in `classes/` with the files above, a line in `src/classes.rs`, `Cargo.toml` and `web/Cargo.toml`, and its name in `src/server.rs`, `web/src/lib.rs`, `web/build.mjs` and the two workflows.
 
@@ -287,10 +310,11 @@ Enchants that another one beats in every stat are dropped first; about one to tw
 `web/` compiles a class to WebAssembly, without the shared files that need a computer around them (see `shared/mod.rs`). Each class becomes a module of its own.
 
     rustup target add wasm32-unknown-unknown
-    cargo build --release -p feralsim-web --features druid --target wasm32-unknown-unknown
-    cp target/wasm32-unknown-unknown/release/feralsim_web.wasm druid.wasm
-    cargo build --release -p feralsim-web --features rogue --target wasm32-unknown-unknown
-    node web/build.mjs druid.wasm target/wasm32-unknown-unknown/release/feralsim_web.wasm dist
+    for c in druid rogue paladin; do
+      cargo build --release -p feralsim-web --features $c --target wasm32-unknown-unknown
+      cp target/wasm32-unknown-unknown/release/feralsim_web.wasm $c.wasm
+    done
+    node web/build.mjs druid.wasm rogue.wasm paladin.wasm dist
 
 `dist` can be served by any web server. GitHub's cannot send the headers that shared memory needs, so every core gets a copy of the module and work travels as messages (`shared/work.rs`, `web/site/`). A request is split into shares that one copy puts together. A search is led by one copy, which hands out pieces and goes on when the answers arrive.
 

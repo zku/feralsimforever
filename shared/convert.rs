@@ -18,10 +18,13 @@ const SLOT: [&str; 15] = ["", "head", "neck", "shoulder", "back", "chest", "wris
 const ATTR: [&str; 5] = ["str", "agi", "sta", "int", "spi"];
 /// White swing, druid melee ability, Windfury strike, harmful spell (Faerie Fire).
 const W: u64 = 1; const SP: u64 = 2; const WF: u64 = 4; const SPELL: u64 = 8;
+/// A ranged ability, which some of a paladin's judgements count as.
+const FAR: u64 = 16;
 
 type Stats = BTreeMap<&'static str, f64>;
-fn stat(k: usize) -> Option<&'static str> { Some(match k { 0 => "str", 1 => "agi", 2 => "sta", 3 => "int", 13 => "spi", 14 | 16 => "ap", 17 => "hit", 18 => "crit", 19 => "haste", 20 => "arp", 21 => "exp", 27 | 28 => "armor", 31 => "mp5", 37 => "phys", _ => return None }) }
-fn pseudo(k: usize) -> Option<&'static str> { Some(match k { 12 => "hitp", 14 => "critp", 20 => "hastep", 27 => "expp", 37 => "wskill", _ => return None }) }
+/// Spell damage and what belongs to it count for classes that have spells.
+fn stat(k: usize) -> Option<&'static str> { Some(match k { 5 if class::SPELLS => "sp", 9 if class::SPELLS => "holy", 0 => "str", 1 => "agi", 2 => "sta", 3 => "int", 13 => "spi", 14 | 16 => "ap", 17 => "hit", 18 => "crit", 19 => "haste", 20 => "arp", 21 => "exp", 27 | 28 => "armor", 31 => "mp5", 37 => "phys", _ => return None }) }
+fn pseudo(k: usize) -> Option<&'static str> { Some(match k { 13 if class::SPELLS => "shitp", 15 if class::SPELLS => "scritp", 22 if class::SPELLS => "shastep", 12 => "hitp", 14 => "critp", 20 => "hastep", 27 => "expp", 37 => "wskill", _ => return None }) }
 fn pairs(v: &Value) -> Vec<(usize, f64)> {
     match v { Value::Object(o) => o.iter().filter_map(|(k, v)| Some((k.parse().ok()?, v.as_f64()?))).collect(), Value::Array(a) => a.iter().enumerate().filter_map(|(k, v)| Some((k, v.as_f64()?))).collect(), _ => vec![] }
 }
@@ -32,7 +35,8 @@ fn conv(s: &Value, p: &Value) -> Stats {
     for v in o.values_mut() { *v = (*v * 1e4).round() / 1e4 }
     o
 }
-fn any(s: &Stats, names: &str) -> bool { names.split(' ').any(|n| s.get(n).map_or(false, |v| *v != 0.0)) }
+const MAGIC: &str = "sp holy shitp scritp shastep";
+fn any(s: &Stats, names: &str) -> bool { names.split(' ').chain(MAGIC.split(' ')).any(|n| s.get(n).map_or(false, |v| *v != 0.0)) }
 fn f(v: &Value) -> f64 { v.as_f64().unwrap_or(0.0) }
 fn u(v: &Value) -> u64 { v.as_u64().or_else(|| v.as_f64().map(|x| x.max(0.0) as u64)).unwrap_or(0) }
 fn list(v: &Value) -> impl Iterator<Item = &Value> { v.as_array().into_iter().flatten() }
@@ -54,7 +58,7 @@ impl Rows {
     fn dry(&self, id: u64) -> u64 { if class::DRY != 0 && self.get(id).is_some_and(|r| text(&r["ProcHint"]).contains("ProcHintDamage")) { class::DRY } else { 0 } }
     fn mask(&self, id: u64) -> Option<u64> {
         let pf = u(&self.get(id)?["ProcFlags"]["0"]);
-        Some(if pf & 0x4 != 0 { W | WF } else { 0 } | if pf & 0x10 != 0 { SP } else { 0 } | if pf & 0x10000 != 0 { SPELL } else { 0 })
+        Some(if pf & 0x4 != 0 { W | WF } else { 0 } | if pf & 0x10 != 0 { SP } else { 0 } | if pf & 0x10000 != 0 { SPELL } else { 0 } | if class::SPELLS && pf & 0x100 != 0 { FAR } else { 0 })
     }
     /// Damage, bleed, buff and resource actions of a triggered spell.
     fn actions(&self, id: u64) -> Vec<Value> {
@@ -76,6 +80,7 @@ impl Rows {
     }
 }
 fn has(e: &Value, names: &[&str]) -> bool { names.contains(&text(&e["Aura"])) }
+const CAST: [&str; 3] = ["A_MOD_CASTING_SPEED_NOT_STACK", "A_HASTE_SPELLS", "A_MOD_CASTING_SPEED"];
 const HASTE: [&str; 3] = ["A_MOD_MELEE_HASTE_3", "A_MOD_MELEE_HASTE", "A_MOD_MELEE_RANGED_HASTE_2"];
 
 /// The game's creature types to the simulator's.
@@ -128,7 +133,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
     let mut items: Vec<Value> = vec![];
     for i in list(&db["items"]) {
         let (id, ty) = (u(&i["id"]), u(&i["type"]) as usize);
-        if !mine(i) || ty == 0 || ty >= SLOT.len() || u(&i["armorType"]) > 2 || ty == 13 && !class::WEAPONS.contains(&u(&i["weaponType"])) || ty == 13 && !class::TWO_HANDED && u(&i["handType"]) == 4 || ty == 14 && !class::RANGED.contains(&u(&i["rangedWeaponType"])) { continue }
+        if !mine(i) || ty == 0 || ty >= SLOT.len() || u(&i["armorType"]) > class::ARMOR || ty == 13 && !class::WEAPONS.contains(&u(&i["weaponType"])) || ty == 13 && !class::TWO_HANDED && u(&i["handType"]) == 4 || ty == 14 && !class::RANGED.contains(&u(&i["rangedWeaponType"])) { continue }
         let sc = &i["scalingOptions"]["0"];
         let mut o = Map::new();
         let st = conv(&sc["stats"], &i["pseudoStats"]);
@@ -138,7 +143,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         if !text(&i["setName"]).is_empty() { o.insert("set".into(), i["setName"].clone()); }
         if ty == 13 {
             let hand = i["handType"].as_u64().unwrap_or(3);
-            o.insert("wt".into(), json!(match u(&i["weaponType"]) { 1 => "Axe", 9 => "Sword", 2 => "Dagger", 3 => "Fist", 4 => "Mace", 5 => "Held", 6 => "Polearm", _ => "Staff" }));
+            o.insert("wt".into(), json!(match u(&i["weaponType"]) { 1 => "Axe", 9 => "Sword", 2 => "Dagger", 3 => "Fist", 4 => "Mace", 5 => "Held", 6 => "Polearm", 7 => "Shield", _ => "Staff" }));
             o.insert("hand".into(), json!(match hand { 1 => "mh", 2 => "1h", 4 => "2h", _ => "oh" }));
             if (hand != 3 || !class::TWO_HANDED) && f(&sc["unroundedDps"]) > 0.0 {
                 o.insert("dps".into(), sc["unroundedDps"].clone()); o.insert("spd".into(), json!(i["weaponSpeed"].as_f64().unwrap_or(1.0)));
@@ -148,8 +153,8 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         let vs: Vec<Value> = list(&sc["mobTypeStats"]).flat_map(|m| { let c = conv(&m["unitStats"]["stats"], &null); list(&m["mobTypes"]).filter(|_| !c.is_empty()).map(|t| json!([t, c])).collect::<Vec<_>>() }).collect();
         if !vs.is_empty() { o.insert("vs".into(), json!(vs)); }
         // weapon skill counts for the weapon it names; the cat's paw has a stat of its own
-        let skill: Vec<Value> = list(&sc["weaponSkills"]).filter_map(|w| Some(json!([match u(&w["skill"]) { 1 => "Axe", 3 => "Mace", 5 => "Sword", 9 => "Dagger", 10 => "Fist", _ => return None }, w["value"]]))).collect();
-        if class::ID == 4 && !skill.is_empty() { o.insert("skill".into(), json!(skill)); }
+        let skill: Vec<Value> = list(&sc["weaponSkills"]).filter_map(|w| Some(json!([match u(&w["skill"]) { 1 => "Axe", 3 => "Mace", 5 => "Sword", 9 => "Dagger", 10 => "Fist", 2 if class::TWO_HANDED => "Two-handed Axe", 4 if class::TWO_HANDED => "Two-handed Mace", 6 if class::TWO_HANDED => "Two-handed Sword", 7 if class::TWO_HANDED => "Polearm", _ => return None }, w["value"]]))).collect();
+        if class::SKILLS && !skill.is_empty() { o.insert("skill".into(), json!(skill)); }
         let sfx: Vec<Value> = list(&i["randomSuffixOptions"]).filter_map(|x| {
             let x = suffix.get(&u(x))?;
             // the suffix states shares of the item's stat budget; the game rounds each stat
@@ -261,8 +266,11 @@ fn effects(i: &Value, id: u64, ty: usize, s: &Rows, hand: &Value, trig: &HashMap
         let haste: f64 = auras.iter().filter(|q| has(q, &HASTE)).map(|q| f(&q["BasePoints"]).max(0.0)).sum();
         let crit: f64 = auras.iter().filter(|q| has(q, &["A_MOD_CRIT_PCT"])).map(|q| f(&q["BasePoints"])).sum();
         if haste != 0.0 { est.insert("hastep", haste); }
-        if crit != 0.0 && !any(&est, "critp") { est.insert("critp", crit); }
-        est.retain(|k, _| "str agi ap hit crit haste exp arp phys hitp critp hastep expp int spi".split(' ').any(|n| n == *k));
+        if crit != 0.0 && !est.contains_key("critp") { est.insert("critp", crit); }
+        if crit != 0.0 && class::SPELLS && !est.contains_key("scritp") { est.insert("scritp", crit); }
+        let spells: f64 = if class::SPELLS { auras.iter().filter(|q| has(q, &CAST)).map(|q| f(&q["BasePoints"]).max(0.0)).sum() } else { 0.0 };
+        if spells != 0.0 { est.insert("shastep", spells); }
+        est.retain(|k, _| "str agi ap hit crit haste exp arp phys hitp critp hastep expp int spi".split(' ').chain(MAGIC.split(' ')).any(|n| n == *k));
         let useful = est.keys().any(|k| *k != "int" && *k != "spi");
         let dur = f(&e["effectDurationMs"]) / 1000.0;
         let summon = auras.iter().any(|q| text(&q["Type"]) == "E_SUMMON");
@@ -295,7 +303,7 @@ fn effects(i: &Value, id: u64, ty: usize, s: &Rows, hand: &Value, trig: &HashMap
             if weapon && u(&row["ProcFlags"]["0"]) == 0 { d["mask"] = json!(class::ON_WEAPON); d["weapon"] = json!(true) }
             else if m != 0 { d["mask"] = json!(m | dry) } else { note.push("proc trigger unknown"); continue }
             if class::DUAL && u(&row["ProcFlags"]["1"]) & 0x20 != 0 { d["mh"] = json!(true) }
-            if m == SPELL && u(&d["mask"]) & !dry == SPELL { continue }
+            if !class::SPELLS && m == SPELL && u(&d["mask"]) & !dry == SPELL { continue }
             fx.push(d);
         }
     }
@@ -311,7 +319,7 @@ fn sets(src: &str, items: &[Value], s: &Rows) -> Value {
     for m in Regex::new(r#"(?s)NewParsedItemSet\((\d+), "([^"]+)".*?map\[int32\]\[\]int32\{(.*?)\n\t\}\)"#).unwrap().captures_iter(src) {
         found.insert(m[2].into(), line.captures_iter(&m[3]).map(|l| (l[1].parse().unwrap_or(9), l[2].split(',').map(|x| x.trim().to_string()).collect())).collect());
     }
-    let (name, start, id) = (Regex::new(r#"Name:\s+"([^"]+)""#).unwrap(), Regex::new(r"\n\t\t(\d+):").unwrap(), Regex::new(r"MustFind\((\d+)\)").unwrap());
+    let (name, start, id) = (Regex::new(r#"Name:\s+"([^"]+)""#).unwrap(), Regex::new(r"\n\t\t(\d+):").unwrap(), Regex::new(if class::SPELLS { r"(?:MustFind|ExposeToAPL)\((\d+)\)" } else { r"MustFind\((\d+)\)" }).unwrap());
     let word = Regex::new(r"\b(dungeon\w+|pvp\w+)\b").unwrap();
     for m in Regex::new(r"(?s)NewItemSet\((?:core\.)?ItemSet\{(.*?)\n\}\)").unwrap().captures_iter(src) {
         let Some(n) = name.captures(&m[1]) else { continue };
@@ -329,6 +337,7 @@ fn sets(src: &str, items: &[Value], s: &Rows) -> Value {
             "Shadowcraft Armor" => fix("5", json!({"k": "proc", "ppm": 0.8, "mask": W | WF, "act": [{"t": "energy", "amt": 20}]})),
             "Symbols of Unending Life" => fix("3", json!({"k": "finisher_refund", "amt": 30})),
             "Darkmantle Armor" => fix("4", json!({"k": "proc", "ppm": 0.8, "mask": W | WF, "act": [{"t": "energy", "amt": 20}]})),
+            "Battlegear of Eternal Justice" if class::SPELLS => fix("3", json!({"k": "proc", "ch": 0.2, "mask": 64, "act": [{"t": "mana", "amt": 100}]})),
             "Bonescythe Armor" => { fix("4", json!({"k": "head_rush"})); fix("8", json!({"k": "revealed_flaw"})) } _ => {}
         }
         if !o.is_empty() { out.insert(n.into(), Value::Object(o)); }
@@ -346,6 +355,7 @@ fn bonus(ids: &[String], s: &Rows) -> Value {
                 "A_MOD_ATTACK_POWER" => add("ap"),
                 "A_MOD_STAT" => for (k, a) in ATTR.iter().enumerate() { if mi == -1 || mi == k as i64 { add(a) } },
                 "A_MOD_HIT_CHANCE" => add("hitp"), "A_MOD_POWER_REGEN" => add("mp5"),
+                "A_MOD_CRIT_PCT" if class::SPELLS => { add("critp"); *st.entry("scritp").or_default() += bp }
                 "A_MOD_CRIT_PCT" | "A_MOD_WEAPON_CRIT_PERCENT" => add("critp"),
                 "A_MOD_RATING" if mi & 0x80_0000 != 0 => add("exp"), "A_MOD_RATING" if mi & 224 != 0 => add("hit"),
                 "A_MOD_MELEE_ATTACK_POWER_VERSUS" => vs.push(json!([(1..10).filter(|t| mi >> (t - 1) & 1 == 1).filter_map(mob).map(|t| 1u32 << (t - 1)).sum::<u32>(), {"ap": bp}])),
@@ -353,15 +363,19 @@ fn bonus(ids: &[String], s: &Rows) -> Value {
                 m @ ("A_ADD_FLAT_MODIFIER" | "A_ADD_PCT_MODIFIER") if u(&e["ClassFlags"]["Family"]) == class::FAMILY => {
                     let spells: Vec<&str> = class::FLAGS.iter().filter(|(_, w, x)| u(&e["ClassFlags"]["Mask"][w.to_string()]) & x != 0).map(|x| x.0).collect();
                     if spells.is_empty() { continue }
+                    if m == "A_ADD_FLAT_MODIFIER" && mi == 11 && class::SPELLS { fx.push(json!({"k": "cooldown", "spells": spells, "s": -bp / 1000.0})) }
                     if m == "A_ADD_FLAT_MODIFIER" && mi == 14 { fx.push(json!({"k": "cost", "spells": spells, "amt": -bp})) }
                     if m == "A_ADD_PCT_MODIFIER" && mi == 0 { fx.push(json!({"k": "harder", "spells": spells, "pct": bp})) }
                 }
+                "A_MOD_DAMAGE_DONE" if class::SPELLS && mi & 2 != 0 => add(if mi == 2 { "holy" } else { "sp" }),
+                "A_MOD_SPELL_HIT_CHANCE" if class::SPELLS => add("shitp"), "A_MOD_SPELL_CRIT_CHANCE" if class::SPELLS => add("scritp"),
                 "A_PROC_TRIGGER_SPELL" => {
                     let r = s.get(id).unwrap();
                     let (acts, m) = (s.actions(u(&e["TriggerID"])), s.mask(id).unwrap_or(0));
                     if !acts.is_empty() && m != 0 { fx.push(json!({"k": "proc", "ch": (r["ProcChance"].as_f64().unwrap_or(100.0) / 100.0).min(1.0), "icd": f(&r["ICDMs"]) / 1000.0, "mask": m | s.dry(id), "act": acts})) }
                 }
                 _ if has(e, &HASTE) => add("hastep"),
+                _ if class::SPELLS && has(e, &CAST) => add("shastep"),
                 _ => {}
             }
         }

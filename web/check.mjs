@@ -1,4 +1,4 @@
-// node web/check.mjs <the class's wasm> <feralsim program> <druid or rogue>: does the version for browsers give the same numbers? Requests
+// node web/check.mjs <the class's wasm> <feralsim program> <druid, rogue or paladin>: does the version for browsers give the same numbers? Requests
 // are split into shares and put together again, and searches run through their messages, as the page does it.
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'

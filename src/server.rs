@@ -6,7 +6,7 @@ use std::sync::{Arc, LazyLock};
 use tiny_http::{Header, Method, Request, Response, Server};
 
 /// The page, with what it says about each class put in.
-static UI: LazyLock<String> = LazyLock::new(|| include_str!("../ui/index.html").replacen("/* classes */", concat!(include_str!("../classes/druid/page.js"), include_str!("../classes/rogue/page.js")), 1));
+static UI: LazyLock<String> = LazyLock::new(|| include_str!("../ui/index.html").replacen("/* classes */", concat!(include_str!("../classes/druid/page.js"), include_str!("../classes/rogue/page.js"), include_str!("../classes/paladin/page.js")), 1));
 /// The 3D views, made from ui/src; the page fetches it when one is opened.
 const SCENE: &str = include_str!("../ui/scene.js");
 

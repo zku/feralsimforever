@@ -46,19 +46,19 @@ jobs:
         id: look
         run: |
           export FERALSIM_DIR="$RUNNER_TEMP/feralsim"
-          { for c in druid rogue; do echo "The $c:"; ./target/release/feralsim $c take; done; } | tee "$RUNNER_TEMP/changes.txt"
+          { for c in druid rogue paladin; do echo "The $c:"; ./target/release/feralsim $c take; done; } | tee "$RUNNER_TEMP/changes.txt"
           if git diff --quiet -- classes; then echo "new=no" >> "$GITHUB_OUTPUT"; else echo "new=yes" >> "$GITHUB_OUTPUT"; fi
       # A changed game changes the DPS of the reference characters too. Then the newest wowsims simulates them again, and
       # this simulator has to agree with it on the new data.
       - name: Tests on the new data
         if: steps.look.outputs.new == 'yes'
         run: |
-          cargo test --release --locked -p druid -p rogue && exit 0
+          cargo test --release --locked -p druid -p rogue -p paladin && exit 0
           echo "::notice::The reference characters are simulated again by the newest wowsims"
           cargo build --release --locked
           export FERALSIM_DIR="$RUNNER_TEMP/feralsim"
-          for c in druid rogue; do ./target/release/feralsim $c reference; done
-          cargo test --release --locked -p druid -p rogue
+          for c in druid rogue paladin; do ./target/release/feralsim $c reference; done
+          cargo test --release --locked -p druid -p rogue -p paladin
       - name: Commit and publish
         if: steps.look.outputs.new == 'yes'
         run: |

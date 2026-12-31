@@ -20,8 +20,8 @@ try {
   new vm.Script(page.slice(page.indexOf("<script>\n'use strict'") + 8, page.lastIndexOf('</script>')))
   need(page.includes('feralsim'), 'the page is served and its script can be read')
   need((await fetch(`${url}/scene.js`)).ok, 'the 3D code is served')
-  need((await fetch(`${url}/rogue`)).ok, 'the page of the rogue is served')
-  for (const [i, who] of ['druid', 'rogue'].entries()) {
+  for (const who of ['rogue', 'paladin']) need((await fetch(`${url}/${who}`)).ok, `the page of the ${who} is served`)
+  for (const [i, who] of ['druid', 'rogue', 'paladin'].entries()) {
     const path = i ? who + '/' : '', args = i ? [who] : [] // the first class needs no name
     const { setup } = await json(path + 'info'), r = await json(path + 'sim', { setup })
     const want = JSON.parse(execFileSync(exe, [...args, 'json'], { env, input: JSON.stringify({ n: 20000, setup }) + '\n' })).lanes

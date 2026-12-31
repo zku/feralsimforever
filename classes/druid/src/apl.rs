@@ -126,6 +126,8 @@ pub fn idle(e: &Env) -> Vec<Action> {
     use Action::*;
     [Shred, Rake, Rip, Ravage, Shift, Ff, Tea, Potion, Rune].into_iter().filter(|a| implicit(*a, e).is_none()).collect()
 }
+/// Features that count in whole steps from 1, and up to what.
+pub fn counted(f: usize) -> Option<f64> { (f == F_CP).then_some(5.0) }
 /// Can `= 0` be said of this feature when it means a timer that has run out?
 pub fn counts_down(f: usize) -> bool { f < NT && f != F_RIPDOWN && f != F_RAKEDOWN && f != F_TIME }
 /// The step that turns `>=` into `>`: big enough to survive EPS, too small to matter in play.

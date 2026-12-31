@@ -1,8 +1,8 @@
-// node web/build.mjs <druid.wasm> <rogue.wasm> <folder>: puts the web page together, ready to be served from any folder. The
+// node web/build.mjs <druid.wasm> <rogue.wasm> <paladin.wasm> <folder>: puts the web page together, ready to be served from any folder. The
 // first class has the page itself; every other one lies in a folder with its name and uses the same files.
 import { createHash } from 'node:crypto'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-const classes = ['druid', 'rogue'], to = process.argv[2 + classes.length], file = p => new URL(p, import.meta.url)
+const classes = ['druid', 'rogue', 'paladin'], to = process.argv[2 + classes.length], file = p => new URL(p, import.meta.url)
 const parts = { 'web.js': file('site/web.js'), 'worker.js': file('site/worker.js'), 'scene.js': file('../ui/scene.js') }
 classes.forEach((c, i) => parts[c + '.wasm'] = process.argv[2 + i])
 const page = readFileSync(file('../ui/index.html'), 'utf8').replace('/* classes */', () => classes.map(c => readFileSync(file(`../classes/${c}/page.js`), 'utf8')).join(''))

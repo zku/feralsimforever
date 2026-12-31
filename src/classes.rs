@@ -18,7 +18,7 @@ pub struct Class {
 macro_rules! class { ($c:ident) => { Class { name: stringify!($c), load: $c::update::load, open: || { $c::data::db(); $c::update::watch() }, run: $c::cli::run, file: $c::api::file, answer: $c::answer::answer } } }
 
 /// The first is meant when no class is named.
-pub static CLASSES: [Class; 2] = [class!(druid), class!(rogue)];
+pub static CLASSES: [Class; 3] = [class!(druid), class!(rogue), class!(paladin)];
 
 /// The class that a path like `rogue/sim` names, and the rest of the path.
 pub fn of(path: &str) -> (&'static Class, &str) {

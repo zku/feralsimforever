@@ -3,6 +3,7 @@
 //! Built once for each class, with the feature that has its name.
 #[cfg(feature = "druid")] use druid as class;
 #[cfg(feature = "rogue")] use rogue as class;
+#[cfg(feature = "paladin")] use paladin as class;
 
 use class::{api, search, work};
 use std::cell::RefCell;

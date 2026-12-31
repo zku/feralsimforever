@@ -1,11 +1,13 @@
-// node .github/open.mjs <address> | <folder> [rogue]: opens the page in Chrome, as somebody would, and uses it. Needs playwright-core.
+// node .github/open.mjs <address> | <folder> [druid, rogue or paladin]: opens the page in Chrome, as somebody would, and uses it. Needs playwright-core.
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
 import { chromium } from 'playwright-core'
 
 let at = process.argv[2], server
-const rogue = process.argv[3] == 'rogue'
+const who = process.argv[3] ?? 'druid', cat = who == 'druid'
+// where the class switch leads, a relic for the import, and talents that are not the default ones
+const { tab, relic, race, talents } = { druid: { relic: 263411, race: 'NightElf', talents: '050021-55' }, rogue: { tab: 'Rogue', relic: 278260, race: 'NightElf', talents: '00530320201-32' }, paladin: { tab: 'Paladin', relic: 249442, race: 'Dwarf', talents: '05025-5' } }[who]
 if (!at.startsWith('http')) { // in a subfolder, as on GitHub
   const type = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.txt': 'text/plain' }, dir = at
   server = createServer(async (q, r) => {
@@ -22,7 +24,7 @@ const dps = async () => { await page.waitForFunction('simmed==JSON.stringify(S.s
 try {
   await page.route('**/wow.zamimg.com/**', r => r.abort())
   await page.goto(at)
-  if (rogue) { await page.click('#cls a:has-text("Rogue")'); await page.waitForURL(/\/rogue/) }
+  if (!cat) { await page.click(`#cls a:has-text("${tab}")`); await page.waitForURL(u => u.pathname.includes('/' + who)) }
   await page.waitForSelector('.dps', { timeout: 60000 }).catch(async () => { throw Error('no result: ' + await page.innerText('#tab')) })
   const first = await dps()
   need(first > 300, `the page opens and simulates: ${first} DPS`)
@@ -56,19 +58,19 @@ try {
   }
   await page.evaluate("$('#reset').click();$('#rsy').click()")
   const mine = await page.evaluate("S.setup.gear.map(g=>g.id?{id:g.id,enchant:g.ench}:null)"), was = await page.evaluate('S.setup.talents')
-  mine[16] = { id: rogue ? 278260 : 263411 }; mine[1] = { id: 999999 }
-  await page.click('#io'); await page.fill('#iot', JSON.stringify({ class: rogue ? 'rogue' : 'druid', flavor: 'forever', gear: { items: mine }, race: 'NightElf', talents: rogue ? '00530320201-32' : '050021-55' }))
+  mine[16] = { id: relic }; mine[1] = { id: 999999 }
+  await page.click('#io'); await page.fill('#iot', JSON.stringify({ class: who, flavor: 'forever', gear: { items: mine }, race, talents }))
   await page.click('[data-all=""]')
   need((await page.innerText('.gone')).includes('999999'), 'the import names an item that it does not know')
   await page.click('#ioi'); await page.waitForFunction("!$('#dlg').open")
   need(await page.evaluate(([t, id]) => S.setup.talents == t && S.setup.gear[16].id == id && !S.setup.gear[1].id && S.setup.gear[4].ench > 0, [was, mine[16].id]), 'importing only items leaves the talents alone')
   // the addon leaves suffixes out: asked for once, known the next time
-  const neck = [...mine]; neck[1] = { id: 12046 }; const say = JSON.stringify({ class: rogue ? 'rogue' : 'druid', flavor: 'forever', gear: { items: neck } })
+  const neck = [...mine]; neck[1] = { id: 12046 }; const say = JSON.stringify({ class: who, flavor: 'forever', gear: { items: neck } })
   await page.click('#io'); await page.fill('#iot', say); await page.waitForSelector('[data-ask]'); await page.selectOption('[data-ask]', '12727')
   need(await page.evaluate(() => S.sfx[12046] == 12727), 'the import asks for a suffix'); await page.fill('#iot', ''); await page.fill('#iot', say)
   need(await page.waitForFunction(() => document.querySelector('[data-ask]')?.value == '12727', null, { timeout: 5000 }), 'and remembers it'); await page.click('#dlg [data-x]')
   await page.click('#io'); await page.click('#iou')
   need(await page.evaluate('S.setup.gear[1].id>0'), 'an import can be undone')
-  if (rogue) { await page.click('#cls a:has-text("Feral druid")'); await page.waitForURL(home); await page.waitForSelector('.dps', { timeout: 60000 }); need(await dps() > 300 && await page.evaluate("INFO.class=='cat'"), 'the switch leads back to the cat, which kept its own character') }
+  if (!cat) { await page.click('#cls a:has-text("Feral druid")'); await page.waitForURL(home); await page.waitForSelector('.dps', { timeout: 60000 }); need(await dps() > 300 && await page.evaluate("INFO.class=='cat'"), 'the switch leads back to the cat, which kept its own character') }
   need(!wrong.length, 'no errors on the page')
 } catch (e) { console.error('failed:', e.message, ...wrong); process.exitCode = 1 } finally { await browser.close(); server?.close() }

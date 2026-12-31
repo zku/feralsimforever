@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>feralsim</title>
-<script>/* each class has its own address: the rogue lives in a folder of its own */const ROGUE=/\/rogue(\/|\/index\.html)?$/.test(location.pathname);if(ROGUE){document.documentElement.className='rogue';document.title='Rogue, feralsim'}</script>
+<script>/* each class has its own address: all but the first live in a folder of their own */const CLASS=(/\/(rogue|paladin)(\/|\/index\.html)?$/.exec(location.pathname)||[])[1]||'druid',ROGUE=CLASS=='rogue',PALADIN=CLASS=='paladin',CAT=CLASS=='druid';if(!CAT){document.documentElement.className=CLASS;document.title=CLASS[0].toUpperCase()+CLASS.slice(1)+', feralsim'}</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M3 2l2 12M8 2l1 12M13 2l0 12' stroke='%23ff7c0a' stroke-width='2' fill='none'/></svg>">
 <style>
 /* A druid's night: moonlit slate and forest dark. Class orange marks the DPS and the button that gets it; gold is kept for
@@ -23,6 +23,8 @@ button.go:hover{background:linear-gradient(#ffac5c,#ff8a24)}
 .rogue button:hover{border-color:#6a6780;background:#363544} .rogue header{background:#121217f2}
 .rogue button.go{background:linear-gradient(#ffe96b,#efcf31);border-color:#b79a14;color:#221d05} .rogue button.go:hover{background:linear-gradient(#fff08f,#f7dc4c)}
 #cls{display:flex;gap:2px} #cls a{display:flex;align-items:center;gap:8px;min-width:122px;border:1px solid transparent;padding:3px 9px 3px 4px;border-radius:5px;color:var(--dim);text-decoration:none;font-size:14px} #cls a:hover{color:var(--text)} #cls a[aria-current]{background:var(--raise);color:var(--text);border-color:var(--druid)}
+/* with little room the other classes are only pictures */
+@media(min-width:701px) and (max-width:1420px){#cls a:not([aria-current]){min-width:0;gap:0;font-size:0;padding:3px 4px}#cls a{min-width:0}}
 button.bare{background:none;border:0;padding:2px 6px;color:var(--dim)} button.bare:hover{color:var(--text)}
 button:disabled,input:disabled,select:disabled{opacity:.45;cursor:default}
 :focus-visible{outline:2px solid var(--druid);outline-offset:1px}
@@ -66,6 +68,10 @@ button,select,input:not([type=checkbox],[type=radio],[type=range]){min-height:36
 @media(min-width:1281px) and (min-height:1000px){.gear .sheet{display:block}} .sheet div{columns:2;column-gap:32px} .sheet p{display:flex;justify-content:space-between;margin:0;padding:5px 0;border-top:1px solid var(--line);break-inside:avoid;max-width:none}
 @media(max-width:1280px){.gear{grid-template-columns:minmax(210px,2fr) minmax(0,3fr)}.gear .slots{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(56px,auto);grid-auto-flow:row}.gear .pick{position:sticky;top:67px;max-height:calc(100vh - 83px);align-self:start}}
 @media(max-width:700px){.gear{grid-template-columns:minmax(0,1fr)}.gear .pick{position:static;max-height:75vh}}
+/* The paladin's: a chapel at dusk, and the pink of the class. */
+.paladin{--bg:#1c171d;--pane:#271f28;--raise:#352a37;--deep:#130f14;--line:#483a4a;--text:#f0e9ef;--dim:#b7a5b5;--druid:#f48cba;--glow:#4a2f45;--glow2:#231b25;--tile:#231c24;--aside:#1f191f}
+.paladin button:hover{border-color:#7a6277;background:#403242} .paladin header{background:#17111af2} .paladin .says .off{color:#8a7a88}
+.paladin button.go{background:linear-gradient(#ffb0d3,#ea78ab);border-color:#b04f7f;color:#2b0f1d} .paladin button.go:hover{background:linear-gradient(#ffc4de,#f48cba)}
 /* the rogue's nine races stand in two rows, the Alliance above the Horde */
 .races{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px} .rogue .races{grid-template-columns:repeat(5,minmax(0,1fr))} @media(max-width:1180px){.races.races{grid-template-columns:repeat(auto-fill,minmax(148px,1fr))}}
 .rc{display:flex;gap:9px;align-items:center;text-align:left;padding:4px 9px 4px 5px;min-height:54px;border-radius:6px;background:var(--pane);color:var(--dim);line-height:1.2;font-size:14px} .rc .ic{width:42px;height:42px} .rc>span:last-child{min-width:0} .rc b{display:block;font-weight:500} .rc i{display:block;font-style:normal;font-size:13px;min-height:1.2em}
@@ -182,25 +188,25 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 // the version for browsers brings its own answers (web/site/web.js), otherwise the program on this computer gives them
 const WEB=window.feralWeb
 if(WEB)document.getElementById('code').hidden=false
-const api=WEB?.api||(async(p,b)=>{const r=await fetch((ROGUE?'/api/rogue/':'/api/')+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j})
+const api=WEB?.api||(async(p,b)=>{const r=await fetch((CAT?'/api/':`/api/${CLASS}/`)+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j})
 const clone=x=>JSON.parse(JSON.stringify(x)), sign=(x,n=1)=>(x>=0?'+':'−')+Math.abs(x).toFixed(n), big=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.0','')+' million':Math.round(n).toLocaleString('en-US')
 /// What the page says about each class, and what is particular to it: classes/*/page.js.
 const PAGES={}
-/* classes */const ME=PAGES[ROGUE?'rogue':'druid']
+/* classes */const ME=PAGES[CLASS]
 { // the classes at the top of the page, each at its own address: the first at the page's own, the others in folders
   const [home]=Object.keys(PAGES),at=n=>!WEB?n==home?'/':'/'+n:PAGES[n]==ME?'./':(ME==PAGES[home]?'':'../')+(n==home?'':n+'/')
-  document.getElementById('cls').innerHTML=Object.entries(PAGES).map(([n,c])=>`<a href="${at(n)}" ${c==ME?'aria-current="page"':''}><span class="ic m"><img src="https://wow.zamimg.com/images/wow/icons/large/${c.icon}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.className='x'"></span>${c.title}</a>`).join('')
+  document.getElementById('cls').innerHTML=Object.entries(PAGES).map(([n,c])=>`<a href="${at(n)}" ${c==ME?'aria-current="page"':''} aria-label="${c.title}" data-tip="${c.title}"><span class="ic m"><img src="https://wow.zamimg.com/images/wow/icons/large/${c.icon}.jpg" alt="" referrerpolicy="no-referrer" onerror="this.className='x'"></span>${c.title}</a>`).join('')
 }
 const LAB=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Ring 1','Ring 2','Trinket 1','Trinket 2','Main hand','Off hand',ME.slot16]
 const KIND=['head','neck','shoulder','back','chest','wrist','hands','waist','legs','feet','finger','finger','trinket','trinket','weapon','weapon','ranged']
-const SN={str:'Strength',agi:'Agility',sta:'Stamina',int:'Intellect',spi:'Spirit',ap:'attack power',hit:'hit rating',crit:'crit rating',haste:'haste rating',exp:'expertise rating',arp:'armor penetration',phys:'weapon damage',mp5:'mana per 5 s',hitp:'% hit',critp:'% crit',hastep:'% attack speed',expp:'% expertise',wskill:ROGUE?'weapon skill':'feral skill'}
+const SN={str:'Strength',agi:'Agility',sta:'Stamina',int:'Intellect',spi:'Spirit',ap:'attack power',hit:'hit rating',crit:'crit rating',haste:'haste rating',exp:'expertise rating',arp:'armor penetration',phys:'weapon damage',mp5:'mana per 5 s',hitp:'% hit',critp:'% crit',hastep:'% attack speed',expp:'% expertise',wskill:CAT?'feral skill':'weapon skill',sp:'spell power',holy:'Holy spell power',shitp:'% spell hit',scritp:'% spell crit',shastep:'% casting speed'}
 const stats=st=>Object.entries(st||{}).filter(([k,v])=>v&&SN[k]).map(([k,v])=>`${+(+v).toFixed(1)}${SN[k][0]=='%'?'':' '}${SN[k]}`).join(', ')
 let DB,I={},T,INFO,S,U={tab:'Gear',slot:14,job:null,add:false}
 const EN=(id,k)=>DB.enchants.find(e=>e.id==id&&e.s==KIND[k])
 const two=id=>I[id]?.hand=='2h'
 const ename=(id,k)=>{const e=EN(id,k);return e?e.n+(eStats(e)?` (${eStats(e)})`:''):'no enchant'}
 const RAID=ME.raid,EXTRA=ME.extra
-/// Does this slot take an enchant? A cat has nothing but a book or an orb in its off hand.
+/// Does this slot take an enchant? A cat has nothing but a book or an orb in its off hand, a paladin also a shield.
 const canEnch=k=>goodEnch(k).length>0&&(ROGUE||k!=15)
 
 // ------------------------------------------------------------ icons and tooltips
@@ -208,7 +214,7 @@ const CDN='https://wow.zamimg.com/images/wow/icons/large/'
 const pic=n=>n?`<img src="${CDN}${encodeURIComponent(n)}.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.className='x'">`:''
 const icon=(n,cls='',at='')=>`<span class="ic ${cls}" ${at}>${pic(n)}</span>`
 // the database has no picture for the newest items: a typical one of their kind stands in
-const STAND={trinket:'inv_jewelry_talisman_05',Mace:'inv_hammer_02',Staff:'inv_staff_28',finger:'inv_jewelry_ring_40',hands:'inv_gauntlets_25',chest:'inv_chest_leather_07',neck:'inv_jewelry_necklace_08',legs:'inv_pants_06',Dagger:'inv_weapon_shortblade_15',head:'inv_helmet_09',back:'inv_misc_cape_18',feet:'inv_boots_08',waist:'inv_belt_17',wrist:'inv_bracer_09',Held:'inv_misc_book_06',shoulder:'inv_shoulder_02',Polearm:'inv_spear_08',Fist:'inv_misc_monsterclaw_04',ranged:ROGUE?'inv_throwingknife_02':'inv_relics_idolofferocity',Sword:'inv_sword_04',Axe:'inv_axe_01'}
+const STAND={trinket:'inv_jewelry_talisman_05',Mace:'inv_hammer_02',Staff:'inv_staff_28',finger:'inv_jewelry_ring_40',hands:'inv_gauntlets_25',chest:'inv_chest_leather_07',neck:'inv_jewelry_necklace_08',legs:'inv_pants_06',Dagger:'inv_weapon_shortblade_15',head:'inv_helmet_09',back:'inv_misc_cape_18',feet:'inv_boots_08',waist:'inv_belt_17',wrist:'inv_bracer_09',Held:'inv_misc_book_06',shoulder:'inv_shoulder_02',Polearm:'inv_spear_08',Fist:'inv_misc_monsterclaw_04',ranged:{rogue:'inv_throwingknife_02',druid:'inv_relics_idolofferocity',paladin:'inv_relics_libramoftruth'}[CLASS],Shield:'inv_shield_04',Sword:'inv_sword_04',Axe:'inv_axe_01'}
 const itemPic=i=>i.ic||STAND[i.wt||i.s]
 const itemIcon=(g,cls='',k)=>g&&I[g.id]?icon(itemPic(I[g.id]),`${cls} f${I[g.id].q}`,`data-i="${g.id}" data-e="${g.ench||0}" data-x="${g.sfx||0}" ${k===undefined?'':`data-k="${k}"`}`):icon('',cls)
 let TIP={items:{},sets:{},icons:{ability:{},buff:{},cons:{}}}
@@ -225,7 +231,7 @@ function tipItem(id,ench,k,sx){
   const i=I[id],suf=SF({id,sfx:sx}),x=TIP.items[id]||{},st=suf?Object.fromEntries([...new Set([...Object.keys(i.st||{}),...Object.keys(suf[2])])].map(k=>[k,(i.st?.[k]||0)+(suf[2][k]||0)])):i.st||{},e=ench&&k!==undefined?EN(ench,k):null,L=[]
   L.push(`<div class="nm q${i.q}">${esc(i.n+(suf?' '+suf[1]:''))}</div><div class="y">Item level ${i.il}</div>`)
   if(x.b==1)L.push('Binds when picked up');if(x.b==2)L.push('Binds when equipped');if(i.u)L.push('Unique')
-  L.push(`<div class="two"><span>${i.hand?HANDS[i.hand]:i.s=='ranged'?ME.slot16:i.s[0].toUpperCase()+i.s.slice(1)}</span><span>${i.wt&&(ROGUE||i.hand!='oh')?i.wt:['','Cloth','Leather'][x.a]||''}</span></div>`)
+  L.push(`<div class="two"><span>${i.hand?HANDS[i.hand]:i.s=='ranged'?ME.slot16:i.s[0].toUpperCase()+i.s.slice(1)}</span><span>${i.wt&&(ROGUE||i.hand!='oh'||i.wt=='Shield')?i.wt:['','Cloth','Leather','Mail','Plate'][x.a]||''}</span></div>`)
   if(i.wd&&i.dps)L.push(`<div class="two"><span>${i.wd[0]} to ${i.wd[1]} damage</span><span>Speed ${i.spd.toFixed(2)}</span></div>(${i.dps.toFixed(1)} damage per second)`)
   if(st.armor)L.push(`${st.armor} armor`)
   for(const s of WHITE)if(st[s])L.push(`+${st[s]} ${SN[s]}`)
@@ -391,7 +397,7 @@ const slipsOf=e=>({...INFO.levels[0].slips,...e.slips})
 /// The name of the level that is set; empty for a mix of one's own.
 const levelOf=(e=S.setup.encounter)=>{const p=slipsOf(e);return INFO.levels.find(l=>l.react_min_ms==e.react_min_ms&&l.react_max_ms==e.react_max_ms&&Object.keys(l.slips).every(k=>l.slips[k]==p[k]))?.name||''}
 const inSecs=ms=>secs(ms/1000),share=x=>+(100*x).toFixed(1)+'%'
-const SLIDE=[['gap_ms','Dead time after a button',1500,50,inSecs],['shift_ms',ME.slide[0],5000,100,inSecs],['bleed_ms',ME.slide[1],5000,100,inSecs],['early',ME.slide[2],1,.01,share],['wrong','Wrong button',.3,.01,share]]
+const SLIDE=[['gap_ms','Dead time after a button',1500,50,inSecs],...ME.slips?ME.slips.map(([k,n])=>[k,n,5000,100,inSecs]):[['shift_ms',ME.slide[0],5000,100,inSecs],['bleed_ms',ME.slide[1],5000,100,inSecs],['early',ME.slide[2],1,.01,share]],['wrong','Wrong button',.3,.01,share]]
 /// The size of mistake `k` at a level.
 const slipSize=(k,l)=>k?SLIDE[k-1][4](l.slips[SLIDE[k-1][0]]):inSecs((l.react_min_ms+l.react_max_ms)/2)
 /// How well the player plays: four levels, or every mistake by hand.
@@ -508,15 +514,15 @@ $('#side').onclick=e=>{const b=e.target.closest('[data-a]');if(b)acts[b.dataset.
 function showLog(){
   const L=logData.lines,end=Math.max(...L.map(l=>l[0]))
   const lanes=ME.lanes.filter(l=>L.some(x=>l[2].test(x[1])))
-  $('#dlg').innerHTML=`<h2>Fight ${U.fight+1}: ${logData.dps.toFixed(0)} DPS</h2><canvas id="strip" height="${lanes.length*20+66}" role="img" aria-label="Casts over time with energy below"></canvas>
+  $('#dlg').innerHTML=`<h2>Fight ${U.fight+1}: ${logData.dps.toFixed(0)} DPS</h2><canvas id="strip" height="${lanes.length*20+66}" role="img" aria-label="Casts over time with ${(ME.power||'Energy').toLowerCase()} below"></canvas>
   <div style="height:300px;overflow:auto;margin:10px 0;background:var(--deep);padding:8px 10px;font-size:13.5px">${L.map(l=>`<div><span class="dim" style="display:inline-block;width:58px">${l[0].toFixed(2)}</span>${esc(l[1])}</div>`).join('')}</div><div class="row"><button id="nf">Another fight</button><button data-x>Close</button></div>`
   if(!$('#dlg').open)$('#dlg').showModal()
   $('#nf').onclick=()=>acts.log()
   const[g,w,h]=ctx($('#strip')),X=t=>64+t/end*(w-70);g.font='12px sans-serif';g.textBaseline='middle'
   lanes.forEach(([n,c,re],i)=>{const y=i*20+10;g.fillStyle='#9db0ad';g.fillText(n,0,y);g.fillStyle='#2f3f43';g.fillRect(64,y,w-70,1);for(const l of L)if(re.test(l[1])){g.fillStyle=/avoided/.test(l[1])?'#7a8a88':c;g.fillRect(X(l[0])-1.5,y-(/crit/.test(l[1])?8:5),3,/crit/.test(l[1])?16:10)}})
-  const y0=h-8,H=46,full=last?.sheet.energy||100;g.fillStyle='#9db0ad';g.fillText('Energy',0,y0-H/2);g.strokeStyle='#e6cf57';g.beginPath();let first=true,e=full,t=0
+  const y0=h-8,H=46,full=ME.power?last?.sheet.mana:last?.sheet.energy||100;g.fillStyle='#9db0ad';g.fillText(ME.power||'Energy',0,y0-H/2);g.strokeStyle='#e6cf57';g.beginPath();let first=true,e=full,t=0
   const pt=(t,v)=>{const p=[X(t),y0-H*v/full];first?g.moveTo(...p):g.lineTo(...p);first=false};pt(0,full)
-  for(const l of L){const m=/energy (\d+)/.exec(l[1]);if(!m)continue;const r=Math.min(full,e+regen(L,t,l[0]));pt(l[0],r);e=+m[1];t=l[0];pt(t,e)}pt(end,Math.min(full,e+regen(L,t,end)));g.stroke()
+  for(const l of L){const m=/(?:energy|mana) (\d+)/.exec(ME.power?l[1]:l[1].replace(/mana \d+/,''));if(!m)continue;if(ME.power){pt(l[0],+m[1]);continue}const r=Math.min(full,e+regen(L,t,l[0]));pt(l[0],r);e=+m[1];t=l[0];pt(t,e)}if(!ME.power)pt(end,Math.min(full,e+regen(L,t,end)));g.stroke()
 }
 /// Energy that comes in between two moments of a fight: 10 a second, twice that under Adrenaline Rush.
 const regen=(L,a,b)=>{let e=10*(b-a);if(ROGUE)for(const[t,m]of L)if(m=='Adrenaline Rush')e+=10*Math.max(0,Math.min(b,t+15)-Math.max(a,t));return e}
@@ -537,20 +543,20 @@ const NO_USE=1
 const sfxList=g=>`<option value="0">${g.sfx?'Not chosen':'Choose what yours says'}</option>${I[g.id].sfx.slice().sort((a,b)=>a[1].localeCompare(b[1])).map(x=>`<option value="${x[0]}" ${x[0]==g.sfx?'selected':''}>${esc(x[1])}: ${stats(x[2])}</option>`).join('')}<option value="${NO_USE}" ${g.sfx==NO_USE?'selected':''}>Another one, which adds no DPS</option>`
 /// What an item was said to have stays known for the next import.
 const saidSfx=(id,v)=>{S.sfx={...S.sfx,[id]:v};save()}
-const SV=s=>['str','agi','hit','crit','haste','exp','arp','phys','hitp','critp'].map(k=>s[k]||0).concat((s.ap||0)+(ROGUE?1:2)*(s.str||0)+(s.agi||0)),sfc={}
+const SV=s=>[...['str','agi','hit','crit','haste','exp','arp','phys','hitp','critp'],...PALADIN?['int','sp','holy','spi','mp5','shitp','scritp']:[]].map(k=>s[k]||0).concat((s.ap||0)+(ROGUE?1:2)*(s.str||0)+(s.agi||0)),sfc={}
 const sfx=i=>sfc[i.id]??=(()=>{const v=(i.sfx||[]).map(x=>[x,SV(x[2])]).filter(x=>x[1].some(n=>n>0));return v.filter(([x,a],n)=>!v.some(([y,b],m)=>m!=n&&b.every((q,j)=>q>=a[j])&&(m<n||b.some((q,j)=>q>a[j])))).map(x=>x[0])})()
 const nameI=(g,k)=>g&&I[g.id]?`${itemIcon(g,'s',k)}<span class="q${I[g.id].q}" data-i="${g.id}" data-e="${g.ench||0}" data-x="${g.sfx||0}" ${k===undefined?'':`data-k="${k}"`}>${esc(I[g.id].n+sfn(g))}</span>`:'<span class="dim">empty</span>'
 const name=g=>g&&g.id&&I[g.id]?`<span class="q${I[g.id].q}">${esc(I[g.id].n+sfn(g))}</span>`:'<span class="dim">empty</span>'
 
 // ------------------------------------------------------------ gear
-function fits(i,k){if(i.s!=KIND[k])return false;if(k==14)return i.hand!='oh';if(k==15)return ROGUE?i.hand=='oh'||i.hand=='1h':i.hand=='oh'&&i.wt=='Held';return true}
+function fits(i,k){if(i.s!=KIND[k])return false;if(k==14)return i.hand!='oh';if(k==15)return ROGUE?i.hand=='oh'||i.hand=='1h':i.hand=='oh'&&(i.wt=='Held'||PALADIN&&i.wt=='Shield');return true}
 const goodEnch=k=>DB.enchants.filter(e=>e.s==KIND[k]&&!e.idle&&!(ROGUE&&e.two)&&!/Off-Hand/.test(e.n))
 /// Enchants that add no DPS, for whoever wants them for another reason.
 const idleEnch=k=>DB.enchants.filter(e=>e.s==KIND[k]&&e.idle)
 const eStats=e=>[stats(e.st),e.what].filter(Boolean).join(', ')
 let F={q:'',il:55,ph:1},D={},DX={}
 /// What each race does here, in the order Alliance, Horde. [picture, side, what it does]
-const RACE={Human:['human_male',0,'1% crit'],Dwarf:['dwarf_male',0,'1% hit, and 5% more damage against beasts'],'Night Elf':['nightelf_male',0,'Elune\'s Light: 10% crit for 15 s, every 3 min'],Gnome:['gnome_male',0,'Eureka!: abilities cost 10% less energy and hit 10% harder for 8 s, every 2 min'],'High Order Skyborne':['skyborne_male',0,ROGUE?'2% attack speed, and 5% more damage against elementals':'2% attack speed'],Orc:['orc_male',1,'Blood Fury: 10% attack power for 15 s, every 2 min'],Undead:['scourge_male',1,'Touch of the Grave: hits sometimes drain a little health'],Tauren:['tauren_male',1,'the most Strength'],Troll:['troll_male',1,'Berserking: 10% attack speed for 15 s, every 3 min, and 5% more damage against beasts'],'Windshaper Skyborne':['skyborne_female',1,ROGUE?'2% attack speed, and 5% more damage against elementals':'2% attack speed']}
+const RACE={Human:['human_male',0,'1% crit'+(PALADIN?', and 10% more Spirit':'')],Dwarf:['dwarf_male',0,'1% hit, and 5% more damage against beasts'],'Night Elf':['nightelf_male',0,'Elune\'s Light: 10% crit for 15 s, every 3 min'],Gnome:['gnome_male',0,'Eureka!: abilities cost 10% less energy and hit 10% harder for 8 s, every 2 min'],'High Order Skyborne':['skyborne_male',0,ROGUE?'2% attack speed, and 5% more damage against elementals':'2% attack speed'],Orc:['orc_male',1,'Blood Fury: 10% attack power for 15 s, every 2 min'],Undead:['scourge_male',1,'Touch of the Grave: hits sometimes drain a little health'],Tauren:['tauren_male',1,'the most Strength'],Troll:['troll_male',1,'Berserking: 10% attack speed for 15 s, every 3 min, and 5% more damage against beasts'],'Windshaper Skyborne':['skyborne_female',1,ROGUE?'2% attack speed, and 5% more damage against elementals':'2% attack speed']}
 let RD={},rdKey=''
 const raceVal=r=>{const d=RD[r];return r==S.setup.race?'yours':d===undefined?'':Math.abs(d)<.05?'0':sign(d)+' DPS'}
 const raceTip=r=>`<div class="nm">${esc(r)}</div><div class="n">${RACE[r][1]?'Horde':'Alliance'}</div>${esc(RACE[r][2])}. Races also differ in Strength and Agility.${r==S.setup.race||RD[r]===undefined?'':`<br>${Math.abs(RD[r]).toFixed(1)} DPS ${RD[r]<0?'less':'more'} than ${esc(S.setup.race)}`}`
@@ -586,7 +592,7 @@ function list(){
   shown=DB.items.filter(i=>fits(i,k)&&(q?i.n.toLowerCase().includes(q)||(i.src||'').toLowerCase().includes(q):i.il>=F.il||i.s=='ranged'||i.id==w.id)&&i.ph<=F.ph)
   shown.sort((a,b)=>(D[b.id]??-1e9)-(D[a.id]??-1e9)||b.il-a.il);shown=shown.slice(0,400)
   const top=Math.max(1,...shown.map(i=>D[i.id]??0))
-  $('#list').innerHTML=(w.id&&!q?`<div class="it" tabindex="0" data-i="0">${icon('')}<span class="dim">Leave empty</span><span></span><span></span></div>`:'')+(shown.map(i=>{const d=D[i.id];return`<div class="it ${i.id==w.id?'on':''}" tabindex="0" data-i="${i.id}" data-k="${k}" data-x="${i.id==w.id?w.sfx:DX[i.id]||0}">${icon(itemPic(i),'f'+i.q)}<span><span class="q${i.q}">${esc(i.n+sfn({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]}))}</span>${wh('item',i.id,i.n)}<small>${i.il}${i.dps?`, ${ROGUE?i.wt.toLowerCase():i.hand=='2h'?'two-hand':'one-hand'} ${i.dps.toFixed(1)} DPS${ROGUE?`, speed ${i.spd.toFixed(1)}`:''}`:''}${stats({...i.st,sta:0,armor:0})?', '+stats({...i.st,sta:0,armor:0}):''}${i.sfx?`, ${stats({...(SF({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]})?.[2]||{}),sta:0})||(i.id==w.id&&unsaid(w)?'suffix missing':'random suffix')}`:''}${i.note?` <span class="err">${/not model/.test(i.note)?'not modelled':'see note'}</span>`:i.fx?', effect':''}</small></span><span class="d ${d>0.05?'good':d<-0.05?'bad':'dim'}">${d===undefined?'':i.id==w.id?'worn':`${sign(d)}<i style="width:${(100*Math.min(1,Math.abs(d)/top)).toFixed(0)}%"></i>`}</span><button class="bare" data-c="${i.id}" aria-label="Put this item on your list for Find the best" data-tip="Put this item on your list for Find the best">${S.bulk.slots[k].some(x=>x==i.id)?'✓':'+'}</button></div>`}).join('')||`<p style="padding:12px">No item matches. Lower the item level or show all phases.</p>`)
+  $('#list').innerHTML=(w.id&&!q?`<div class="it" tabindex="0" data-i="0">${icon('')}<span class="dim">Leave empty</span><span></span><span></span></div>`:'')+(shown.map(i=>{const d=D[i.id];return`<div class="it ${i.id==w.id?'on':''}" tabindex="0" data-i="${i.id}" data-k="${k}" data-x="${i.id==w.id?w.sfx:DX[i.id]||0}">${icon(itemPic(i),'f'+i.q)}<span><span class="q${i.q}">${esc(i.n+sfn({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]}))}</span>${wh('item',i.id,i.n)}<small>${i.il}${i.dps?`, ${ROGUE?i.wt.toLowerCase():i.hand=='2h'?'two-hand':'one-hand'} ${i.dps.toFixed(1)} DPS${!CAT?`, speed ${i.spd.toFixed(1)}`:''}`:''}${stats({...i.st,sta:0,armor:0})?', '+stats({...i.st,sta:0,armor:0}):''}${i.sfx?`, ${stats({...(SF({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]})?.[2]||{}),sta:0})||(i.id==w.id&&unsaid(w)?'suffix missing':'random suffix')}`:''}${i.note?` <span class="err">${/not model/.test(i.note)?'not modelled':'see note'}</span>`:i.fx?', effect':''}</small></span><span class="d ${d>0.05?'good':d<-0.05?'bad':'dim'}">${d===undefined?'':i.id==w.id?'worn':`${sign(d)}<i style="width:${(100*Math.min(1,Math.abs(d)/top)).toFixed(0)}%"></i>`}</span><button class="bare" data-c="${i.id}" aria-label="Put this item on your list for Find the best" data-tip="Put this item on your list for Find the best">${S.bulk.slots[k].some(x=>x==i.id)?'✓':'+'}</button></div>`}).join('')||`<p style="padding:12px">No item matches. Lower the item level or show all phases.</p>`)
 }
 $('#tab').addEventListener('click',e=>{
   if(U.tab!='Gear')return
@@ -703,7 +709,7 @@ function rotTab(){
   const cur=rotName(S.setup.apl)
   $('#tab').innerHTML=`<div class="stack"><section class="panel fields"><label style="grid-column:span 2">Rotation<select id="rs">${cur=='Edited'?`<option selected value="Edited">${rotKin(S.setup.apl)?rotKin(S.setup.apl).name+', numbers changed':'Edited'}</option>`:''}${INFO.rotations.map(r=>`<option value="${esc(r.name)}" ${r.name==cur?'selected':''}>${r.name}, ${r.source}</option>`).join('')}${Object.keys(S.sets).map(n=>`<option ${n==cur?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button id="cmp" class="go">Compare all rotations</button><button id="easy" data-tip="Fewer rules to keep in mind, for as little DPS as possible">Make it easier</button><button id="tune">Tune the numbers</button><button id="keep">Save as</button></section>
   <section class="panel" id="ez" hidden></section>
-  <div class="rot"><section class="panel"><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. Energy costs, cooldowns and standing behind the boss are checked on their own.</p><ol id="plain" class="says"></ol></section>
+  <div class="rot"><section class="panel"><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. ${ME.checked||'Energy costs, cooldowns and standing behind the boss are checked on their own.'}</p><ol id="plain" class="says"></ol></section>
   <section class="panel"><h2>The same as text, to edit</h2><p class="dim small">Every change is simulated as you type.</p><div class="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="apl" spellcheck="false" aria-label="Rotation"></textarea></div><p id="msg" class="small" style="min-height:1.5em"></p></section></div>
   ${ME.lessons||''}
   <section class="panel"><h2>How to write one</h2><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Tune the numbers searches for better ones. Everything after <code>#</code> is a note.</p>
@@ -768,6 +774,7 @@ const SAY={energy:amount('energy'),mana:amount('mana'),'mana.missing':[v=>`at le
   'buff.remains':lasts('a trinket, proc or racial bonus'),'racial.remains':lasts('your racial bonus'),...Object.fromEntries([['slice','Slice and Dice'],['flurry','Blade Flurry'],['rush','Adrenaline Rush'],['venom','Venom'],['boot_knife','Boot Knife'],['ghostly.window','the opening of Ghostly Strike']].map(([k,n])=>[k.includes('.')?k:k+'.remains',lasts(n)]))}
 for(let i=0;i<ME.hot.length;i+=2){const[k,n]=ME.hot.slice(i,i+2);SAY[k+'.remains']=dot(n);SAY[k+'.down']=[lost(n),lost(n),v=>`${n} is on the boss`,v=>`${n} is on the boss`]}
 SAY['slice.down']=[v=>v<=0?'Slice and Dice is not up':`Slice and Dice has been gone for ${secs(v)}`,v=>`Slice and Dice has been gone for more than ${secs(v)}`,v=>'Slice and Dice is up',v=>'Slice and Dice is up']
+Object.assign(SAY,ME.say?.({lasts,dot,secs}))
 for(const k in ME.cds)SAY[k+'.cd']=cd(ME.cds[k][0].toUpperCase()+ME.cds[k].slice(1))
 const YES=ME.yes,SHORT=ME.short
 const FLIP={'>=':'<=','<=':'>=','>':'<','<':'>','=':'=','!=':'!='},NOT={'>=':'<','<=':'>','>':'<=','<':'>=','=':'!=','!=':'='}
@@ -818,6 +825,7 @@ function parts(t,by='and'){
   const o=[[]];let d=0;for(const x of t){d+=(x=='(')-(x==')');if(x==by&&!d)o.push([]);else o.at(-1).push(x)}return o
 }
 const FACT={behind:['you have to stand behind the boss','only in front of the boss'],bleed_immune:['only when the boss cannot bleed','only when the boss can bleed'],poison_immune:['only when the boss is immune to poison','only when poison works on the boss'],dagger:['it needs a dagger in the main hand','only without a dagger in the main hand'],deadly_poison:['it needs Deadly Poison on a weapon','only without Deadly Poison'],sundered:['only with Sunder Armor on the boss','only without Sunder Armor on the boss']}
+Object.assign(FACT,ME.facts)
 const SEP='\n' // between reasons that all have to go
 /// What it takes for a condition that is false here, whatever happens in the fight.
 function takes(t,vars,not=false,depth=0){
@@ -830,6 +838,7 @@ function takes(t,vars,not=false,depth=0){
   if(t.length==1&&vars[t[0]])return takes(vars[t[0]],vars,not,depth+1)
   const m=/^talent\.(\w+)$/.exec(t[0]),n=m&&T.flatMap(x=>x.t).find(x=>x.n.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')==m[1])?.n
   if(n&&(t.length==1||t.length==3&&/^[=>]=?$/.test(t[1])&&typeof t[2]=='number')){const none=t[1]=='='&&!t[2];return none!=not?`only without the talent ${esc(n)}`:t[2]>1&&!not?`it needs ${t[2]} points in ${esc(n)}`:`it needs the talent ${esc(n)}`}
+  if(t[0]=='weapon.speed'&&t.length==3&&/^[<>]=?$/.test(t[1])&&typeof t[2]=='number')return(t[1][0]=='>')!=not?`it needs a weapon of speed ${t[2]} or slower`:`it needs a weapon faster than ${t[2]}`
   if(FACT[t[0]]&&t.length==1)return FACT[t[0]][+not]
   return say(t)
 }
@@ -839,7 +848,7 @@ function cannot(act){
   if(has===false)return[`it needs the talent ${act}`]
   const why=[],e=S.setup.encounter;if(noDagger(act))why.push('it needs a dagger in each hand');if(/^(Backstab|Ambush)$/.test(act)&&I[S.setup.gear[14].id]?.wt!='Dagger')why.push(FACT.dagger[0])
   if(/^(Garrote|Rupture|Rake|Rip)$/.test(act)&&e.bleed_immune)why.push('the boss cannot bleed');if(/^(Backstab|Ambush|Garrote|Shred|Ravage)$/.test(act)&&!e.behind)why.push(FACT.behind[0])
-  return why.length?why:[{Trinkets:'you wear none with something to use','Racial ability':'your race has none that adds damage','Thistle Tea':'it is not among your consumables',Potion:'it is not among your consumables','Mana Potion':'it is not among your consumables','Demonic Rune':'it is not among your consumables',Vanish:'there is nothing to open with from Stealth'}[act]||'this character cannot use it in this fight']
+  return why.length?why:[{Trinkets:'you wear none with something to use','Racial ability':'your race has none that adds damage','Thistle Tea':'it is not among your consumables',Potion:'it is not among your consumables','Mana Potion':'it is not among your consumables','Demonic Rune':'it is not among your consumables',Exorcism:'it only works on undead and demons',Vanish:'there is nothing to open with from Stealth'}[act]||'this character cannot use it in this fight']
 }
 /// The lines of the text that never apply, by number.
 let OFF=new Set()
@@ -859,14 +868,14 @@ function plainList(src){
 const allRots=()=>[...new Set([S.setup.apl,...INFO.rotations.map(r=>r.text),...Object.values(S.sets)])]
 
 // ------------------------------------------------------------ fight, buffs, consumables
-const MINE=o=>Object.fromEntries(Object.entries(o).filter(([k])=>ROGUE?!/^(arcane_intellect|divine_spirit|mana_spring|blessing_of_wisdom|judgement_of_wisdom)$/.test(k):true))
-const BUFF=MINE({mark_of_the_wild:'Gift of the Wild',kings:'Blessing of Kings',might:'Blessing of Might',battle_shout:'Battle Shout',strength_totem:'Strength of Earth Totem',agility_totem:'Grace of Air Totem',windfury_totem:'Windfury Totem',leader_of_the_pack:ROGUE?'Leader of the Pack':'Leader of the Pack from another druid',furious_howl:'Furious Howl',arcane_intellect:'Arcane Brilliance',divine_spirit:'Prayer of Spirit',mana_spring:'Mana Spring Totem',blessing_of_wisdom:'Blessing of Wisdom'})
+const MINE=o=>Object.fromEntries(Object.entries(o).filter(([k])=>!{rogue:/^(arcane_intellect|divine_spirit|mana_spring|blessing_of_wisdom|judgement_of_wisdom|curse_of_elements|judgement_of_the_crusader)$/,druid:/^(curse_of_elements|judgement_of_the_crusader)$/,paladin:/^$/}[CLASS].test(k)))
+const BUFF=MINE({mark_of_the_wild:'Gift of the Wild',kings:'Blessing of Kings',might:'Blessing of Might',battle_shout:'Battle Shout',strength_totem:'Strength of Earth Totem',agility_totem:'Grace of Air Totem',windfury_totem:'Windfury Totem',leader_of_the_pack:CAT?'Leader of the Pack from another druid':'Leader of the Pack',furious_howl:'Furious Howl',arcane_intellect:'Arcane Brilliance',divine_spirit:'Prayer of Spirit',mana_spring:'Mana Spring Totem',blessing_of_wisdom:'Blessing of Wisdom'})
 /// These need a campfire, which raids do not allow: off unless switched on, and never suggested.
 /// The spells behind the buffs, in the rank that is simulated.
-const BSPELL={mark_of_the_wild:21850,kings:25898,might:25782,battle_shout:11551,strength_totem:10442,agility_totem:10627,windfury_totem:10614,leader_of_the_pack:17007,furious_howl:24597,arcane_intellect:23028,divine_spirit:27681,mana_spring:10497,blessing_of_wisdom:25894,sunder:11597,faerie_fire:9907,curse_of_recklessness:11717,gift_of_arthas:11371,judgement_of_wisdom:20355,sharpening_wheel:1307392,lodestone:1307254,enchanted_lute:1307234}
+const BSPELL={mark_of_the_wild:21850,kings:25898,might:25782,battle_shout:11551,strength_totem:10442,agility_totem:10627,windfury_totem:10614,leader_of_the_pack:17007,furious_howl:24597,arcane_intellect:23028,divine_spirit:27681,mana_spring:10497,blessing_of_wisdom:25894,sunder:11597,faerie_fire:9907,curse_of_recklessness:11717,gift_of_arthas:11371,judgement_of_wisdom:20355,curse_of_elements:11722,judgement_of_the_crusader:20303,sharpening_wheel:1307392,lodestone:1307254,enchanted_lute:1307234}
 const CAMP={sharpening_wheel:'Sharpening Wheel',lodestone:'Lodestone',enchanted_lute:'Enchanted Lute'}
-const BTIP={mark_of_the_wild:'+16 to all attributes',kings:'+10% to all attributes',might:'+112 attack power',battle_shout:'+115 attack power',strength_totem:'+42 Strength',agility_totem:'+77 Agility',windfury_totem:'20% chance for an extra strike with 246 more attack power',leader_of_the_pack:'+3% crit',furious_howl:'+83 attack power, or Battle Shout',sharpening_wheel:'+34 Strength, or the Strength totem',lodestone:'+90 attack power, or Might',enchanted_lute:'+13 to all attributes, or Gift of the Wild',arcane_intellect:'+31 Intellect',divine_spirit:'+40 Spirit',mana_spring:'25 mana per 5 s',blessing_of_wisdom:'36 mana per 5 s',sunder:'2250 less armor, built up over the first seconds',faerie_fire:ROGUE?'505 less armor':'505 less armor, and you save the casts',curse_of_recklessness:'505 less armor, the same as Faerie Fire: only one counts',gift_of_arthas:'+8 physical damage per hit',judgement_of_wisdom:'hits restore 59 mana half the time'}
-const DEB=MINE({sunder:'Sunder Armor, 5 stacks',faerie_fire:ROGUE?'Faerie Fire':'Faerie Fire from someone else',curse_of_recklessness:'Curse of Recklessness',gift_of_arthas:'Gift of Arthas',judgement_of_wisdom:'Judgement of Wisdom'})
+const BTIP={mark_of_the_wild:'+16 to all attributes',kings:'+10% to all attributes',might:'+112 attack power',battle_shout:'+115 attack power',strength_totem:'+42 Strength',agility_totem:'+77 Agility',windfury_totem:'20% chance for an extra strike with 246 more attack power',leader_of_the_pack:'+3% crit',furious_howl:'+83 attack power, or Battle Shout',sharpening_wheel:'+34 Strength, or the Strength totem',lodestone:'+90 attack power, or Might',enchanted_lute:'+13 to all attributes, or Gift of the Wild',arcane_intellect:'+31 Intellect',divine_spirit:'+40 Spirit',mana_spring:'25 mana per 5 s',blessing_of_wisdom:'36 mana per 5 s',sunder:'2250 less armor, built up over the first seconds',faerie_fire:CAT?'505 less armor, and you save the casts':'505 less armor',curse_of_recklessness:'505 less armor, the same as Faerie Fire: only one counts',gift_of_arthas:'+8 physical damage per hit',judgement_of_wisdom:'hits restore 59 mana half the time',curse_of_elements:'10% more Holy damage',judgement_of_the_crusader:'161 more spell power for Holy hits on the boss; the same as your own, only one counts'}
+const DEB=MINE({sunder:'Sunder Armor, 5 stacks',faerie_fire:CAT?'Faerie Fire from someone else':'Faerie Fire',curse_of_recklessness:'Curse of Recklessness',gift_of_arthas:'Gift of Arthas',judgement_of_wisdom:'Judgement of Wisdom',curse_of_elements:'Curse of the Elements',judgement_of_the_crusader:'Judgement of the Crusader from another paladin'})
 const ONE=[['Food and drinks',x=>x.type==3&&!x.fx],['Flask',x=>x.type==2],['Weapon',x=>x.type==6],['Potion',x=>x.type==1]]
 const consWhat=x=>{const f=x.fx?.[0],a=f?.act?.[0],w=x.vs?.length?`${stats(x.vs[0][1])} for ${x.dur/60} min, only against ${x.vs.map(v=>MOB[v[0]]).join(' and ')}`:f?.k=='use'?`${Math.round(a.min)} to ${Math.round(a.max)} fire damage, every ${f.cd/60} min${f.cast?`, takes ${f.cast} s`:''}`:a?`${+(100*f.ch).toFixed(1)}% chance on hit for ${Math.round(a.min)} to ${Math.round(a.max)} fire damage`:stats({...x.st,sta:0})||x.d||(x.wd?`${x.wd} weapon damage`:'');return w&&w+(x.zone?', only in Hyjal and the Barrow Deeps':'')+(x.holiday?', holiday only':'')}
 const consAll=()=>[...DB.consumables,...EXTRA].filter(x=>consWhat(x)&&(!ROGUE||x.d||x.fx||x.wd||x.vs?.length||Object.entries(x.st||{}).some(([k,v])=>v&&!/^(int|spi|mp5|sta)$/.test(k))))
@@ -874,14 +883,14 @@ const consAll=()=>[...DB.consumables,...EXTRA].filter(x=>consWhat(x)&&(!ROGUE||x
 const sameKind=i=>{const g=DB.consumables.find(x=>x.id==i)?.g;return g?DB.consumables.filter(x=>x.g==g&&x.id!=i).map(x=>x.id):[]}
 /// A list in which nothing pushes anything else out: of two that exclude each other the one that adds more to the rest stays.
 function tidyCons(v){
-  const get=i=>DB.consumables.find(y=>y.id==i),pool=x=>x&&(x.type==4||x.type==11||x.el),w={str:2.4,agi:2.8,ap:1,critp:32,hitp:32,hastep:12,phys:9}
+  const get=i=>DB.consumables.find(y=>y.id==i),pool=x=>x&&(x.type==4||x.type==11||x.el),w=PALADIN?{str:2.4,agi:1.1,ap:1,sp:1.5,holy:1.5,int:.5,spi:.1,mp5:.4,critp:22,hitp:22,hastep:10,phys:8}:{str:2.4,agi:2.8,ap:1,critp:32,hitp:32,hastep:12,phys:9}
   v=[...new Set(v)]
   const clash=(i,j)=>{const x=get(i),y=get(j),g=x&&ONE.find(o=>o[1](x));return i!=j&&(sameKind(i).includes(j)||!!(g&&y&&g[1](y)))}
   const adds=(i,rest)=>{const x=get(i),o=rest.map(get).filter(pool);return Object.entries(x.st).reduce((t,[k,n])=>t+(w[k]||.01)*Math.max(0,n-(pool(x)?Math.max(0,...o.map(y=>y.st[k]||0)):0)),9*(x.wd||0))}
   for(let i=0;i<v.length;i++){const c=v.filter(j=>clash(v[i],j));if(!c.length)continue;const all=[v[i],...c],rest=v.filter(j=>!all.includes(j)),keep=all.sort((p,q)=>adds(q,rest)-adds(p,rest))[0];v=v.filter(j=>j==keep||!all.includes(j));i=-1}
   return v
 }
-const STN={str:'Strength',agi:'Agility',int:'Intellect',spi:'Spirit',ap:'attack power',critp:'crit',hitp:'hit',hastep:'haste',phys:'weapon damage',mp5:'mana per 5 s'}
+const STN={str:'Strength',agi:'Agility',int:'Intellect',spi:'Spirit',ap:'attack power',critp:'crit',hitp:'hit',hastep:'haste',phys:'weapon damage',mp5:'mana per 5 s',sp:'spell power',holy:'Holy spell power'}
 /// Of elixirs, scrolls and Jujus the strongest counts for each stat: says what that takes away from this one.
 function overlap(i){
   const pool=x=>x&&(x.type==4||x.type==11||x.el),x=DB.consumables.find(y=>y.id==i);if(!pool(x))return''
@@ -922,7 +931,7 @@ function fightTab(){
   const buff=(k,l)=>`<div role="button" tabindex="0" class="tile ${s.buffs[k]?'on':''}" data-b="${k}" data-w="b.${k}" aria-pressed="${!!s.buffs[k]}">${icon(TIP.icons.buff[k])}<span><span class="l">${named('spell',BSPELL[k],l)}</span><small>${BTIP[k]||''}</small></span><i class="v"></i></div>`
   const cons=(x,g)=>`<div role="button" tabindex="0" class="tile ${on(x.id)?'on':''}" data-cn="${x.id}" data-g="${g}" data-w="c.${x.id}" aria-pressed="${on(x.id)}">${icon(TIP.icons.cons[x.id])}<span><span class="l">${named('item',x.id,x.n)}</span><small>${esc(what(x))}</small></span><i class="v"></i></div>`
   const num=(k,l,x='')=>`<label>${l}<input type="number" data-n="${k}" value="${e[k]}" ${x}></label>`,grid=x=>`<div class="tiles">${x}</div>`,say=t=>`<p class="dim small" style="margin:0 0 6px;max-width:none">${t}</p>`
-  $('#tab').innerHTML=`<div class="stack"><section class="panel"><h2>Fight</h2><div class="fields">${num('duration','Length in seconds','min="5" max="900"')}${num('variation','Give or take','min="0"')}${num('armor','Boss armor')}<label>Boss type<select data-n="mob_type">${['Other','Beast','Demon','Dragonkin','Elemental','Giant','Humanoid','Mechanical','Undead'].map((n,i)=>`<option value="${i}" ${i==e.mob_type?'selected':''}>${n}</option>`).join('')}</select></label>${ROGUE?poisonHtml():''}</div>
+  $('#tab').innerHTML=`<div class="stack"><section class="panel"><h2>Fight</h2><div class="fields">${num('duration','Length in seconds','min="5" max="900"')}${num('variation','Give or take','min="0"')}${num('armor','Boss armor')}<label>Boss type<select data-n="mob_type">${['Other','Beast','Demon','Dragonkin','Elemental','Giant','Humanoid','Mechanical','Undead'].map((n,i)=>`<option value="${i}" ${i==e.mob_type?'selected':''}>${n}</option>`).join('')}</select></label>${ROGUE?poisonHtml():''}${(ME.pick||[]).map(([k,l,o])=>`<label>${l}<select data-pick="${k}">${o.map(([v,n])=>`<option value="${v}" ${v==s[k]?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div>
   <div class="cols" style="margin:14px 0 0">${ME.options.map(([k,l])=>chk('encounter',k,l)).join('')}${ME.own.map(([k,l])=>`<label><input type="checkbox" data-s1="${k}" ${s[k]?'checked':''}>${l}</label>`).join('')}</div>
   ${skillHtml()}</section>
   <section><h3 class="head">Raid buffs and boss debuffs<span id="wsb"></span></h3>${say('The number on a tile is its DPS on this character: what you would lose without it or, with a plus, what it would add.')}${grid(Object.entries(BUFF).map(([k,l])=>buff(k,l)).join('')+Object.entries(DEB).map(([k,l])=>buff(k,l)).join(''))}
@@ -936,6 +945,7 @@ function fightTab(){
   $$('[data-b]').forEach(x=>x.onclick=()=>{const k=x.dataset.b;s.buffs[k]=!s.buffs[k];flip(x,s.buffs[k]);changed(false)})
   $$('[data-n]').forEach(x=>x.onchange=()=>{e[x.dataset.n]=Math.max(0,+x.value);if(x.dataset.n=='duration')e.duration=Math.min(900,Math.max(5,+x.value));changed()})
   $$('[data-s1]').forEach(x=>x.onchange=()=>{s[x.dataset.s1]=x.checked;changed(false)})
+  $$('[data-pick]').forEach(x=>x.onchange=()=>{s[x.dataset.pick]=x.value;changed(false)})
   $$('[data-psn]').forEach(x=>x.onchange=()=>{s.poisons=[...(s.poisons||[0,0])];s.poisons[+x.dataset.psn]=+x.value;changed(false)})
   $$('[data-cn]').forEach(x=>x.onclick=()=>{const i=+x.dataset.cn,was=on(i),g=x.dataset.g;if(g){const ids=c.filter(one.find(o=>o[0]==g)[1]).map(y=>y.id);s.consumes=s.consumes.filter(y=>!ids.includes(y));$$(`[data-g="${g}"]`).forEach(y=>flip(y,false))}else{const kin=sameKind(i);s.consumes=s.consumes.filter(y=>y!=i&&(was||!kin.includes(y)));if(!was)kin.forEach(y=>{const t=$(`[data-cn="${y}"]`);if(t)flip(t,false)})}if(!was)s.consumes.push(i);flip(x,!was);changed(false)})
   $('#craid').onclick=()=>{s.consumes=RAID.slice();changed()};$('#cnone').onclick=()=>{s.consumes=[];changed()}
@@ -1104,6 +1114,7 @@ function rivals(){
 const HITS=/^(Auto attack|Extra attacks|Shred|Claw|Ravage|Rake \(hit\)|Ferocious Bite|Windfury strike) (?:(crit|glance) )?(\d+)/
 /// The log of one cat as events, with energy, combo points, bleeds and damage over time.
 function follow(x){
+  if(ME.follow)return ME.follow(x)
   if(ROGUE)return shadow(x)
   const E=[],en=[[-9,100]],cp=[[-9,0]],bl=[[],[]],ab={};let tot=0,open=[null,null]
   const pt=(m,t)=>{const e=/energy (\d+)/.exec(m);if(e){const l=en.at(-1),r=Math.min(100,l[1]+10*(t-l[0]));en.push([t,r],[t,+e[1]])}}
@@ -1164,7 +1175,7 @@ function raceTab(){
    <label>Fight <select id="rp">${[['','a typical one'],['lucky','your luckiest'],['unlucky','your unluckiest'],['close','the closest'],['upset',`the weaker ${ME.one} wins`]].map(([v,n])=>`<option value="${v}" ${v==G2.pick?'selected':''}>${n}</option>`).join('')}</select></label><button id="ragain">Another like it</button><button id="rsave">Save my ${ME.one} as a rival</button><span id="rword" class="lead"></span></div>
   <div class="race" id="race"><canvas></canvas><div class="nums"></div>${card(0,'You')}${card(1,'Rival')}<p class="gap"></p><div class="endcard" hidden></div>
    <div class="ctl"><button id="play" aria-label="Play or pause"></button><canvas id="lead" height="58" role="img" aria-label="Lead over the fight; click to jump"></canvas><span id="clock"></span><label>Speed <select id="spd">${[.5,1,2,4,8].map(v=>`<option value="${v}" ${v==G2.speed?'selected':''}>${v}×</option>`).join('')}</select></label><button id="camb">Whole fight</button><label>Detail <select id="det">${[['0','low'],['1','normal'],['2','high']].map(([v,n])=>`<option value="${v}" ${v==G2.detail?'selected':''}>${n}</option>`).join('')}</select></label><button id="full">Full screen</button></div></div>
-  <p class="dim small key2">Height is damage against the average pace of both ${ME.one}s: a hit is a step up, waiting is a slope down, and the gap between the trails is the lead. <i class="k1"></i>brighter with more energy, white when it is full and wasted. <i class="k2"></i>${ME.bars[0]} <i class="k3"></i>${ME.bars[1]}, a gap is lost uptime. <i class="k4"></i>${ME.marks}. Bursts are crits. Drag to turn, scroll to zoom, double-click to let go.</p>
+  <p class="dim small key2">Height is damage against the average pace of both ${ME.one}s: a hit is a step up, waiting is a slope down, and the gap between the trails is the lead. <i class="k1"></i>brighter with more ${(ME.power||'Energy').toLowerCase()}, white when it is full${ME.power?'':' and wasted'}. <i class="k2"></i>${ME.bars[0]} <i class="k3"></i>${ME.bars[1]}${ME.power?'':', a gap is lost uptime'}. <i class="k4"></i>${ME.marks}. Bursts are crits. Drag to turn, scroll to zoom, double-click to let go.</p>
   <div id="rmore"></div>`
   $('#rv').onchange=e=>{G2.rival=e.target.value;G2.skip=0;keepRace();raceTab2()};$('#rp').onchange=e=>{G2.pick=e.target.value;G2.skip=0;keepRace();raceTab2()};$('#ragain').onclick=()=>{G2.skip++;raceTab2()}
   $('#rsave').onclick=()=>{$('#dlg').innerHTML=`<h2>Save my ${ME.one} as a rival</h2><div class="row"><input id="rn" placeholder="Name" value="My ${ME.one}"><button class="go" id="rok">Save</button><button data-x>Cancel</button></div>`;$('#dlg').showModal();$('#rok').onclick=()=>{const n=$('#rn').value.trim();if(!n)return;(S.rivals??={})[n]=clone(S.setup);save();$('#dlg').close();leaveRace();raceTab()}}
@@ -1383,7 +1394,7 @@ async function readChar(text){
   if(Array.isArray(j?.gear)&&j.encounter){Object.assign(s,clone(INFO.setup),j);s.apl=renew(s.apl);s.consumes=tidyCons(s.consumes||[])}
   else{
     const p=j?.player||j?.raid?.parties?.[0]?.players?.[0]||j||{},it=p.equipment?.items||p.gear?.items||p.items,cls=String(p.class||'').replace(/^class/i,'')
-    if(cls&&!RegExp(ME.cls,'i').test(cls))throw Error(`This character is a ${cls.toLowerCase()}. ${/druid|rogue/i.test(cls)?`Switch to ${ROGUE?'Feral druid':'Rogue'} at the top of the page and import it there.`:'The simulator is for druids and rogues.'}`)
+    if(cls&&!RegExp(ME.cls,'i').test(cls))throw Error(`This character is a ${cls.toLowerCase()}. ${/druid|rogue|paladin/i.test(cls)?`Switch to ${Object.values(PAGES).find(p=>RegExp(p.cls,'i').test(cls)).title} at the top of the page and import it there.`:'The simulator is for druids, rogues and paladins.'}`)
     // the addon's bag export is a bare list, in no order: a worn set has every item at its own slot
     if(p==j&&Array.isArray(j.items)&&!cls&&!(it.length>8&&it.every((x,k)=>!x||!I[x.id]||k<17&&fits(I[x.id],k))))return{bag:idsIn(text)}
     if(Array.isArray(it))s.gear=LAB.map((_,k)=>{const x=it[k]||{};return{id:+x.id||0,ench:+x.enchant||0,sfx:+(x.randomSuffix||x.random_suffix)||0}})
@@ -1437,14 +1448,14 @@ $('#io').onclick=()=>{
 }
 
 ;(async()=>{
-  if(WEB)$('#tab').innerHTML='<p class="dim">Loading the simulator. It is about 3 MB and runs entirely in your browser.</p>';
+  if(WEB)$('#tab').innerHTML=`<p class="dim">Loading the simulator. It is about ${PALADIN?4:3} MB and runs entirely in your browser.</p>`;
   [DB,T,INFO,TIP]=await Promise.all([api('db'),api('talents'),api('info'),api('tips')]);U.made=INFO.made;DB.items.forEach(i=>I[i.id]=i)
-  Object.assign(TIP.icons.ability,{Explosives:'inv_misc_bomb_06'},ROGUE&&{'Main hand':'inv_sword_04','Off hand':'inv_weapon_shortblade_05','Extra attacks':'inv_sword_27'})
+  Object.assign(TIP.icons.ability,{Explosives:'inv_misc_bomb_06'},ROGUE&&{'Main hand':'inv_sword_04','Off hand':'inv_weapon_shortblade_05','Extra attacks':'inv_sword_27'},ME.icons)
   // every cat weapon takes one of the two stones, for the same damage: one tile stands for whichever fits
-  if(!ROGUE){DB.consumables=DB.consumables.filter(c=>c.id!=12404);const w=DB.consumables.find(c=>c.id==12643);w.n='Dense Weightstone or Sharpening Stone';w.d='8 weapon damage, whichever fits your weapon'}
+  if(CAT){DB.consumables=DB.consumables.filter(c=>c.id!=12404);const w=DB.consumables.find(c=>c.id==12643);w.n='Dense Weightstone or Sharpening Stone';w.d='8 weapon damage, whichever fits your weapon'}
   if(WEB)$('#cores').title='The simulation runs in your browser, on this many cores';$('#cores').textContent=WEB?`${INFO.cores} core${INFO.cores>1?'s':''}`:`${INFO.cores} threads`
   S=fresh();try{const o=JSON.parse(localStorage.getItem(ME.store)||'null');if(o?.setup){S={...S,...o,setup:{...S.setup,...o.setup},bulk:{...S.bulk,...o.bulk}};S.setup.apl=renew(S.setup.apl);S.setup.consumes=tidyCons(S.setup.consumes);if(S.bulk.mode=='mine'&&S.bulk.slots.some(v=>v.length))S.bulk.only=true;for(const k of['mode','ench','freeMine'])delete S.bulk[k];for(const k in S.rivals||{})S.rivals[k].consumes=tidyCons(S.rivals[k].consumes);S.setup.gear.forEach(g=>{if(g.id&&!I[g.id])g.id=g.ench=g.sfx=0});S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>I[i]));for(const k in S.sets)S.sets[k]=renew(S.sets[k]);for(const k in S.rivals||{})S.rivals[k].apl=renew(S.rivals[k].apl);await api('check',S.setup)}}catch{S=fresh()}
-  if(!ROGUE)S.setup.consumes=[...new Set(S.setup.consumes.map(c=>c==12404?12643:c))]
+  if(CAT)S.setup.consumes=[...new Set(S.setup.consumes.map(c=>c==12404?12643:c))]
   draw();simulate();dataState()
 })().catch(e=>{$('#tab').innerHTML=`<p class="err">${esc(e.message)}</p>`})
 </script>

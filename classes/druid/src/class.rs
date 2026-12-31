@@ -29,6 +29,11 @@ pub const FILES: [&str; 14] = ["assets/database/db.json", "assets/database/toolt
     "sim/common/forever/stat_bonus_procs_auto_gen.go", "sim/common/shared/item_sets.go", "sim/common/forever/items_sets.go", "sim/common/forever/item_sets_auto_gen.go", "sim/druid/item_sets.go"];
 /// Weapons and things for the ranged slot that the class can use, in the numbers of wowsims.
 pub const WEAPONS: &[u64] = &[2, 3, 4, 5, 6, 8];
+/// The heaviest armor it wears: 1 cloth, 2 leather, 3 mail, 4 plate.
+pub const ARMOR: u64 = 2;
+/// Spell damage counts, and weapon skill of items.
+pub const SPELLS: bool = false;
+pub const SKILLS: bool = false;
 pub const TWO_HANDED: bool = true;
 /// What an effect that names damage hears besides hits with damage.
 pub const DRY: u64 = 0;

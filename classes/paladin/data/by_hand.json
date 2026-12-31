@@ -1,0 +1,448 @@
+{
+ "effects": {
+  "867": [
+   {
+    "k": "proc",
+    "mask": 31,
+    "ch": 0.15,
+    "icd": 20,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 101,
+      "max": 123,
+      "apc": 0
+     }
+    ]
+   }
+  ],
+  "19949": [
+   {
+    "k": "use",
+    "cd": 120,
+    "cat": 1141,
+    "catcd": 20,
+    "dur": 11,
+    "stats": {
+     "phys": 21
+    }
+   }
+  ],
+  "13204": [],
+  "11815": [
+   {
+    "k": "proc",
+    "mask": 7,
+    "ch": 0.01,
+    "icd": 2,
+    "act": [
+     {
+      "t": "extra",
+      "n": 1
+     }
+    ]
+   }
+  ],
+  "260205": [
+   {
+    "k": "proc",
+    "mask": 31,
+    "ppm": 2.95,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 69,
+      "max": 81,
+      "apc": 0
+     }
+    ]
+   }
+  ],
+  "11684": [
+   {
+    "k": "proc",
+    "mask": 7,
+    "ch": 0.03,
+    "icd": 0.1,
+    "act": [
+     {
+      "t": "extra",
+      "n": 2
+     }
+    ]
+   }
+  ],
+  "13393": [
+   {
+    "k": "proc",
+    "mask": 39,
+    "weapon": true,
+    "ppm": 2,
+    "act": [
+     {
+      "t": "buff",
+      "dur": 20,
+      "stats": {
+       "str": 53
+      },
+      "max": 1
+     }
+    ]
+   }
+  ],
+  "15873": [],
+  "280071": [
+   {
+    "k": "use",
+    "cd": 300,
+    "cat": 1141,
+    "catcd": 30,
+    "dur": 30,
+    "stats": {
+     "agi": 33
+    }
+   }
+  ],
+  "280573": [
+   {
+    "k": "proc",
+    "mask": 7,
+    "ppm": 1.75,
+    "icd": 0.1,
+    "only": 2,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 343,
+      "max": 441,
+      "apc": 0
+     }
+    ]
+   }
+  ],
+  "280032": [
+   {
+    "k": "proc",
+    "mask": 31,
+    "ch": 0.11249999999999999,
+    "icd": 3,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 60,
+      "max": 60,
+      "apc": 0
+     }
+    ]
+   }
+  ],
+  "23570": [
+   {
+    "k": "use",
+    "cd": 120,
+    "cat": 1141,
+    "catcd": 20,
+    "dur": 20,
+    "stats": {},
+    "stack": {
+     "every": 2,
+     "max": 10,
+     "stats": {
+      "ap": 65
+     }
+    }
+   }
+  ],
+  "21670": [
+   {
+    "k": "use",
+    "cd": 180,
+    "cat": 0,
+    "catcd": 0,
+    "dur": 30,
+    "stats": {},
+    "stack": {
+     "ppm": 10,
+     "max": 6,
+     "stats": {
+      "arp": 200
+     }
+    }
+   }
+  ],
+  "13965": [
+   {
+    "k": "use",
+    "cd": 300,
+    "cat": 1141,
+    "catcd": 20,
+    "dur": 20,
+    "stats": {
+     "critp": 5,
+     "scritp": 5
+    }
+   }
+  ],
+  "269741": [],
+  "272438": [],
+  "278218": [
+   {
+    "k": "again",
+    "ch": 0.5,
+    "icd": 6
+   }
+  ],
+  "12798": [],
+  "13286": [],
+  "13952": [
+   {
+    "k": "proc",
+    "mask": 7,
+    "ch": 1.0,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 52,
+      "max": 52,
+      "apc": 0
+     }
+    ]
+   },
+   {
+    "k": "proc",
+    "mask": 39,
+    "weapon": true,
+    "ppm": 2,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 73.5,
+      "max": 136.5,
+      "apc": 0
+     }
+    ]
+   }
+  ],
+  "23203": [
+   {
+    "k": "crusader",
+    "amt": 33
+   }
+  ],
+  "16410": [
+   {
+    "k": "crusader",
+    "amt": 20
+   }
+  ],
+  "16471": [
+   {
+    "k": "crusader",
+    "amt": 20
+   }
+  ],
+  "23274": [
+   {
+    "k": "crusader",
+    "amt": 20
+   }
+  ],
+  "249442": [
+   {
+    "k": "cheaper",
+    "spells": [
+     "seal"
+    ],
+    "pct": 5
+   }
+  ],
+  "272434": [
+   {
+    "k": "cooldown",
+    "spells": [
+     "swift"
+    ],
+    "s": 10
+   }
+  ],
+  "272435": [
+   {
+    "k": "harder",
+    "spells": [
+     "command",
+     "righteousness",
+     "fury"
+    ],
+    "pct": 4
+   }
+  ],
+  "279248": [
+   {
+    "k": "sharper",
+    "spells": [
+     "holy_shock"
+    ],
+    "pct": 6
+   }
+  ],
+  "278278": [
+   {
+    "k": "wild_sky",
+    "s": 1
+   }
+  ],
+  "249397": [
+   {
+    "k": "versus",
+    "mob": 8,
+    "pct": 1
+   }
+  ],
+  "278501": [
+   {
+    "k": "finish",
+    "health": 25,
+    "stats": {
+     "critp": 6,
+     "scritp": 6
+    }
+   }
+  ],
+  "278990": [
+   {
+    "k": "proc",
+    "mask": 8,
+    "ppm": 2.15,
+    "icd": 0.1,
+    "only": 2,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 367.89,
+      "max": 416.11,
+      "apc": 0
+     }
+    ]
+   }
+  ],
+  "278304": [
+   {
+    "k": "proc",
+    "mask": 8,
+    "ppm": 2.65,
+    "icd": 0.1,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 123.2,
+      "max": 184.8,
+      "apc": 0
+     }
+    ]
+   }
+  ],
+  "280080": [
+   {
+    "k": "proc",
+    "mask": 7,
+    "ppm": 0.975,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": false,
+      "min": 189.0,
+      "max": 189.0,
+      "apc": 0
+     }
+    ]
+   },
+   {
+    "k": "proc",
+    "mask": 7,
+    "ppm": 0.975,
+    "act": [
+     {
+      "t": "buff",
+      "dur": 10,
+      "stats": {
+       "str": 40
+      },
+      "max": 1
+     }
+    ]
+   }
+  ],
+  "2801": [
+   {
+    "k": "proc",
+    "mask": 5,
+    "ch": 0.03333,
+    "act": [
+     {
+      "t": "dmg",
+      "phys": true,
+      "min": 490,
+      "max": 490,
+      "apc": 0
+     },
+     {
+      "t": "buff",
+      "dur": 20,
+      "stats": {
+       "str": 20,
+       "agi": 20,
+       "sta": 20,
+       "int": 20,
+       "spi": 20
+      },
+      "max": 1
+     }
+    ]
+   }
+  ],
+  "12583": [
+   {
+    "act": [
+     {
+      "apc": 0.0,
+      "max": 588.0,
+      "min": 420.0,
+      "phys": true,
+      "t": "dmg"
+     }
+    ],
+    "icd": 0.0,
+    "k": "proc",
+    "mask": 39,
+    "ppm": 1,
+    "tid": 16549,
+    "weapon": true
+   }
+  ]
+ },
+ "notes": {
+  "269741": "procs against Furbolg only",
+  "272438": "5% crit for a single attack: nothing worth simulating",
+  "10725": "summon not modelled (its 5% haste is worth about 3%)",
+  "744": "on-use fire damage not modelled (about 2 DPS)",
+  "13204": "Puncture Armor does not stack with Faerie Fire",
+  "19949": "approximated: 21 damage per hit for 11 s",
+  "12798": "Armor Shatter does not stack with Faerie Fire",
+  "13286": "Puncture Armor does not stack with Faerie Fire",
+  "13952": "the damage of every hit is an average",
+  "2801": "on average every 30th swing",
+  "867": "its bonus against undead is not modelled",
+  "274760": "not modelled",
+  "12592": "summon not modelled",
+  "18396": "does nothing for damage",
+  "12583": "half as much damage again below 25% health, spread over the fight"
+ }
+}
