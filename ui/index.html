@@ -9,7 +9,7 @@
 <style>
 /* A druid's night: moonlit slate and forest dark. Class orange marks the DPS and the button that gets it; gold is kept for
    what the game itself writes in gold. */
-:root{--bg:#172022;--pane:#202c2f;--raise:#293739;--deep:#10181a;--line:#33444a;--text:#e9ede6;--dim:#9fb1ae;--druid:#ff8a24;--gold:#ffd26a;--energy:#e6cf57;--bleed:#d8574b;--good:#84cf7c;
+:root{--foot:25px;--bg:#172022;--pane:#202c2f;--raise:#293739;--deep:#10181a;--line:#33444a;--text:#e9ede6;--dim:#9fb1ae;--druid:#ff8a24;--gold:#ffd26a;--energy:#e6cf57;--bleed:#d8574b;--good:#84cf7c;
  --q0:#9a9a9a;--q1:#e9ede6;--q2:#43d13f;--q3:#4c97f5;--q4:#b978f2;--q5:#ff9a3d}
 /* The rogue's: an alley after dark, and the yellow of the class. */
 .rogue{--bg:#17171c;--pane:#212129;--raise:#2c2c37;--deep:#101014;--line:#3b3b49;--text:#ecebf0;--dim:#a6a3b5;--druid:#f7dc4c;--glow:#373049;--glow2:#1d1c24;--tile:#1d1d25;--aside:#1b1b22}
@@ -42,8 +42,9 @@ nav button[aria-selected=true]{color:var(--text);border-color:var(--druid)}
 @media(max-width:1760px){header .credit,header #cores{display:none} header{gap:14px} nav button{padding-left:9px;padding-right:9px}}
 header .end{margin-left:auto;display:flex;gap:4px 12px;align-items:center;padding:7px 0;white-space:nowrap} @media(max-width:760px){body>header{position:static;gap:0 20px;padding:8px 14px 0}header .end{flex-wrap:wrap;margin-left:0}}
 /* one grid for every tab: 16px between boxes, 8px between tiles, controls 36px high; on a wide screen it stands in the middle */
+body{padding-bottom:var(--foot)} body>footer{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;place-items:center;height:var(--foot);box-sizing:border-box;padding:0 12px;background:var(--bg);border-top:1px solid var(--line);color:var(--dim);font-size:12px;line-height:1.25;text-align:center;text-wrap:balance} @media(max-width:480px){:root{--foot:36px}}
 main{max-width:1832px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:16px;align-items:start;padding:16px}
-#tab{min-width:0} #side{padding:14px 16px 16px;border:1px solid var(--line);border-radius:8px;position:sticky;top:67px;max-height:calc(100vh - 83px);overflow:auto;background:var(--aside,#1b2629)}
+#tab{min-width:0} #side{padding:14px 16px 16px;border:1px solid var(--line);border-radius:8px;position:sticky;top:67px;max-height:calc(100vh - var(--foot) - 83px);overflow:auto;background:var(--aside,#1b2629)}
 @media(max-width:1020px){main{grid-template-columns:minmax(0,1fr)}#side{position:static;max-height:none;order:-1}} @media(max-width:560px){main{padding:10px}}
 .panel{border:1px solid var(--line);border-radius:8px;background:var(--pane);padding:14px 16px;min-width:0} .panel>:first-child{margin-top:0} .panel>:last-child{margin-bottom:0} .stack{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
 .g2,.g3{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))} @media(max-width:1380px){.g2{grid-template-columns:minmax(0,1fr)}} @media(max-width:1180px){.g3{grid-template-columns:minmax(0,1fr)}}
@@ -64,9 +65,9 @@ button,select,input:not([type=checkbox],[type=radio],[type=range]){min-height:36
 /* gear */
 .gear{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px} .gear .worn{display:flex;flex-direction:column;gap:16px;min-height:0} .gear .slots{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,minmax(56px,1fr));grid-auto-flow:column;gap:8px} .gear .sheet{display:none}
 /* as high as the window; when that is more than the slots need, your stats stand below them */
-@media(min-width:1281px){.gear{height:clamp(600px,calc(100vh - 155px),1130px)}.rogue .gear{height:clamp(600px,calc(100vh - 217px),1130px)}.gear .worn,.gear .pick{height:100%;min-height:0}}
+@media(min-width:1281px){.gear{height:clamp(600px,calc(100vh - var(--foot) - 155px),1130px)}.rogue .gear{height:clamp(600px,calc(100vh - var(--foot) - 217px),1130px)}.gear .worn,.gear .pick{height:100%;min-height:0}}
 @media(min-width:1281px) and (min-height:1000px){.gear .sheet{display:block}} .sheet div{columns:2;column-gap:32px} .sheet p{display:flex;justify-content:space-between;margin:0;padding:5px 0;border-top:1px solid var(--line);break-inside:avoid;max-width:none}
-@media(max-width:1280px){.gear{grid-template-columns:minmax(210px,2fr) minmax(0,3fr)}.gear .slots{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(56px,auto);grid-auto-flow:row}.gear .pick{position:sticky;top:67px;max-height:calc(100vh - 83px);align-self:start}}
+@media(max-width:1280px){.gear{grid-template-columns:minmax(210px,2fr) minmax(0,3fr)}.gear .slots{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(56px,auto);grid-auto-flow:row}.gear .pick{position:sticky;top:67px;max-height:calc(100vh - var(--foot) - 83px);align-self:start}}
 @media(max-width:700px){.gear{grid-template-columns:minmax(0,1fr)}.gear .pick{position:static;max-height:75vh}}
 /* The paladin's: a chapel at dusk, and the pink of the class. */
 .paladin{--bg:#1c171d;--pane:#271f28;--raise:#352a37;--deep:#130f14;--line:#483a4a;--text:#f0e9ef;--dim:#b7a5b5;--druid:#f48cba;--glow:#4a2f45;--glow2:#231b25;--tile:#231c24;--aside:#1f191f}
@@ -169,6 +170,7 @@ dialog{background:var(--pane);color:var(--text);border:1px solid #4d6368;border-
 <body>
 <header><div class="logo">feralsim</div><nav id="cls" aria-label="Class"></nav><nav role="tablist" id="nav"></nav><div class="end"><a id="code" class="dim small" href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener" hidden>Code on GitHub</a><span class="dim small credit" title="Game data and mechanics">Based on <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a></span><span id="cores" class="dim small"></span><button id="gd" class="bare small"></button><button id="reset">Reset</button><button id="io">Import or export</button></div></header>
 <main><section id="tab"></section><aside id="side"></aside></main>
+<footer>© 2026–2027 Riotdog and Claude, not affiliated with Blizzard Entertainment</footer>
 <dialog id="dlg"></dialog><div id="tip" role="tooltip"></div>
 <script>
 'use strict'
