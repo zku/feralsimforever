@@ -17,85 +17,249 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  # instead of the "native" of .cargo/config.toml: what is cached on one machine has to run on the next
+  # instead of the "native" of .cargo/config.toml: what is built on one machine has to run on the next
   RUSTFLAGS: -C target-cpu=x86-64-v3
+  # the same numbers and nearly the same speed as the real build, in half the time
+  CARGO_PROFILE_RELEASE_LTO: "off"
+  CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
   CARGO_TERM_COLOR: always
 
 jobs:
+  # What the simulators are made of, without the page and the addon. Tests that this has passed before are not run again,
+  # and the versions for browsers are not built again: a change to the page alone skips both.
+  engine:
+    name: What has changed
+    runs-on: ubuntu-latest
+    outputs:
+      hash: ${{ steps.hash.outputs.hash }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: hash
+        run: echo "hash=${{ hashFiles('Cargo.*', 'src/**', 'shared/**', 'classes/*/Cargo.toml', 'classes/*/src/**', 'classes/*/data/**', 'web/Cargo.toml', 'web/src/**', 'web/check.mjs', '.github/smoke.mjs', '.github/workflows/tests.yml') }}" >> "$GITHUB_OUTPUT"
+
   test:
-    name: Program on ${{ matrix.os }}
+    name: Tests, ${{ matrix.class }}
+    needs: engine
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - name: Update Rust
-        run: rustup update stable --no-self-update && rustup default stable && rustc --version
-      - uses: actions/cache@v6
-        with:
-          path: |
-            ~/.cargo/registry
-            target
-          key: ${{ matrix.os }}-${{ hashFiles('Cargo.lock') }}
-      - name: Tests
-        run: cargo test --release --locked -p druid -p rogue -p paladin
-      - name: Build
-        run: cargo build --release --locked
-      - name: Start the program and simulate one of each class
-        run: node .github/smoke.mjs
-
-  web:
-    name: Version for browsers
+        class: [druid, rogue, paladin]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - id: passed
+        uses: actions/cache@v6
+        with:
+          path: passed
+          key: passed-${{ matrix.class }}-${{ needs.engine.outputs.hash }}
+      - if: steps.passed.outputs.cache-hit != 'true'
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Update Rust
+        if: steps.passed.outputs.cache-hit != 'true'
+        run: rustup update stable --no-self-update && rustup default stable && rustc --version
+      - if: steps.passed.outputs.cache-hit != 'true'
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: test-${{ matrix.class }}-${{ hashFiles('Cargo.*') }}
+      - name: Tests
+        if: steps.passed.outputs.cache-hit != 'true'
+        run: cargo test --release --locked -p ${{ matrix.class }} && mkdir -p passed && date > passed/when
+
+  windows:
+    name: Program on Windows
+    needs: engine
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - id: passed
+        uses: actions/cache@v6
+        with:
+          path: passed
+          key: passed-windows-${{ needs.engine.outputs.hash }}
+      - uses: actions/checkout@v7
+        if: steps.passed.outputs.cache-hit != 'true'
+        with:
+          persist-credentials: false
+      - name: Update Rust
+        if: steps.passed.outputs.cache-hit != 'true'
+        run: rustup update stable --no-self-update && rustup default stable && rustc --version
+      - uses: actions/cache@v6
+        if: steps.passed.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: windows-${{ hashFiles('Cargo.*') }}
+      - name: Build, start the program and simulate one of each class
+        if: steps.passed.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          cargo build --release --locked
+          node .github/smoke.mjs
+          mkdir passed && date > passed/when
+
+  # the program with the page inside, for the checks below
+  program:
+    name: Program on Linux
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Update Rust
-        run: rustup update stable --no-self-update && rustup default stable && rustup target add wasm32-unknown-unknown
+        run: rustup update stable --no-self-update && rustup default stable
       - uses: actions/cache@v6
         with:
           path: |
             ~/.cargo/registry
             target
-          key: web-${{ hashFiles('Cargo.lock') }}
-      - name: Build for browsers
+          key: program-${{ hashFiles('Cargo.*') }}
+      - run: cargo build --release --locked
+      - name: Start the program and simulate one of each class
+        run: node .github/smoke.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: program
+          path: target/release/feralsim
+          compression-level: 1
+          retention-days: 1
+
+  web:
+    name: For browsers, ${{ matrix.class }}
+    needs: engine
+    strategy:
+      matrix:
+        class: [druid, rogue, paladin]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - id: built
+        uses: actions/cache@v6
+        with:
+          path: ${{ matrix.class }}.wasm
+          key: wasm-${{ matrix.class }}-${{ needs.engine.outputs.hash }}
+      - uses: actions/checkout@v7
+        if: steps.built.outputs.cache-hit != 'true'
+        with:
+          persist-credentials: false
+          path: code
+      - name: Build
+        if: steps.built.outputs.cache-hit != 'true'
+        working-directory: code
         run: |
-          for c in druid rogue paladin; do
-            cargo build --release --locked -p feralsim-web --features $c --target wasm32-unknown-unknown
-            cp target/wasm32-unknown-unknown/release/feralsim_web.wasm "$RUNNER_TEMP/$c.wasm"
-          done
+          rustup update stable --no-self-update && rustup default stable && rustup target add wasm32-unknown-unknown
+          cargo build --release --locked -p feralsim-web --features ${{ matrix.class }} --target wasm32-unknown-unknown
+          cp target/wasm32-unknown-unknown/release/feralsim_web.wasm ../${{ matrix.class }}.wasm
         env:
           RUSTFLAGS: -C target-feature=+simd128
-      - name: Build the program to compare with
-        run: cargo build --release --locked
-      - name: Both give the same numbers
-        run: for c in druid rogue paladin; do node web/check.mjs "$RUNNER_TEMP/$c.wasm" target/release/feralsim $c || exit 1; done
-      - name: Put the page together
-        run: node web/build.mjs "$RUNNER_TEMP/druid.wasm" "$RUNNER_TEMP/rogue.wasm" "$RUNNER_TEMP/paladin.wasm" dist
-      - name: Open the pages in Chrome and use them, and the addon with the rankings of the program
-        run: |
-          sudo apt-get install -y -q lua5.1
-          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" playwright-core@1
-          ln -s "$RUNNER_TEMP/browser/node_modules" node_modules
-          for c in druid rogue paladin; do node .github/open.mjs dist $c; done
-          FERALSIM_DIR="$RUNNER_TEMP/feralsim" FERALSIM_WOWSIMS=http://127.0.0.1:9/ ./target/release/feralsim serve --port 7397 --no-open &
-          sleep 3
-          for c in druid rogue paladin; do node .github/open.mjs http://localhost:7397/ $c; done
+          # this one is published: the real build
+          CARGO_PROFILE_RELEASE_LTO: fat
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wasm-${{ matrix.class }}
+          path: ${{ matrix.class }}.wasm
+          retention-days: 1
+
+  same:
+    name: Same numbers, ${{ matrix.class }}
+    needs: [engine, web, program]
+    strategy:
+      fail-fast: false
+      matrix:
+        class: [druid, rogue, paladin]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - id: passed
+        uses: actions/cache@v6
+        with:
+          path: passed
+          key: same-${{ matrix.class }}-${{ needs.engine.outputs.hash }}
+      - uses: actions/checkout@v7
+        if: steps.passed.outputs.cache-hit != 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        if: steps.passed.outputs.cache-hit != 'true'
+        with:
+          pattern: '{program,wasm-${{ matrix.class }}}'
+          merge-multiple: true
+          path: built
+      - name: The version for browsers and the program give the same numbers
+        if: steps.passed.outputs.cache-hit != 'true'
+        run: chmod +x built/feralsim && node web/check.mjs built/${{ matrix.class }}.wasm built/feralsim ${{ matrix.class }} && mkdir -p passed && date > passed/when
+
+  page:
+    name: Put the page together
+    needs: web
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wasm-*
+          merge-multiple: true
+          path: built
+      - run: node web/build.mjs built/druid.wasm built/rogue.wasm built/paladin.wasm dist
+      - uses: actions/upload-artifact@v7
+        with:
+          name: page
+          path: dist
+          retention-days: 1
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
 
+  use:
+    name: Use the page, ${{ matrix.class }} in the ${{ matrix.version }}
+    needs: [page, program]
+    strategy:
+      fail-fast: false
+      matrix:
+        class: [druid, rogue, paladin]
+        version: [browser, program]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ matrix.version == 'browser' && 'page' || 'program' }}
+          path: built
+      - name: Get what is needed to use Chrome, and to run the addon
+        run: |
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" playwright-core@1
+          ln -s "$RUNNER_TEMP/browser/node_modules" node_modules
+          if [ ${{ matrix.version }} = program ]; then sudo apt-get install -y -q lua5.1; fi
+      - name: Open the page in Chrome and use it
+        if: matrix.version == 'browser'
+        run: node .github/open.mjs built ${{ matrix.class }}
+      - name: Open the program's page in Chrome and use it, and the addon with its rankings
+        if: matrix.version == 'program'
+        run: |
+          chmod +x built/feralsim
+          FERALSIM_DIR="$RUNNER_TEMP/feralsim" FERALSIM_WOWSIMS=http://127.0.0.1:9/ ./built/feralsim serve --port 7397 --no-open &
+          sleep 3
+          node .github/open.mjs http://localhost:7397/ ${{ matrix.class }}
+
   publish:
     name: Publish the page
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [test, web]
+    needs: [test, windows, same, use]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

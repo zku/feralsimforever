@@ -382,10 +382,13 @@ Enchants that another one beats in every stat are dropped first; about one to tw
 
 ## Tests
 
-`cargo test --release -p druid -p rogue` runs them. On GitHub they run for every change (`.github/workflows/tests.yml`):
+`cargo test --release -p druid -p rogue -p paladin` runs them. On GitHub they run for every change (`.github/workflows/tests.yml`), side by side:
 
-- on Linux and Windows, where the built program is also started once and has to simulate the default character of every class;
-- for browsers, where `web/check.mjs` compares the results with those of the program. If all is well, the page is published.
+- the tests of each class on Linux, and on Windows the program is built and started once and has to simulate the default character of every class;
+- the versions for browsers, which `web/check.mjs` compares with the program;
+- the page of each class, in the browser version and in the program: `.github/open.mjs` opens it in Chrome and uses it, and hands its rankings to the addon.
+
+If all is well, the page is published. What the simulators are made of is remembered: when only the page or the addon changes, their tests are not repeated and nothing is built again but the program around them.
 
 `.github/workflows/data.yml` looks for new game data in wowsims at every push and, when GitHub starts it, every hour (it leaves out many of these runs). What passes the tests is committed and published; if something does not, it opens an issue and the last good data stays. When the DPS of the reference characters changes with the game, the newest wowsims simulates them again and both have to agree.
 
