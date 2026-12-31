@@ -2,9 +2,13 @@
 import { createServer } from 'node:http'
 import { readFile } from 'node:fs/promises'
 import { extname, join } from 'node:path'
+import { execFileSync } from 'node:child_process'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { chromium } from 'playwright-core'
 
 let at = process.argv[2], server
+const program = at.startsWith('http://localhost')
 const who = process.argv[3] ?? 'druid', cat = who == 'druid'
 // where the class switch leads, a relic for the import, and talents that are not the default ones
 const { tab, relic, race, talents } = { druid: { relic: 263411, race: 'NightElf', talents: '050021-55' }, rogue: { tab: 'Rogue', relic: 278260, race: 'NightElf', talents: '00530320201-32' }, paladin: { tab: 'Paladin', relic: 249442, race: 'Dwarf', talents: '05025-5' } }[who]
@@ -66,6 +70,17 @@ try {
   need(col.length > 3 && Math.abs(all) > 5 && Math.abs(col.reduce((s, x) => s + x, 0) - all) < .06 * col.length, `the comparison splits ${all} DPS into ${col.length} lines that add up`)
   await page.click('#dlg [data-x] >> nth=-1')
   await page.evaluate("$('#reset').click();$('#rsy').click()")
+  if (program) { // the rankings go into the addon, and the character comes back from it; one item has a random suffix
+    await page.evaluate("(()=>{const i=DB.items.find(i=>i.s=='wrist'&&sfx(i).length&&i.il>=50),g=S.setup.gear[5];g.id=i.id;g.sfx=sfx(i)[0][0];changed()})()"); await dps()
+    const sent = await page.evaluate('JSON.stringify([S.setup.gear.map(g=>[g.id,g.ench,g.sfx]),S.setup.talents,S.setup.race])'), file = join(tmpdir(), `rankings-${who}.txt`)
+    await page.evaluate("navigator.clipboard.writeText=async t=>{window.copied=t}"); await page.click('#io'); await page.click('#iar')
+    await page.waitForFunction("$('#iar').textContent=='Copy the rankings'", null, { timeout: 300000 }); await page.click('#iar')
+    writeFileSync(file, await page.evaluate('copied')); console.log(execFileSync('lua5.1', ['addon/test.lua', file], { encoding: 'utf8' }).trim())
+    await page.click('#dlg [data-x] >> nth=-1'); await page.evaluate("$('#reset').click();$('#rsy').click()")
+    await page.click('#io'); await page.fill('#iot', readFileSync(file + '.json', 'utf8')); await page.click('[data-all="1"]'); await page.click('#ioi'); await page.waitForFunction("!$('#dlg').open")
+    need(await page.evaluate('JSON.stringify([S.setup.gear.map(g=>[g.id,g.ench,g.sfx]),S.setup.talents,S.setup.race])') == sent, 'a character exported by the addon arrives as it was, with its random suffix')
+    await page.evaluate("$('#reset').click();$('#rsy').click()")
+  }
   const mine = await page.evaluate("S.setup.gear.map(g=>g.id?{id:g.id,enchant:g.ench}:null)"), was = await page.evaluate('S.setup.talents')
   mine[16] = { id: relic }; mine[1] = { id: 999999 }
   await page.click('#io'); await page.fill('#iot', JSON.stringify({ class: who, flavor: 'forever', gear: { items: mine }, race, talents }))

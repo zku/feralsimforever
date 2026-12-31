@@ -1,0 +1,18 @@
+## Interface: 16001, 16002
+## Title: feralsim
+## Notes: Shows on every item how much DPS it would add for you, from your own simulation.
+## Author: Riotdog
+## Version: 1.0.0
+## SavedVariablesPerCharacter: FeralSimDB
+## OptionalDeps: LibSharedMedia-3.0, SharedMedia
+## IconTexture: Interface\Icons\Ability_Druid_CatForm
+## AddonCompartmentFunc: FeralSim_Toggle
+## Category: Development Tools
+## X-Website: https://zku.github.io/feralsimforever/
+
+Data.lua
+Gear.lua
+Talents.lua
+Tooltip.lua
+Style.lua
+Window.lua

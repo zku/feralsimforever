@@ -1,7 +1,9 @@
 // node web/build.mjs <druid.wasm> <rogue.wasm> <paladin.wasm> <folder>: puts the web page together, ready to be served from any folder. The
 // first class has the page itself; every other one lies in a folder with its name and uses the same files.
 import { createHash } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
 import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 const classes = ['druid', 'rogue', 'paladin'], to = process.argv[2 + classes.length], file = p => new URL(p, import.meta.url)
 const parts = { 'web.js': file('site/web.js'), 'worker.js': file('site/worker.js'), 'scene.js': file('../ui/scene.js') }
 classes.forEach((c, i) => parts[c + '.wasm'] = process.argv[2 + i])
@@ -20,4 +22,6 @@ classes.forEach((c, i) => {
   writeFileSync(`${to}/${folder}index.html`, page.slice(0, at) + `<script src="${up}web.js${v}" data-wasm="${c}.wasm"></script>\n` + page.slice(at))
 })
 writeFileSync(`${to}/version.txt`, v)
+// the addon, as the folder that goes into Interface/AddOns
+execFileSync('zip', ['-q', '-r', '-X', '-FS', resolve(to, 'FeralSim.zip'), 'FeralSim'], { cwd: file('../addon') })
 console.log(`${to}: version ${v}`)

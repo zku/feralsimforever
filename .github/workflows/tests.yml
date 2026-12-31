@@ -79,8 +79,9 @@ jobs:
         run: for c in druid rogue paladin; do node web/check.mjs "$RUNNER_TEMP/$c.wasm" target/release/feralsim $c || exit 1; done
       - name: Put the page together
         run: node web/build.mjs "$RUNNER_TEMP/druid.wasm" "$RUNNER_TEMP/rogue.wasm" "$RUNNER_TEMP/paladin.wasm" dist
-      - name: Open the pages in Chrome and use them
+      - name: Open the pages in Chrome and use them, and the addon with the rankings of the program
         run: |
+          sudo apt-get install -y -q lua5.1
           npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/browser" playwright-core@1
           ln -s "$RUNNER_TEMP/browser/node_modules" node_modules
           for c in druid rogue paladin; do node .github/open.mjs dist $c; done

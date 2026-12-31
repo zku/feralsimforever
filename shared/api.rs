@@ -202,10 +202,12 @@ fn mistakes(b: &str) -> Result<Value, String> {
 }
 /// DPS of many options for the current character, in one go: what the item picker shows next to every item.
 fn rank(b: &str) -> Result<Value, String> {
-    #[derive(Deserialize)] struct Q { setup: Setup, slot: usize, options: Vec<Gear> }
+    #[derive(Deserialize)] struct Q { setup: Setup, slot: usize, options: Vec<Gear>, #[serde(default)] groups: u32 }
     let q: Q = serde_json::from_str(b).map_err(|e| e.to_string())?;
     if q.slot >= NSLOT { return Err("no such slot".into()) }
     fighter(&q.setup)?;
+    // groups of 16 fights
+    let n = if q.groups == 0 { 64 } else { q.groups.min(1024) as u64 };
     let mut base = q.setup.clone();
     base.gear.resize(NSLOT, Gear::default());
     let run = |g: &Gear| -> Option<f64> {
@@ -217,8 +219,8 @@ fn rank(b: &str) -> Result<Value, String> {
         if g.id != 0 && !Point::of(&s).wearable() { return None }
         let f = Fighter::new(&s).ok()?;
         let mut m = 0.0;
-        Ready::new(&f).batches(1, 0, 64, |_, x| m += x as f64);
-        Some(m / 64.0)
+        Ready::new(&f).batches(1, 0, n, |_, x| m += x as f64);
+        Some(m / n as f64)
     };
     let now = run(&base.gear[q.slot]).unwrap_or(0.0);
     let v: Vec<Option<f64>> = each(q.options.len() as u64, |i| run(&q.options[i as usize]).map(|x| x - now));

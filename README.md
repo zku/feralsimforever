@@ -22,6 +22,7 @@ Switch between the classes at the top of the page; each has its own address and 
   - *Items: only those on my list*: the same search for the items in your bags, or for choosing between a few. Every combination of them with what you wear is tried. Put items on the list with the + on the Gear tab, or paste a bag export of the addon.
 - **What each buff and consumable is worth** on your character: on its tile, and ranked under *Buff values*.
 - **Real logs**: feral rankings from Warcraft Logs, matched to your gear: how their DPS is spread, which talents they ran, and how much of the simulated DPS they reached.
+- **An addon for the game**: your own rankings on the tooltip of every item. See *The addon for the game*.
 - **Why is it better?** Any two characters side by side: which abilities gain or lose, how often each is used and what it hits for, and which uptimes, wasted resources and stats differ. See *Where the difference comes from*.
 - **Watch it think**, beside a running search: every character it tries as a dot, the best one in the middle.
 - **How well do you play?** Flawless, good, average or sloppy, or each mistake by itself: slow reactions, dead time after a button, Shifting Power late, bleeds noticed late or refreshed too early, wrong buttons. Every result, *Find the best* included, is then for a player like that. The rogue and the paladin have late cooldowns, Judgements and seals instead. *What mistakes cost* shows what to practise first. The levels are estimates, not measured from players; flawless is the default.
@@ -31,7 +32,7 @@ Switch between the classes at the top of the page; each has its own address and 
 
 Icons are loaded by your browser from Wowhead's image server. Without internet the frames stay empty and everything else works. About 400 of the newest items have no icon in the data and show a typical one of their kind.
 
-*Import* takes the text of the [WowSims Exporter](https://www.curseforge.com/wow/addons/wowsimsexporter) addon or a wowsims JSON export, shows what is in it and lets you choose what to take over: everything, or only the items and enchants, so that soloing talents stay out. Items it does not know are named. The addon does not say which random suffix an item has ("of the Tiger"): Forever keeps it in another place of the item link. So the import asks for it, and remembers the answer for the next time. An item without its suffix is marked on the Gear tab. The addon's bag export goes on the list of items to compare. The item box takes any text with item ids or names.
+*Import* takes the text of the [addon](#the-addon-for-the-game), of the [WowSims Exporter](https://www.curseforge.com/wow/addons/wowsimsexporter) addon or a wowsims JSON export, shows what is in it and lets you choose what to take over: everything, or only the items and enchants, so that soloing talents stay out. Items it does not know are named. The WowSims Exporter does not say which random suffix an item has ("of the Tiger"): Forever keeps it among the bonus ids of the item link. So the import asks for it, and remembers the answer for the next time. An item without its suffix is marked on the Gear tab. The addon's bag export goes on the list of items to compare. The item box takes any text with item ids or names.
 
 ## The druid
 
@@ -260,6 +261,30 @@ The tab asks once for a Warcraft Logs API client ID and secret, which are free: 
 - Expect real DPS below the simulated: moving, target swaps, late buffs and lag are not simulated. Above 100% means the fight itself adds damage.
 - Rankings hold the best kill of each player, so they are better than an average evening.
 - The format was taken from the API's schema and from open source tools that read Forever logs, and tested against a stand-in, not against the live site. `sample.json` in that folder keeps the start of the first answer, without names, in case something does not fit.
+
+## The addon for the game
+
+`addon/FeralSim` shows on every item in the game how much DPS it would add for you, and where it ranks: in your bags, on the boss, in a loot roll, or behind a link in the chat.
+
+```
+feralsim                     +6.2 DPS
+2nd of 175            yours is 9th
+```
+
+1. Put the folder `FeralSim` into `Interface/AddOns` of the game, from here or from [FeralSim.zip](https://zku.github.io/feralsimforever/FeralSim.zip). `/feralsim` opens its window.
+2. *Export* gives your gear, enchants, random suffixes and talents as text. Paste it into *Import or export* on the web page.
+3. Look over rotation, buffs and fight there, then press *Rank every item* in the same place. It tries every item of Phase 1 from item level 50 in every slot, with the enchant you have there: 1,024 fights each, and 4,096 for the 40 best of a slot.
+4. *Import* in the addon takes the text, 45 to 65 kB.
+
+The window has the ranked list of every slot, with where each item comes from, a search by item, boss or place, and a switch that leaves out the rewards of the PvP ranks.
+
+- The addon simulates nothing, it only sorts. It always compares with what you wear at the moment. When that is no longer what you exported, the numbers are "about" right: a new item mostly shifts the others by less than 1 DPS, but breaking a set or losing hit can shift some by 6 to 20. The window says how many items have changed; export again when you can.
+- Rings and trinkets are one list, compared with the weaker of your two. A one-hander of a rogue has a line for each hand.
+- Random suffixes that are never the best choice are not tried. Such an item says "at most", which is the number of its best suffix.
+- It uses the font Expressway if one of your addons provides it, else the narrow font of the game.
+- The way to read talents comes from the WowSims Exporter (MIT licence).
+
+`lua5.1 addon/test.lua <rankings>` runs the addon outside of the game with a text from the web page; `addon/wow.lua` stands in for the game.
 
 ## Where the difference comes from
 

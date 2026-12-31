@@ -1311,6 +1311,33 @@ $('#reset').onclick=()=>{
   if(BEFORE)$('#rsu').onclick=()=>{S.setup=BEFORE.setup;S.bulk=BEFORE.bulk;BEFORE=null;done()}
 }
 
+// ------------------------------------------------------------ rankings for the addon
+/// Every item of every slot against the worn one, as the text that the addon takes. `step` hears how far it is, from 0 to 1.
+/// One fact per line, items in base 36 as the step from the one before, DPS in tenths; then packed. addon/FeralSim/Data.lua reads it.
+async function rankings(step){
+  const s=clone(S.setup),used=new Map(),sfxs=new Map(),rows=[]
+  const mine=await api('sim',{setup:s,fights:20000})
+  for(let k=0;k<17;k++){
+    step(k/17)
+    const w=s.gear[k],ench=i=>k==14&&!two(i.id)&&EN(w.ench,14)?.two?2564:w.ench
+    const items=DB.items.filter(i=>fits(i,k)&&(i.id==w.id||i.ph<=1&&(i.il>=50||i.s=='ranged')))
+    const opt=[{id:0,sfx:0,ench:0}];for(const i of items){const x=sfx(i).map(x=>x[0]);if(i.id==w.id&&!x.includes(w.sfx||0)&&(w.sfx||x.length))x.push(w.sfx||0);for(const y of x.length?x:[0])opt.push({id:i.id,sfx:y,ench:i.id==w.id&&y==w.sfx?w.ench:ench(i)})}
+    const d=[];for(let a=0;a<opt.length;a+=400){d.push(...(await api('rank',{setup:s,slot:k,options:opt.slice(a,a+400)})).delta);step((k+Math.min(1,(a+400)/opt.length)*.8)/17)}
+    // the leading ones, the worn one and the empty slot again, with more fights
+    const best=opt.map((_,n)=>n).filter(n=>d[n]!==null).sort((a,b)=>d[b]-d[a]).slice(0,40),again=[...new Set([0,...best,...opt.flatMap((o,n)=>o.id==w.id?[n]:[])])]
+    const e=(await api('rank',{setup:s,slot:k,options:again.map(n=>opt[n]),groups:256})).delta;again.forEach((n,i)=>d[n]=e[i])
+    let last=0;const line=[]
+    opt.map((o,n)=>[o,d[n]]).slice(1).filter(x=>x[1]!==null).sort((a,b)=>a[0].id-b[0].id).forEach(([o,v])=>{used.set(o.id,I[o.id]);const f=o.sfx&&SF(o);if(f)sfxs.set(o.sfx,f[1]);line.push((o.id-last).toString(36)+(o.sfx?'.'+o.sfx.toString(36):'')+':'+Math.round(v*10));last=o.id})
+    rows.push(`g ${w.id}.${w.sfx||0}.${w.ench||0}`,`r ${d[0]===null?'-':Math.round(d[0]*10)} ${line.join(' ')}`)
+  }
+  const src=[...new Set([...used.values()].map(i=>i.src||''))];let last=0
+  const text=['feralsim 1','class '+ME.cls.toUpperCase(),'race '+s.race,'talents '+s.talents,'dps '+mine.dps.toFixed(1),'time '+Math.floor(Date.now()/1000),'seconds '+s.encounter.duration,'slots '+LAB.join('|'),...rows,...[...sfxs].map(([i,n])=>`f ${i} ${n}`),...src.map(x=>'s '+x),
+    ...[...used.values()].sort((a,b)=>a.id-b.id).map(i=>{const l=`i ${(i.id-last).toString(36)} ${i.q} ${src.indexOf(i.src||'')} ${i.n}`;last=i.id;return l}),'end'].join('\n')
+  const z=new Uint8Array(await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer())
+  let b='';for(let i=0;i<z.length;i+=8192)b+=String.fromCharCode(...z.subarray(i,i+8192))
+  step(1);return'FS1'+btoa(b)
+}
+
 // ------------------------------------------------------------ import and export
 let WAS=null
 const PARTS=[['gear','Items and enchants',['gear']],['talents','Talents',['talents']],['race','Race',['race']],['apl','Rotation',['apl']],['buffs','Buffs and consumables',['buffs','consumes']],['fight','Fight settings',ME.fight]]
@@ -1325,7 +1352,7 @@ async function readChar(text){
     if(cls&&!RegExp(ME.cls,'i').test(cls))throw Error(`This character is a ${cls.toLowerCase()}. ${/druid|rogue|paladin/i.test(cls)?`Switch to ${Object.values(PAGES).find(p=>RegExp(p.cls,'i').test(cls)).title} at the top of the page and import it there.`:'The simulator is for druids, rogues and paladins.'}`)
     // the addon's bag export is a bare list, in no order: a worn set has every item at its own slot
     if(p==j&&Array.isArray(j.items)&&!cls&&!(it.length>8&&it.every((x,k)=>!x||!I[x.id]||k<17&&fits(I[x.id],k))))return{bag:idsIn(text)}
-    if(Array.isArray(it))s.gear=LAB.map((_,k)=>{const x=it[k]||{};return{id:+x.id||0,ench:+x.enchant||0,sfx:+(x.randomSuffix||x.random_suffix)||0}})
+    if(Array.isArray(it))s.gear=LAB.map((_,k)=>{const x=it[k]||{},has=I[x.id]?.sfx||[];return{id:+x.id||0,ench:+x.enchant||0,sfx:+(x.randomSuffix||x.random_suffix)||(j.bonus_ids?.[k]||[]).find(b=>has.some(f=>f[0]==b))||0}})
     const t=p.talentsString||p.talents_string||p.talents
     if(p.flavor&&p.flavor!='forever')off.talents='from another version of the game';else if(typeof t=='string'&&/[1-9]/.test(t))s.talents=t
     const race=String(p.race||'').toLowerCase().replace(/[^a-z]/g,'');s.race=race&&INFO.races.find(r=>race.includes(r.toLowerCase().replace(/ /g,'')))
@@ -1347,10 +1374,15 @@ function partText(k,s){
   return esc(t)+(same?', the same as here':'')
 }
 $('#io').onclick=()=>{
-  $('#dlg').innerHTML=`<h2>Import</h2><p>Paste the text of the <a href="https://www.curseforge.com/wow/addons/wowsimsexporter" target="_blank" rel="noopener noreferrer">WowSims Exporter</a> addon, a JSON export of a wowsims character, or a character copied from this page.</p><textarea id="iot" rows="5" aria-label="Character to import" placeholder="Paste here"></textarea><div id="iop" aria-live="polite"></div><div class="row"><button class="go" id="ioi" disabled>Import</button>${WAS?'<button id="iou">Undo the last import</button>':''}<button data-x>Close</button></div>
+  $('#dlg').innerHTML=`<h2>Import</h2><p>Paste the text of the feralsim addon or the <a href="https://www.curseforge.com/wow/addons/wowsimsexporter" target="_blank" rel="noopener noreferrer">WowSims Exporter</a> addon, a JSON export of a wowsims character, or a character copied from this page.</p><textarea id="iot" rows="5" aria-label="Character to import" placeholder="Paste here"></textarea><div id="iop" aria-live="polite"></div><div class="row"><button class="go" id="ioi" disabled>Import</button>${WAS?'<button id="iou">Undo the last import</button>':''}<button data-x>Close</button></div>
+  <h2 style="margin-top:22px">Rankings for the game</h2><p>The <a href="https://zku.github.io/feralsimforever/FeralSim.zip">feralsim addon</a> shows on every item how much DPS it would add for this character, and where it ranks. This tries every item in every slot; copy the text and paste it into the addon with <code>/feralsim</code>.</p><div class="row"><button class="go" id="iar">Rank every item</button><span class="dim small" id="iap" aria-live="polite"></span></div>
   <h2 style="margin-top:22px">Export</h2><p>Your whole character with rotation, buffs and fight, to keep or to share.</p><div class="row"><button id="ioc">Copy my character</button></div><details style="margin-top:10px"><summary>Show it as text</summary><textarea id="iox" rows="8" readonly aria-label="Your character as text"></textarea></details>`
   $('#iox').value=JSON.stringify(S.setup,null,1);$('#dlg').showModal();$('#iot').focus()
   $('#ioc').onclick=async()=>{const b=$('#ioc');try{await navigator.clipboard.writeText($('#iox').value);b.textContent='Copied'}catch{$('#dlg details').open=true;$('#iox').select();b.textContent='Copy the marked text'}}
+  let ranked='';$('#iar').onclick=async()=>{
+    const b=$('#iar'),p=$('#iap')
+    if(ranked){try{await navigator.clipboard.writeText(ranked);b.textContent='Copied';p.textContent='Paste it into the addon: /feralsim, then Import'}catch{p.innerHTML='<textarea rows="3" readonly aria-label="Rankings as text"></textarea>';$('textarea',p).value=ranked;$('textarea',p).select()}return}
+    b.disabled=true;try{const t=await rankings(x=>{if(b.isConnected)b.textContent=`Ranking, ${Math.floor(100*x)}%`});if(!b.isConnected)return;ranked=t;b.textContent='Copy the rankings';p.textContent=`${Math.round(t.length/1000)} kB of text`}catch(e){if(b.isConnected){b.textContent='Rank every item';p.textContent=e.message}}b.disabled=false}
   if(WAS)$('#iou').onclick=()=>{S.setup=WAS;WAS=null;$('#dlg').close();D={};changed()}
   let R=null,turn=0
   // S.take remembers which parts were not wanted last time
@@ -1359,7 +1391,7 @@ $('#io').onclick=()=>{
     const go=$('#ioi'),box=$('#iop');go.disabled=true;go.textContent='Import';if(!R){box.innerHTML='';return}
     if(R.bag){const no=R.bag.filter(i=>!I[i]).length,n=R.bag.length-no;box.innerHTML=`<p style="margin-top:12px">These are items from your bags, not a character. ${n?`Put ${n==1?'the one':`the ${n}`} that a ${ME.one} can use on your list and find the best way to combine them with what you wear?`:'None of them is in the database.'}${n&&no?` <span class="dim">${missed(no)} not in the database or not for ${ME.cls}s.</span>`:''}</p>`;go.textContent='Put them on the list';go.disabled=!n;return}
     const have=PARTS.filter(([k])=>on(k)||R.s[k=='fight'?'encounter':k]!==undefined||R.off[k]),yes=have.filter(([k])=>on(k)),all=have.filter(([k])=>!R.off[k])
-    box.innerHTML=`<div class="row" style="margin-top:12px"><span class="dim">Take over</span><button class="small" data-all="1" aria-pressed="${yes.length==all.length}">Everything</button>${R.s.gear?`<button class="small" data-all="" aria-pressed="${yes.length==1&&yes[0][0]=='gear'}">Only items and enchants</button>`:''}</div><div class="take">${have.map(([k,n])=>`<label class="${R.off[k]?'dim':''}"><input type="checkbox" data-part="${k}" ${on(k)?'checked':''} ${R.off[k]?'disabled':''}><b>${n}</b><span class="dim">${R.off[k]?`Not possible: ${esc(R.off[k])}`:partText(k,R.s)}</span></label>`).join('')}</div>${R.ask.length&&on('gear')?`<div class="small gone"><b>Which suffix ${R.ask.length==1?'does this one':'do these'} have?</b><div>The addon does not export it. Choose what stands after the name in the game, or its stats will not count.</div>${R.ask.map(k=>`<label class="ask"><span>${nameI({...R.s.gear[k],sfx:0},k)}</span><select data-ask="${k}" aria-label="Suffix">${sfxList(R.s.gear[k])}</select></label>`).join('')}</div>`:''}${R.left.length?`<div class="small gone"><b>Left out</b>${R.left.map(t=>`<div>${t}</div>`).join('')}</div>`:''}`
+    box.innerHTML=`<div class="row" style="margin-top:12px"><span class="dim">Take over</span><button class="small" data-all="1" aria-pressed="${yes.length==all.length}">Everything</button>${R.s.gear?`<button class="small" data-all="" aria-pressed="${yes.length==1&&yes[0][0]=='gear'}">Only items and enchants</button>`:''}</div><div class="take">${have.map(([k,n])=>`<label class="${R.off[k]?'dim':''}"><input type="checkbox" data-part="${k}" ${on(k)?'checked':''} ${R.off[k]?'disabled':''}><b>${n}</b><span class="dim">${R.off[k]?`Not possible: ${esc(R.off[k])}`:partText(k,R.s)}</span></label>`).join('')}</div>${R.ask.length&&on('gear')?`<div class="small gone"><b>Which suffix ${R.ask.length==1?'does this one':'do these'} have?</b><div>The WowSims Exporter does not say. Choose what stands after the name in the game, or its stats will not count.</div>${R.ask.map(k=>`<label class="ask"><span>${nameI({...R.s.gear[k],sfx:0},k)}</span><select data-ask="${k}" aria-label="Suffix">${sfxList(R.s.gear[k])}</select></label>`).join('')}</div>`:''}${R.left.length?`<div class="small gone"><b>Left out</b>${R.left.map(t=>`<div>${t}</div>`).join('')}</div>`:''}`
     go.disabled=!yes.length;go.textContent=!yes.length?'Nothing ticked':yes.length==have.length?'Import everything':`Import ${yes.map(([,n])=>n.toLowerCase()).join(', ').replaceAll(' and ',', ').replace(/, ([^,]*)$/,' and $1')}`
     const set=(k,v)=>S.take=(S.take||[]).filter(x=>x!=k).concat(v?[]:[k])
     $$('[data-ask]').forEach(x=>x.onchange=()=>{const g=R.s.gear[+x.dataset.ask];g.sfx=+x.value;saidSfx(g.id,g.sfx)})
