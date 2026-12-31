@@ -300,7 +300,7 @@ The page says which of your items are stronger there, and every ranking counts i
 
 Where it comes from: items, rooms and their biomes are in the game files that wowsims/forever publishes. Where and how much more an effect does is read from its text in the game, so new items come with the data updates. Types and subtypes of the bosses are from guides and from real logs, by what the bonuses did there. Not certain are the room of Umbrinoth, and whether Bandalar and Anara Chillwind have a subtype. Time-Lost Battalion is three bosses of different types, so it sets none. The portraits are loaded from the picture server of Warcraft Logs; without them each boss shows its first letter.
 
-Compared with wowsims, with and without the right enemy or place, in 18 cases from the medallion to a sword that wants snow: the gains differ by at most 0.9 DPS, except for Bolt's Charged Eyeball against dinosaurs, 14 DPS here and 17 there. In wowsims bleeds set it off too.
+Compared with wowsims, with and without the right enemy or place, in 18 cases from the medallion to a sword that wants snow: the gains differ by at most 1.1 DPS. One effect is rounded off: bleeds set off Bolt's Charged Eyeball too, and for the druid that is part of its chance on hits, 14.9% in place of 11.3%.
 
 ## Where the difference comes from
 
