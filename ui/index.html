@@ -955,7 +955,7 @@ const spotText=e=>{const p=placesOf(e).map(n=>PLACE[n].toLowerCase());return[e.m
 function bossPanel(){
   const el=$('#boss');if(!el)return
   const s=S.setup,e=s.encounter,b=BOSS[e.boss],kinds=[...new Set([...KINDOF[e.mob_type]||[],...e.family?[e.family]:[]])]
-  const face=(id,n,pic)=>`<button class="face" data-boss="${id}" aria-pressed="${(b?.id||0)==id}"><span>${pic}</span>${esc(n)}</button>`
+  const face=(id,n,pic)=>`<button class="face" data-boss="${id}" aria-pressed="${(b?.id||0)==id}"><span aria-hidden="true">${pic}</span>${esc(n)}</button>`
   const of=x=>face(x[0],x[1],`${esc(x[1].replace(/^(The|Old|Elder|Ancient of) /,'')[0])}<img src="https://assets.rpglogs.com/img/warcraft/bosses/${x[0]}-icon.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`)
   const hand=face(0,'Set by hand','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 8h8M17 8h2M5 16h2M11 16h8"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>')
   const worn=[...new Set(s.gear.map(g=>I[g.id]).filter(i=>hereMore(i)).map(i=>i.n))],box=n=>`<label><input type="checkbox" data-place="${n}" ${(e.areas||0)>>n-1&1?'checked':''}>${PLACE[n]}</label>`
