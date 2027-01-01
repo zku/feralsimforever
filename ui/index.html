@@ -285,7 +285,7 @@ document.addEventListener('scroll',hideTip,true)
 
 // ------------------------------------------------------------ state
 function save(){try{localStorage.setItem(ME.store,JSON.stringify(S))}catch{}}
-function fresh(){return{setup:{...clone(INFO.setup),consumes:RAID.slice()},bulk:{only:false,slots:LAB.map(()=>[]),talents:[],rot:[],free:true,num:false,allrot:true,maxil:80,phase:1,lock:[],ban:[],must:{talents:[],items:[],enchants:[],stats:[]},fights:ME.fights},sets:{}}}
+function fresh(){return{setup:{...clone(INFO.setup),consumes:RAID.slice()},bulk:{only:false,slots:LAB.map(()=>[]),rot:[],free:true,num:false,allrot:true,maxil:80,phase:1,lock:[],ban:[],must:{talents:[],items:[],enchants:[],stats:[]},fights:ME.fights},sets:{}}}
 let PREV=null
 let timer,seq=0,last=null,prev=null,simmed='',moved=false
 /// Anything about the character changed: save, redraw, simulate.
@@ -735,7 +735,7 @@ function talentTab(){
   $('#tab').innerHTML=`<div class="builds" style="--n:${n}">${INFO.talents.map((t,i)=>`<button data-p="${i}" class="${n<4?'few':''}" aria-pressed="${same(t.talents)}" data-tip="With your gear, buffs and rotation"><span>${t.name}</span><i></i></button>`).join('')}</div>
   <div class="trees">${T.map((t,i)=>`<div class="tw"><header>${icon(TI[i],'m')}${t.n}<span>${sum(b[i])}</span></header><div class="tree" style="background-image:linear-gradient(#0d1416c4,#0d1416d8),url('${t.bg}')"><svg aria-hidden="true"></svg>${t.t.map((x,j)=>`<button class="t ${b[i][j]==x.m?'full has':b[i][j]?'has':can(i,j)?'can':''}" data-t="${i}.${j}" aria-label="${esc(x.n)}, ${b[i][j]} of ${x.m}">${pic(x.i)}<span>${b[i][j]}</span></button><div class="tv ${b[i][j]?'has':''}"><b>${b[i][j]}/${x.m}</b><i data-v="${i}.${j}"></i></div>`).join('')}</div></div>`).join('')}</div>
   <div class="g3" style="margin-top:16px"><section class="panel"><h3 class="head">Your weakest points<span id="none"></span></h3><table class="pts" id="weak"></table></section><section class="panel"><h3 class="head">Strongest points you don't have</h3><table class="pts" id="strong"></table></section>
-  <section class="panel"><h3 class="head">${51-left} of 51 points spent<span>${left?`${left} left`:''}</span></h3><input id="ts" value="${esc(S.setup.talents)}" style="width:100%" aria-label="Talent string"><button class="go" id="bt" style="width:100%;margin:10px 0">Find the best talents</button><div class="acts"><button id="ct">Compare</button><button id="tz">Reset</button></div></section></div>
+  <section class="panel"><h3 class="head">${51-left} of 51 points spent<span>${left?`${left} left`:''}</span></h3><input id="ts" value="${esc(S.setup.talents)}" style="width:100%" aria-label="Talent string"><button id="tz" style="margin-top:10px">Remove all points</button></section></div>
   <p class="dim small" style="margin-top:12px;max-width:none">Click adds a point, right-click or Shift-click takes one. White is what you would lose without the last point, green what a first point would add.</p>`
   const lay=()=>{const box=$('.trees');if(!box)return;const w=$('.tree').clientWidth;CW=(w-20)/4;box.classList.toggle('slim',CW<86);const slim=CW<86,rest=$('.trees').nextElementSibling
     // as high as the window allows, so that the page neither scrolls nor ends halfway
@@ -749,11 +749,8 @@ function talentTab(){
   $('#tz').onclick=()=>{S.setup.talents='';changed()}
   const step=(e,d)=>{const id=e.currentTarget.dataset.t,[i,j]=id.split('.').map(Number),n=clone(b);n[i][j]+=d;if(n[i][j]<0||n[i][j]>T[i].t[j].m||!legal(n))return;S.setup.talents=showT(n);changed();tipEl=null;const el=$(`[data-t="${id}"]`);if(e.clientX)showTip(el,e.clientX,e.clientY);else el.focus()}
   $$('.t').forEach(e=>{e.onclick=x=>step(x,x.shiftKey?-1:1);e.oncontextmenu=x=>{x.preventDefault();step(x,-1)}})
-  $('#ct').onclick=()=>{addTal(S.setup.talents);U.tab='Find the best';draw()}
-  $('#bt').onclick=()=>run({mode:'best',pool:{fixed:[...LAB.keys()]},space:{free_talents:true,talents:INFO.talents.map(t=>t.talents)}},'talents')
   pointValues()
 }
-const addTal=t=>{if(!S.bulk.talents.includes(t))S.bulk.talents.push(t);save()}
 
 // ------------------------------------------------------------ rotation
 /// Names from earlier versions of the presets, so that saved rotations stay what they were.
@@ -768,12 +765,12 @@ const rotKin=t=>{const k=INFO.rotations.find(r=>bare(r.text)==bare(t));return k&
 const rotName=t=>INFO.rotations.find(r=>norm(r.text)==norm(t))?.name||Object.entries(S.sets).find(([,x])=>norm(x)==norm(t))?.[0]||'Edited'
 function rotTab(){
   const cur=rotName(S.setup.apl)
-  $('#tab').innerHTML=`<div class="stack"><section class="panel fields"><label style="grid-column:span 2">Rotation<select id="rs">${cur=='Edited'?`<option selected value="Edited">${rotKin(S.setup.apl)?rotKin(S.setup.apl).name+', numbers changed':'Edited'}</option>`:''}${INFO.rotations.map(r=>`<option value="${esc(r.name)}" ${r.name==cur?'selected':''}>${r.name}, ${r.source}</option>`).join('')}${Object.keys(S.sets).map(n=>`<option ${n==cur?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button id="cmp" class="go">Compare all rotations</button><button id="easy" data-tip="Fewer rules to keep in mind, for as little DPS as possible">Make it easier</button><button id="tune">Tune the numbers</button><button id="keep">Save as</button></section>
+  $('#tab').innerHTML=`<div class="stack"><section class="panel fields"><label style="grid-column:span 2">Rotation<select id="rs">${cur=='Edited'?`<option selected value="Edited">${rotKin(S.setup.apl)?rotKin(S.setup.apl).name+', numbers changed':'Edited'}</option>`:''}${INFO.rotations.map(r=>`<option value="${esc(r.name)}" ${r.name==cur?'selected':''}>${r.name}, ${r.source}</option>`).join('')}${Object.keys(S.sets).map(n=>`<option ${n==cur?'selected':''}>${esc(n)}</option>`).join('')}</select></label><button id="easy" data-tip="Fewer rules to keep in mind, for as little DPS as possible">Make it easier</button><button id="keep">Save as</button></section>
   <section class="panel" id="ez" hidden></section>
   <div class="rot"><section class="panel"><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. ${ME.checked||'Energy costs, cooldowns and standing behind the boss are checked on their own.'}</p><ol id="plain" class="says"></ol></section>
   <section class="panel"><h2>The same as text, to edit</h2><p class="dim small">Every change is simulated as you type.</p><div class="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="apl" spellcheck="false" aria-label="Rotation"></textarea></div><p id="msg" class="small" style="min-height:1.5em"></p></section></div>
   ${ME.lessons?ME.lessons.replace(/<\/section>$/,`<p class="small" style="margin:14px 0 0">${readMore(`research/${CLASS}.md`,'All of it, and how close this simulator is to wowsims')}</p></section>`):''}
-  <section class="panel"><h2>How to write one</h2><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Tune the numbers searches for better ones. Everything after <code>#</code> is a note.</p>
+  <section class="panel"><h2>How to write one</h2><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Find the best can look for better ones. Everything after <code>#</code> is a note.</p>
   <table class="small words">${ME.help.concat([['Actions',ME.sayActions],['Constants',ME.consts]]).map(([a,b],i)=>`<tr><td>${i<ME.help.length?`<code>${a}</code>`:a}</td><td>${b}</td></tr>`).join('')}</table></section></div>`
   const a=$('#apl');a.value=S.setup.apl;let t;const fade=()=>$$('#hl .ln').forEach(x=>x.classList.toggle('off',a.value==S.setup.apl&&OFF.has(+x.dataset.n))),paint=()=>{$('#hl').innerHTML=colour(a.value)+'\n '};paint()
   const say=async()=>{try{const c=await api('check',S.setup);if($('#plain')){C=c.consts;IDLE=c.idle;$('#plain').innerHTML=plainList(S.setup.apl);fade()}}catch{}};say()
@@ -783,8 +780,6 @@ function rotTab(){
   $('#rs').onchange=e=>{const v=e.target.value,r=INFO.rotations.find(r=>r.name==v);S.setup.apl=r?r.text:S.sets[v];changed()}
   $('#keep').onclick=()=>{$('#dlg').innerHTML=`<h2>Save rotation</h2><div class="row"><input id="rn" placeholder="Name" value="My rotation"><button class="go" id="rok">Save</button><button data-x>Cancel</button></div>`;$('#dlg').showModal();$('#rok').onclick=()=>{const n=$('#rn').value.trim();if(!n)return;S.sets[n]=S.setup.apl;save();$('#dlg').close();rotTab()}}
   $('#easy').onclick=easier;easy()
-  $('#cmp').onclick=()=>run({mode:'all',space:{apls:allRots()}},'rotations')
-  $('#tune').onclick=()=>run({mode:'best',pool:{fixed:[...LAB.keys()]},space:{free_numbers:true}},'rotations')
 }
 // ---- fewer rules
 /// The last search for an easier rotation: its number, what came back, the character it is for and the row that is shown.
@@ -1087,7 +1082,7 @@ function bulkReq(){
   const B=S.bulk,g=S.setup.gear,enchants=B.enc!==false
   const own=(id,k)=>{const o=I[id]?sfx(I[id]).map(x=>x[0]):[];if(id==g[k].id&&!o.includes(g[k].sfx))o.push(g[k].sfx);const e=!id?0:KIND[k]=='weapon'&&!two(id)&&EN(g[k].ench,14)?.two?2564:g[k].ench;return(o.length?o:[0]).map(x=>({id,ench:e,sfx:x}))}
   const slots=LAB.map((_,k)=>B.only&&B.slots[k].length&&!B.lock.includes(k)?[...new Set([g[k].id,...B.slots[k]])].flatMap(id=>own(id,k)):[])
-  const space={slots,talents:B.talents.length?[...new Set([S.setup.talents,...B.talents])]:[],apls:B.allrot?allRots():B.rot.length?[...new Set([S.setup.apl,...allRots().filter(t=>B.rot.includes(rotName(t)))])]:[],free_talents:B.free,free_numbers:B.num}
+  const space={slots,talents:[],apls:B.allrot?allRots():B.rot.length?[...new Set([S.setup.apl,...allRots().filter(t=>B.rot.includes(rotName(t)))])]:[],free_talents:B.free,free_numbers:B.num}
   return{...B.only?{mode:'picked',pool:{fixed:[...LAB.keys()],enchants,phase:B.phase}}:{mode:'best',pool:{max_ilvl:B.maxil,phase:B.phase,quality:B.quality||5,ban:B.ban,fixed:B.lock,enchants}},space,fights:B.fights,must:B.must}
 }
 // ---- what the result must have
@@ -1139,12 +1134,11 @@ function bulkTab(){
     <div class="row" style="margin:14px 0 6px;justify-content:space-between"><span class="small dim">Keep the item I wear in</span><button class="small" id="keepall">${B.lock.length<LAB.length?'Keep all':'Keep none'}</button></div><div class="keep">${LAB.map((l,k)=>`<label class="small"><input type="checkbox" data-lock="${k}" ${B.lock.includes(k)?'checked':''}>${l}</label>`).join('')}</div>
     ${B.ban.length&&!B.only?`<p class="small">Never use: ${B.ban.map(id=>`<span class="chip">${nameI({id})}<button class="bare" data-unban="${id}" aria-label="Allow again">×</button></span>`).join('')}</p>`:''}${B.only?list():''}
   </section><div class="side2"><section class="panel"><h2>Enchants, talents and rotation</h2><div class="cols"><label><input type="checkbox" id="fe" ${B.enc!==false?'checked':''}>Find the best enchants</label><label><input type="checkbox" id="fr" ${B.free?'checked':''}>Find the best talents</label><label><input type="checkbox" id="ar" ${B.allrot?'checked':''}>Find the best rotation</label><label><input type="checkbox" id="fn" ${B.num?'checked':''}>Tune the rotation's numbers</label></div>
-  ${B.talents.length?`<p>Builds to try: ${B.talents.map((t,i)=>`<span class="chip">${esc(INFO.talents.find(x=>x.talents==t)?.name||t)}<button class="bare" data-dt="${i}" aria-label="Remove">×</button></span>`).join('')}</p>`:''}
   <div class="row" ${B.allrot?'hidden':''}><span class="dim">Rotations to try:</span>${[...INFO.rotations.map(r=>r.name),...Object.keys(S.sets)].map(n=>`<label class="small"><input type="checkbox" data-rot="${esc(n)}" ${B.rot.includes(n)||n==rotName(S.setup.apl)?'checked':''} ${n==rotName(S.setup.apl)?'disabled':''}>${esc(n)}</label>`).join('')}</div>
   </section><section class="panel">${mustHtml()}</section></div></section><div class="row" id="go" style="margin:16px 0"><button class="go" id="run" style="min-width:200px;min-height:42px">Find the best</button><span id="cnt" class="dim"></span></div><div id="res"></div>`
   const on=(q,ev,f)=>$$(q).forEach(x=>x[ev]=()=>{f(x);save();bulkTab()})
   on('[data-del]','onclick',x=>{const[k,id]=x.dataset.del.split('.').map(Number);B.slots[k]=B.slots[k].filter(y=>y!=id)})
-  on('[data-dt]','onclick',x=>B.talents.splice(+x.dataset.dt,1));on('[data-unban]','onclick',x=>B.ban=B.ban.filter(y=>y!=x.dataset.unban))
+  on('[data-unban]','onclick',x=>B.ban=B.ban.filter(y=>y!=x.dataset.unban))
   on('[data-rot]','onchange',x=>{const n=x.dataset.rot;B.rot=B.rot.filter(y=>y!=n);if(x.checked)B.rot.push(n)})
   on('[data-lock]','onchange',x=>{const k=+x.dataset.lock;B.lock=B.lock.filter(y=>y!=k);if(x.checked)B.lock.push(k)})
   on('#keepall','onclick',()=>B.lock=B.lock.length<LAB.length?LAB.map((_,k)=>k):[])
@@ -1152,7 +1146,7 @@ function bulkTab(){
   on('#fe','onchange',x=>B.enc=x.checked);on('#fr','onchange',x=>B.free=x.checked);on('#fn','onchange',x=>B.num=x.checked);on('#ar','onchange',x=>B.allrot=x.checked);on('#clr','onclick',()=>B.slots=LAB.map(()=>[]))
   if(B.only){$('#addit').onclick=()=>{U.tab='Gear';U.add=true;F.q='';D={};draw();deltas()};$('#paste').onclick=pasteBox}
   mustWire()
-  $('#run').onclick=()=>run(bulkReq(),'bulk')
+  $('#run').onclick=()=>run(bulkReq())
   count();results()
 }
 async function count(){try{const r=await api('count',{setup:S.setup,...bulkReq()});if(!$('#cnt'))return;const B=S.bulk,n=r.combinations,items=r.slots.reduce((a,b)=>a+b,0)
@@ -1322,8 +1316,8 @@ async function planText(){
 const NPCS={3337:[249790],3344:[250076],3339:[250080,261790,250081],3340:[257638,250071],3338:[250070],3345:[250075],3346:[250077],3341:[249787],3342:[253861],3343:[250074],3347:[250082,250083,250084,250085],3348:[250078],3349:[250079],3491:[259867],3486:[259904],3489:[259902],3483:[259866],3484:[259907],3487:[259911],3485:[259905,259906],3490:[259912],3488:[259913],1084:[10184]}
 
 let J=null,poll
-async function run(q,kind){
-  U.tab='Find the best';J={kind,base:clone(S.setup),v:null,go:true};draw()
+async function run(q){
+  U.tab='Find the best';J={base:clone(S.setup),v:null,go:true};draw()
   try{const r=await api('bulk',{setup:S.setup,...q});J.id=r.id;clearTimeout(poll);tick()}catch(e){J=null;$('#res').innerHTML=`<p class="err">${esc(e.message)}</p>`}
 }
 // the results are not drawn anew between pressing and letting go of a button in them, or the click would be lost
@@ -1331,7 +1325,6 @@ let held=false
 addEventListener('pointerdown',e=>{held=!!e.target.closest?.('#res')})
 for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(held)setTimeout(()=>{held=false;if(J?.v&&U.tab=='Find the best')results()})})
 async function tick(){if(!J)return;const id=J.id;try{const v=await api('bulk/'+id);if(!J||J.id!=id)return;J.v=v;if(U.tab=='Find the best'&&!held)results();if(!v.done)poll=setTimeout(tick,180)}catch{poll=setTimeout(tick,800)}}
-const why={talents:'Talents',rotations:'Rotations',bulk:'Combinations'}
 function results(){
   const el=$('#res');if(!el||!J)return;const v=J.v;if(!v){el.innerHTML='<p>Starting.</p>';return}
   if(v.error){el.innerHTML=`<p class="err">${esc(v.error)}</p>`;return}
@@ -1340,9 +1333,9 @@ function results(){
   const top=v.rows[0]&&{...v.rows[0],gear:lineUp(v.rows[0].gear,B.gear)}
   // the 3D view lives in a box of its own, which redrawing the list leaves alone
   let box=$('#swarm');if(!box){el.insertAdjacentHTML('beforebegin','<div id="swarm"></div>');box=$('#swarm')}const think=S.think!==false;if(think)watchSearch(box)
-  el.innerHTML=`<h2 style="margin-top:14px">${why[J.kind]}</h2><p>${v.done?`Done: ${big(v.built)} characters and ${big(v.fights)} fights in ${v.seconds.toFixed(1)} s.`:`${esc(v.phase[0].toUpperCase()+v.phase.slice(1))}: ${big(v.total)} candidates${v.alive?`, ${big(v.alive)} still in`:''}. ${big(v.fights)} fights so far.`} ${v.done?'':'<button id="stop">Stop</button>'} <button id="think" aria-pressed="${think}">${think?'Hide the view':'Watch it think'}</button></p>${v.done?'':`<div class="prog"><i style="width:${(100*v.progress).toFixed(0)}%"></i></div>`}
+  el.innerHTML=`<h2 style="margin-top:14px">Combinations</h2><p>${v.done?`Done: ${big(v.built)} characters and ${big(v.fights)} fights in ${v.seconds.toFixed(1)} s.`:`${esc(v.phase[0].toUpperCase()+v.phase.slice(1))}: ${big(v.total)} candidates${v.alive?`, ${big(v.alive)} still in`:''}. ${big(v.fights)} fights so far.`} ${v.done?'':'<button id="stop">Stop</button>'} <button id="think" aria-pressed="${think}">${think?'Hide the view':'Watch it think'}</button></p>${v.done?'':`<div class="prog"><i style="width:${(100*v.progress).toFixed(0)}%"></i></div>`}
   ${v.missing?.length?`<p class="small dim">What you have now does not meet your rules itself. It lacks ${esc(v.missing.join(', '))}.</p>`:''}
-  ${v.rows.length?`<table class="rank"><tr><th></th><th>DPS</th><th>Against yours</th><th>Behind the best</th><th class="l">What changes</th><th></th></tr>${v.rows.slice(0,50).map((r,i)=>{const same=!bk(r)&&r.talents==B.talents&&r.apl==B.apl,rn=rotName(r.apl);return`<tr><td>${i+1}</td><td>${r.dps.toFixed(1)}</td><td class="${r.vs_base>.05?'good':r.vs_base<-.05?'bad':''}">${same?'':sign(r.vs_base)+` <small class="dim">±${(1.96*r.vs_base_se).toFixed(1)}</small>`}</td><td>${i?(-r.vs_top).toFixed(1)+` <small class="dim">±${(1.96*r.vs_top_se).toFixed(1)}</small>`:''}</td><td class="l">${same?'<span class="had">what you have now</span>':i&&J.kind=='bulk'?`<span class="dim small">like 1, but</span> ${bk(r,top)}`:bk(r)}${r.talents!=(i&&J.kind=='bulk'?top:B).talents&&!same?`<span class="chip plain" title="${esc(r.talents)}">${esc(INFO.talents.find(x=>x.talents==r.talents)?.name||talDiff((i&&J.kind=='bulk'?top:B).talents,r.talents))}</span>`:''}${r.apl!=(i&&J.kind=='bulk'?top:B).apl&&!same?`<span class="chip plain">${rn=='Edited'?(rotKin(r.apl)?esc(rotKin(r.apl).name)+': '+esc(numDiff(rotKin(r.apl).text,r.apl)):esc(numDiff((i&&J.kind=='bulk'?top:B).apl,r.apl))):esc(rn)}</span>`:''}</td><td style="white-space:nowrap"><button data-use="${i}">Use</button>${same?' <button style="visibility:hidden" disabled>Why?</button>':` <button data-why="${i}" data-tip="Which abilities the difference comes from">Why?</button>`}</td></tr>`}).join('')}</table>`:''}`
+  ${v.rows.length?`<table class="rank"><tr><th></th><th>DPS</th><th>Against yours</th><th>Behind the best</th><th class="l">What changes</th><th></th></tr>${v.rows.slice(0,50).map((r,i)=>{const same=!bk(r)&&r.talents==B.talents&&r.apl==B.apl,rn=rotName(r.apl);return`<tr><td>${i+1}</td><td>${r.dps.toFixed(1)}</td><td class="${r.vs_base>.05?'good':r.vs_base<-.05?'bad':''}">${same?'':sign(r.vs_base)+` <small class="dim">±${(1.96*r.vs_base_se).toFixed(1)}</small>`}</td><td>${i?(-r.vs_top).toFixed(1)+` <small class="dim">±${(1.96*r.vs_top_se).toFixed(1)}</small>`:''}</td><td class="l">${same?'<span class="had">what you have now</span>':i?`<span class="dim small">like 1, but</span> ${bk(r,top)}`:bk(r)}${r.talents!=(i?top:B).talents&&!same?`<span class="chip plain" title="${esc(r.talents)}">${esc(INFO.talents.find(x=>x.talents==r.talents)?.name||talDiff((i?top:B).talents,r.talents))}</span>`:''}${r.apl!=(i?top:B).apl&&!same?`<span class="chip plain">${rn=='Edited'?(rotKin(r.apl)?esc(rotKin(r.apl).name)+': '+esc(numDiff(rotKin(r.apl).text,r.apl)):esc(numDiff((i?top:B).apl,r.apl))):esc(rn)}</span>`:''}</td><td style="white-space:nowrap"><button data-use="${i}">Use</button>${same?' <button style="visibility:hidden" disabled>Why?</button>':` <button data-why="${i}" data-tip="Which abilities the difference comes from">Why?</button>`}</td></tr>`}).join('')}</table>`:''}`
   markUsed()
   if($('#stop'))$('#stop').onclick=()=>api('stop/'+J.id,{})
   $('#think').onclick=()=>{S.think=!think;save();if(!S.think)stopSwarm(true);results()}
@@ -1679,7 +1672,7 @@ $('#io').onclick=()=>{
   // every cat weapon takes one of the two stones, for the same damage: one tile stands for whichever fits
   if(CAT){DB.consumables=DB.consumables.filter(c=>c.id!=12404);const w=DB.consumables.find(c=>c.id==12643);w.n='Dense Weightstone or Sharpening Stone';w.d='8 weapon damage, whichever fits your weapon'}
   if(WEB)$('#cores').title='The simulation runs in your browser, on this many cores';$('#cores').textContent=WEB?`${INFO.cores} core${INFO.cores>1?'s':''}`:`${INFO.cores} threads`
-  S=fresh();try{const o=JSON.parse(localStorage.getItem(ME.store)||'null');if(o?.setup){S={...S,...o,setup:{...S.setup,...o.setup},bulk:{...S.bulk,...o.bulk}};S.setup.apl=renew(S.setup.apl);S.setup.consumes=tidyCons(S.setup.consumes);for(const k of[10,12]){const v=[...new Set([...S.bulk.slots[k],...S.bulk.slots[k+1]])];S.bulk.slots[k]=v;S.bulk.slots[k+1]=v.slice()}if(S.bulk.mode=='mine'&&S.bulk.slots.some(v=>v.length))S.bulk.only=true;for(const k of['mode','ench','freeMine'])delete S.bulk[k];for(const k in S.rivals||{})S.rivals[k].consumes=tidyCons(S.rivals[k].consumes);S.setup.gear.forEach(g=>{if(g.id&&!I[g.id])g.id=g.ench=g.sfx=0});S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>I[i]));for(const k in S.sets)S.sets[k]=renew(S.sets[k]);for(const k in S.rivals||{})S.rivals[k].apl=renew(S.rivals[k].apl);await api('check',S.setup)}}catch{S=fresh()}
+  S=fresh();try{const o=JSON.parse(localStorage.getItem(ME.store)||'null');if(o?.setup){S={...S,...o,setup:{...S.setup,...o.setup},bulk:{...S.bulk,...o.bulk}};S.setup.apl=renew(S.setup.apl);S.setup.consumes=tidyCons(S.setup.consumes);for(const k of[10,12]){const v=[...new Set([...S.bulk.slots[k],...S.bulk.slots[k+1]])];S.bulk.slots[k]=v;S.bulk.slots[k+1]=v.slice()}if(S.bulk.mode=='mine'&&S.bulk.slots.some(v=>v.length))S.bulk.only=true;for(const k of['mode','ench','freeMine','talents'])delete S.bulk[k];for(const k in S.rivals||{})S.rivals[k].consumes=tidyCons(S.rivals[k].consumes);S.setup.gear.forEach(g=>{if(g.id&&!I[g.id])g.id=g.ench=g.sfx=0});S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>I[i]));for(const k in S.sets)S.sets[k]=renew(S.sets[k]);for(const k in S.rivals||{})S.rivals[k].apl=renew(S.rivals[k].apl);await api('check',S.setup)}}catch{S=fresh()}
   if(CAT)S.setup.consumes=[...new Set(S.setup.consumes.map(c=>c==12404?12643:c))]
   draw();simulate();dataState()
 })().catch(e=>{$('#tab').innerHTML=`<p class="err">${esc(e.message)}</p>`})

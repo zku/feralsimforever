@@ -23,7 +23,7 @@ Icons are loaded by your browser from Wowhead's image server. Without internet t
 
 ## Find the best
 
-- Searches every item in the game: climbs to the best gear, enchants, talents and rotation, from a Shred and a Claw build, and can tune the rotation's numbers too. *Keep all* leaves every item as it is, to find the talents and rotation for the gear you wear.
+- Searches every item in the game: climbs to the best gear, enchants, talents and rotation, from a Shred and a Claw build, and can tune the rotation's numbers too. *Keep all* leaves every item as it is, to find the talents and rotation for the gear you wear. For only one of them, untick the others: with just *Find the best rotation* you get a ranking of all of them.
 - *Must have*: talents, items, enchants or a minimum of a stat that every result has to have, such as 2 of 2 in Feral Swiftness or a speed enchant on the boots. The search finds the best of everything else around it.
 - *Items: only those on my list*: the same search for the items in your bags, or for choosing between a few. Every combination of them with what you wear is tried. The addon's text puts what is in your bags on the list; the + beside an item on the Gear tab adds any other.
 
