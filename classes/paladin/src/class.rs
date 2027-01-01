@@ -1,4 +1,6 @@
 //! What is particular to the Retribution paladin, for the files in `shared`.
+/// Fights in lockstep in a browser; see `simd`.
+#[cfg(target_family = "wasm")] pub use crate::simd::by4 as browser;
 use crate::data::St;
 use crate::stats::Sheet;
 use serde::Deserialize;

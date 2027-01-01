@@ -26,6 +26,8 @@ fn ask(path: &str, body: &str) -> Result<Vec<u8>, String> {
     if let Some(f) = api::file(path) { return Ok(f.as_bytes().to_vec()) }
     api::call(path, body).unwrap_or_else(|| Err("not found".into())).map(|v| v.to_string().into_bytes())
 }
+/// For the tests: a rotation becomes code after so many batches.
+#[no_mangle] pub extern "C" fn jit_after(n: u32) { class::jit::after(n as u64) }
 /// One request, answered by this copy alone. Input: path, body.
 #[no_mangle] pub extern "C" fn call(path: usize, body: usize) -> u32 { let v = IN.take(); finish(ask(&text(&v[0], path), &text(&v[1], body))) }
 /// This copy's share of a request, `me` of `of`. The result is numbers for `merge`.

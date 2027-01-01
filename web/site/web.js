@@ -3,7 +3,10 @@
 {
   const me = new URL(document.currentScript.src), v = me.search // the version, so that all files belong together
   // the page of another class lies in a folder of its own and says which simulator it uses
-  const base = new URL('.', me).href, wasm = document.currentScript.dataset.wasm
+  const base = new URL('.', me).href
+  // newer browsers have faster instructions for the same sums; this asks for one of them
+  const relaxed = WebAssembly.validate(new Uint8Array([0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 25, 1, 23, 0, 253, 12, ...Array(16).fill(0), 253, 129, 2, 11]))
+  const wasm = document.currentScript.dataset.of + (relaxed ? '-relaxed.wasm' : '.wasm')
   const cores = Math.max(1, Math.min(16, navigator.hardwareConcurrency || 4))
   // requests worth splitting, the most urgent first; a newer one replaces an older one of its kind
   const RANK = { sim: 0, rank: 1, versus: 2, points: 3, weights: 3, mistakes: 3, variants: 4 }, SEARCH = 5

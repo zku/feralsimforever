@@ -205,7 +205,7 @@ impl<'a> Ready<'a> {
     }
     /// Expected-damage iterations, 16 fights at a time. Calls `out` with the mean DPS of each batch.
     pub fn batches(&self, seed: u64, from: u64, to: u64, mut out: impl FnMut(u64, f32)) {
-        let mut l = crate::lanes::Lanes::new(self);
+        let mut l = crate::lanes::Lanes::new(self, to - from);
         for b in from..to { let d = l.run(seed, b); out(b, d.iter().sum::<f32>() / 16.0) }
     }
     pub fn log(&self, seed: u64, i: u64) -> (f32, Vec<LogLine>) {

@@ -1,5 +1,6 @@
 /target
 /dist
+/wasm
 /node_modules
 ui/src/node_modules
 

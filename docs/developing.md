@@ -14,6 +14,8 @@ classes/druid/       everything that is particular to druid; classes/rogue/ and 
       page.js              what the page says about the class
     shared/              what is the same for every class:
       rules.rs             the rotation language
+      simd.rs              what the engines for sixteen fights have in common: numbers side by side, dice, the look at the rotation
+      jit.rs               in browsers only: a rotation as machine code
       search.rs, must.rs   bulk ranking, the search and its rules
       api.rs, work.rs      what the page asks for, and how it is spread over the cores
       convert.rs           makes the data from the files of wowsims (golit.rs reads the ones that are Go source)
@@ -42,9 +44,9 @@ The class comes first; without one it is druid. `speed` and `verify` download th
 
 ## Speed comes first
 
-Every change to an engine is timed on GitHub (`.github/speed.mjs`), and a version that is more than 5% slower than the commit in `.github/speed-from` is not published. Both are built the same way and take turns on the same machine, with two characters per class. When an engine gets faster, put the new commit into that file, so that it stays that fast. Accuracy is no way to pay for speed: `verify` has to agree as before.
+Every change to an engine is timed on GitHub, the program by `.github/speed.mjs` and the version for browsers by `.github/speed-web.mjs`, and a version that is more than 5% slower than the commit in `.github/speed-from` is not published. Both are built the same way and take turns on the same machine, with two or three characters per class. When an engine gets faster, put the new commit into that file, so that it stays that fast. Accuracy is no way to pay for speed: `verify` has to agree as before.
 
-On your own computer `feralsim rogue speed` times a class against wowsims, and `node .github/speed.mjs <old program> <new program>` two versions against each other.
+On your own computer `feralsim rogue speed` times a class against wowsims, and `node .github/speed.mjs <old program> <new program>` two versions against each other; `.github/speed-web.mjs` does that with two folders of wasm files. Take a Node with a V8 like that of current browsers for it: Node 22 compiles rotations much worse than Chrome does.
 
 ## Tests
 
@@ -63,13 +65,22 @@ If all is well, the page is published. What the simulators are made of is rememb
 `web/` compiles a class to WebAssembly, without the shared files that need a computer around them (see `shared/mod.rs`). Each class becomes a module of its own.
 
     rustup target add wasm32-unknown-unknown
-    for c in druid rogue paladin; do
-      cargo build --release -p feralsim-web --features $c --target wasm32-unknown-unknown
-      cp target/wasm32-unknown-unknown/release/feralsim_web.wasm $c.wasm
-    done
-    node web/build.mjs druid.wasm rogue.wasm paladin.wasm dist
+    mkdir wasm
+    for c in druid rogue paladin; do for k in "" -relaxed; do
+      RUSTFLAGS="-C target-feature=+simd128${k:+,+relaxed-simd}" cargo build --release -p feralsim-web --features $c --target wasm32-unknown-unknown --target-dir target/web$k
+      cp target/web$k/wasm32-unknown-unknown/release/feralsim_web.wasm wasm/$c$k.wasm
+    done; done
+    node web/build.mjs wasm dist
+
+Every class is there twice: for every browser with SIMD, and with the instructions of newer ones (relaxed SIMD), which the page takes where it can. Both give the same numbers to the last bit, and `web/check.mjs` makes sure of it.
 
 `dist` can be served by any web server. GitHub's cannot send the headers that shared memory needs, so every core gets a copy of the module and work travels as messages (`shared/work.rs`, `web/site/`). A request is split into shares that one copy puts together. A search is led by one copy, which hands out pieces and goes on when the answers arrive.
+
+What makes it fast, besides what makes the program fast:
+
+- A browser has sixteen registers of four numbers each. So a batch of sixteen fights is played in parts of eight (cat) or four (rogue and paladin), set in each `class.rs`. Every fight has its own dice, so that changes no result.
+- The look at the rotation took most of the time. A rotation that is used for 24 batches or more is written as a small WebAssembly function, which the browser compiles (`shared/jit.rs`). Without that the same sums are done from tables.
+- Constants come from memory (`fk!`, `ik!`), and a few numbers are hidden from Rust's compiler (`seen`), because what it makes of them costs browsers several instructions instead of one.
 
 ## The 3D view
 

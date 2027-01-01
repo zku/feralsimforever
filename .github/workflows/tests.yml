@@ -39,8 +39,8 @@ jobs:
           persist-credentials: false
       - id: hash
         run: |
-          echo "hash=${{ hashFiles('Cargo.*', 'src/**', 'shared/**', 'classes/*/Cargo.toml', 'classes/*/src/**', 'classes/*/data/**', 'web/Cargo.toml', 'web/src/**', 'web/check.mjs', '.github/smoke.mjs', '.github/workflows/tests.yml') }}" >> "$GITHUB_OUTPUT"
-          echo "code=${{ hashFiles('Cargo.*', 'shared/**', 'classes/*/Cargo.toml', 'classes/*/src/**', '.github/speed*') }}" >> "$GITHUB_OUTPUT"
+          echo "hash=${{ hashFiles('Cargo.*', 'src/**', 'shared/**', 'classes/*/Cargo.toml', 'classes/*/src/**', 'classes/*/data/**', 'web/Cargo.toml', 'web/build.rs', 'web/src/**', 'web/check.mjs', '.github/smoke.mjs', '.github/workflows/tests.yml') }}" >> "$GITHUB_OUTPUT"
+          echo "code=${{ hashFiles('Cargo.*', 'shared/**', 'classes/*/Cargo.toml', 'classes/*/src/**', 'web/Cargo.toml', 'web/build.rs', 'web/src/**', '.github/speed*') }}" >> "$GITHUB_OUTPUT"
 
   test:
     name: Tests, ${{ matrix.class }}
@@ -186,6 +186,7 @@ jobs:
           compression-level: 1
           retention-days: 1
 
+  # twice: for every browser, and with the instructions of newer ones, which the page prefers where it can
   web:
     name: For browsers, ${{ matrix.class }}
     needs: engine
@@ -198,7 +199,7 @@ jobs:
       - id: built
         uses: actions/cache@v6
         with:
-          path: ${{ matrix.class }}.wasm
+          path: wasm
           key: wasm-${{ matrix.class }}-${{ needs.engine.outputs.hash }}
       - uses: actions/checkout@v7
         if: steps.built.outputs.cache-hit != 'true'
@@ -210,18 +211,78 @@ jobs:
         working-directory: code
         run: |
           rustup update stable --no-self-update && rustup default stable && rustup target add wasm32-unknown-unknown
-          cargo build --release --locked -p feralsim-web --features ${{ matrix.class }} --target wasm32-unknown-unknown
-          cp target/wasm32-unknown-unknown/release/feralsim_web.wasm ../${{ matrix.class }}.wasm
+          mkdir ../wasm
+          for k in "" -relaxed; do
+            RUSTFLAGS="-C target-feature=+simd128${k:+,+relaxed-simd}" cargo build --release --locked -p feralsim-web --features ${{ matrix.class }} --target wasm32-unknown-unknown --target-dir target$k
+            cp target$k/wasm32-unknown-unknown/release/feralsim_web.wasm ../wasm/${{ matrix.class }}$k.wasm
+          done
         env:
-          RUSTFLAGS: -C target-feature=+simd128
           # this one is published: the real build
           CARGO_PROFILE_RELEASE_LTO: fat
           CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
       - uses: actions/upload-artifact@v7
         with:
           name: wasm-${{ matrix.class }}
-          path: ${{ matrix.class }}.wasm
+          path: wasm
           retention-days: 1
+
+  # the same for the version that most people use
+  speed-web:
+    name: As fast as before, in browsers
+    needs: [engine, web]
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - id: passed
+        uses: actions/cache@v6
+        with:
+          path: passed
+          key: speed-web-${{ needs.engine.outputs.code }}
+      - uses: actions/checkout@v7
+        if: steps.passed.outputs.cache-hit != 'true'
+        with:
+          persist-credentials: false
+      - name: Update Rust
+        id: rust
+        if: steps.passed.outputs.cache-hit != 'true'
+        run: |
+          rustup update stable --no-self-update && rustup default stable && rustup target add wasm32-unknown-unknown
+          echo "version=$(rustc --version | tr ' ()' '---')" >> "$GITHUB_OUTPUT"
+          echo "from=$(cat .github/speed-from)" >> "$GITHUB_OUTPUT"
+      - id: old
+        uses: actions/cache@v6
+        if: steps.passed.outputs.cache-hit != 'true'
+        with:
+          path: wasm-old
+          key: speed-web-old-${{ steps.rust.outputs.from }}-${{ steps.rust.outputs.version }}
+      - uses: actions/checkout@v7
+        if: steps.passed.outputs.cache-hit != 'true' && steps.old.outputs.cache-hit != 'true'
+        with:
+          persist-credentials: false
+          ref: ${{ steps.rust.outputs.from }}
+          path: old
+      - name: Build the old one
+        if: steps.passed.outputs.cache-hit != 'true' && steps.old.outputs.cache-hit != 'true'
+        working-directory: old
+        run: |
+          mkdir ../wasm-old
+          for c in druid rogue paladin; do
+            cargo build --release --locked -p feralsim-web --features $c --target wasm32-unknown-unknown
+            cp target/wasm32-unknown-unknown/release/feralsim_web.wasm ../wasm-old/$c-relaxed.wasm
+          done
+        env:
+          RUSTFLAGS: -C target-feature=+simd128,+relaxed-simd
+          CARGO_PROFILE_RELEASE_LTO: fat
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 1
+      - uses: actions/download-artifact@v8
+        if: steps.passed.outputs.cache-hit != 'true'
+        with:
+          pattern: wasm-*
+          merge-multiple: true
+          path: built
+      - name: Time them against each other
+        if: steps.passed.outputs.cache-hit != 'true'
+        run: node .github/speed-web.mjs wasm-old built && mkdir -p passed && date > passed/when
 
   same:
     name: Same numbers, ${{ matrix.class }}
@@ -250,7 +311,7 @@ jobs:
           path: built
       - name: The version for browsers and the program give the same numbers
         if: steps.passed.outputs.cache-hit != 'true'
-        run: chmod +x built/feralsim && node web/check.mjs built/${{ matrix.class }}.wasm built/feralsim ${{ matrix.class }} && mkdir -p passed && date > passed/when
+        run: chmod +x built/feralsim && node web/check.mjs built built/feralsim ${{ matrix.class }} && mkdir -p passed && date > passed/when
 
   page:
     name: Put the page together
@@ -266,7 +327,7 @@ jobs:
           pattern: wasm-*
           merge-multiple: true
           path: built
-      - run: node web/build.mjs built/druid.wasm built/rogue.wasm built/paladin.wasm dist
+      - run: node web/build.mjs built dist
       - uses: actions/upload-artifact@v7
         with:
           name: page
@@ -313,7 +374,7 @@ jobs:
   publish:
     name: Publish the page
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: [test, windows, same, use, speed]
+    needs: [test, windows, same, use, speed, speed-web]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:

@@ -6,9 +6,12 @@ pub mod data;
 pub mod must;
 pub mod rules;
 pub mod search;
+pub mod simd;
 pub mod simple;
 pub mod work;
 
+// and one that only a browser needs
+#[cfg(target_family = "wasm")] pub mod jit;
 // the parts that need a computer around them; a browser has none
 #[cfg(not(target_family = "wasm"))] pub mod answer;
 #[cfg(not(target_family = "wasm"))] pub mod cli;

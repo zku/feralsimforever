@@ -9,86 +9,51 @@
 use crate::apl::*;
 use crate::engine::*;
 use crate::stats::*;
+use crate::simd::*;
 use bytemuck::cast;
-use wide::{f32x16 as F, i32x16 as I, u32x16 as U};
-
-pub const N: usize = 16;
-#[derive(Clone, Copy, Debug)]
-#[repr(C, align(64))]
-struct A<T: Copy>([T; N]);
-impl<T: Copy> std::ops::Index<usize> for A<T> { type Output = T; #[inline(always)] fn index(&self, i: usize) -> &T { &self.0[i & (N - 1)] } }
-impl<T: Copy> std::ops::IndexMut<usize> for A<T> { #[inline(always)] fn index_mut(&mut self, i: usize) -> &mut T { &mut self.0[i & (N - 1)] } }
-impl A<f32> { #[inline(always)] fn v(&self) -> F { F::from_array(self.0) } #[inline(always)] fn set(&mut self, v: F) { self.0 = v.to_array() } #[inline(always)] fn add(&mut self, v: F) { self.set(self.v() + v) } }
-impl A<i32> { #[inline(always)] fn v(&self) -> I { I::from_array(self.0) } #[inline(always)] fn set(&mut self, v: I) { self.0 = v.to_array() } /// `x` in the lanes of `m`
-    #[inline(always)] fn put(&mut self, m: I, x: I) { self.set(si(m, x, self.v())) } }
-impl A<u32> { #[inline(always)] fn v(&self) -> U { U::from_array(self.0) } #[inline(always)] fn set(&mut self, v: U) { self.0 = v.to_array() } }
-#[inline(always)] fn f(x: f32) -> F { F::splat(x) }
-#[inline(always)] fn i(x: i32) -> I { I::splat(x) }
-/// masks are all-ones / all-zeros i32 lanes
-#[inline(always)] fn mf(m: F) -> I { cast(m) }
-#[inline(always)] fn sf(m: I, a: F, b: F) -> F { cast::<I, F>(m).select(a, b) }
-#[inline(always)] fn si(m: I, a: I, b: I) -> I { m.select(a, b) }
-#[inline(always)] fn and(m: I, a: F) -> F { cast::<I, F>(m & cast::<F, I>(a)) }
-#[inline(always)] fn bits(m: I) -> u32 { m.to_bitmask() as u32 }
-#[inline(always)] fn on(x: bool) -> I { i(-(x as i32)) }
-/// the set bits of a lane mask
-#[inline(always)]
-fn each(mut m: u32) -> impl Iterator<Item = usize> { std::iter::from_fn(move || { if m == 0 { None } else { let l = m.trailing_zeros() as usize; m &= m - 1; Some(l) } }) }
-const Z: A<f32> = A([0.0; N]);
-const ZI: A<i32> = A([0; N]);
 
 // ---------------------------------------------------------------------------------------------- the rotation
 /// Energy as an action's cost sees it: plain; with Poised; with Poised and Boot Knife; with Boot Knife; and the same
 /// under Eureka! for the actions it makes cheaper.
-const NE: usize = 8;
-/// `never`: the box is shut in a lane whose state has any of these bits. The rest are rows `b + c * x`, in seconds
-/// until the feature is in range: timers, and lower and upper bounds on energy.
+/// Where they start among the numbers that a rotation reads; the timers come before them.
+const X_ENERGY: usize = FLOATS;
 #[derive(Clone, Debug)]
-struct LaneBox { act: i32, pool: bool, never: i32, rows: std::ops::Range<usize>, least: std::ops::Range<usize>, most: std::ops::Range<usize>, exits: std::ops::Range<usize>, spend: std::ops::Range<usize> }
-#[derive(Clone, Debug)]
-pub struct LaneProgram { /// timer, and seconds per microsecond on its way up or down
-    prods: Vec<(u8, f32)>, rows: Vec<(u8, f32)>, /// energy bounds: which energy, how much
-    least: Vec<(u8, f32)>, most: Vec<f32>, boxes: Vec<LaneBox>, energies: Vec<u8>, has: [bool; NACT] }
+pub struct LaneProgram { guide: Guide, energies: Vec<u8>, has: [bool; NACT] }
 // a lane's state in bits, each fact with its opposite
 const S_HIDDEN: i32 = 8;
 const S_STEALTH: i32 = 10;
 const S_COLD: i32 = 12;
 impl LaneProgram {
     pub fn new(lines: &[(Action, Range)]) -> LaneProgram {
-        let mut o = LaneProgram { prods: vec![], rows: vec![], least: vec![], most: vec![], boxes: vec![], energies: vec![], has: [false; NACT] };
-        fn row(o: &mut LaneProgram, x: usize, c: f32, b: f32) {
-            let c = c * 1e-6;
-            let k = o.prods.iter().position(|p| *p == (x as u8, c)).unwrap_or_else(|| { o.prods.push((x as u8, c)); o.prods.len() - 1 });
-            o.rows.push((k as u8, b));
-        }
+        let (mut v, mut energies, mut has) = (vec![], vec![0u8], [false; NACT]);
+        // timers are in microseconds
+        let row = |x: usize, c: f32, b: f32| Cell::Line { x: x as u8, c: c * 1e-6, b };
         for (a, r) in lines {
-            o.has[*a as usize] = true;
-            let mut never = 0;
+            has[*a as usize] = true;
+            let (mut never, mut cells, mut exits) = (0, vec![], vec![]);
             for cp in 0..6 { if (cp as f32) < r.lo[F_CP] - EPS || cp as f32 > r.hi[F_CP] + EPS { never |= 1 << cp } }
             for (x, k) in [(F_HIDDEN, S_HIDDEN), (F_STEALTH, S_STEALTH), (F_CB, S_COLD)] { for v in 0..2 { if (v as f32) < r.lo[x] - EPS || v as f32 > r.hi[x] + EPS { never |= 1 << (k + v) } } }
-            let (s, l, m) = (o.rows.len(), o.least.len(), o.most.len());
             // timers fall by a second a second; they never rise by themselves
             for x in 0..NT {
-                if r.lo[x] > -INF { row(&mut o, x, -1024.0, r.lo[x] * 1024.0) }
-                if r.hi[x] < INF { row(&mut o, x, 1.0, -r.hi[x]) }
+                if r.lo[x] > -INF { cells.push(row(x, -1024.0, r.lo[x] * 1024.0)) }
+                if r.hi[x] < INF { cells.push(row(x, 1.0, -r.hi[x])) }
             }
             for (x, k) in [(F_ENERGY, 0), (F_PLAIN, 0), (F_BUILD, 1), (F_FINISH, 2), (F_CUT, 3)] { if r.lo[x] > 0.0 {
                 let k = k + if cheaper(*a) && x != F_ENERGY { 4 } else { 0 };
-                if !o.energies.contains(&k) { o.energies.push(k) }
-                o.least.push((k, r.lo[x]));
+                if !energies.contains(&k) { energies.push(k) }
+                cells.push(Cell::Room { x: X_ENERGY as u8 + k, b: r.lo[x] });
             } }
-            if r.hi[F_ENERGY] < INF { o.most.push(r.hi[F_ENERGY]) }
-            let (s1, l1, m1) = (o.rows.len(), o.least.len(), o.most.len());
-            let mut spend = l1..l1;
-            if *a == Action::Pool {
+            if r.hi[F_ENERGY] < INF { cells.push(Cell::Full { x: X_ENERGY as u8, b: r.hi[F_ENERGY] }) }
+            let pool = *a == Action::Pool;
+            if pool {
                 // how long until the pool line itself stops holding
-                for x in 0..NT { if r.lo[x] > -INF { row(&mut o, x, 1.0, -r.lo[x]) } }
-                if r.hi[F_ENERGY] < INF { o.least.push((0, r.hi[F_ENERGY])); if !o.energies.contains(&0) { o.energies.push(0) } }
-                spend = l1..o.least.len();
+                for x in 0..NT { if r.lo[x] > -INF { exits.push(row(x, 1.0, -r.lo[x])) } }
+                if r.hi[F_ENERGY] < INF { exits.push(Cell::Room { x: X_ENERGY as u8, b: r.hi[F_ENERGY] }) }
             }
-            o.boxes.push(LaneBox { act: *a as i32, pool: *a == Action::Pool, never, rows: s..s1, least: l..l1, most: m..m1, exits: s1..o.rows.len(), spend });
+            v.push(Step { act: *a as i32, pool, never, cells, exits });
         }
-        o
+        let guide = Guide::new(v);
+        LaneProgram { guide, energies, has }
     }
 }
 
@@ -136,20 +101,20 @@ struct Landed { m: I, off: I, totem: I, venom: I, w: I, sp: I, dry: I, mk: I }
 
 pub struct Lanes<'a> {
     r: &'a Ready<'a>, f: &'a Fighter,
-    d: [A<f32>; NC], s: [Slow; N],
+    d: [A<f32>; NC], s: [Slow; W],
     /// the columns this fighter's lanes read, and the rows worked out so far, by armor and temporary effects
-    live: Vec<u8>, rows: Vec<(u64, Row)>, place: [u16; 256], weight: [u64; NBUF], memo: bool,
+    live: Vec<u8>, rows: Memo<Row>,
     /// average damage of plain effects by what sets them off, with either hand; leeches apart
     flat: Vec<(u8, bool, f32, f32)>, /// the other effects of items: which, off what, chance by hand, does it have a cooldown, is a second one at once worth something
     rolls: Vec<(usize, u32, [f32; 2], bool, bool)>, /// and those that are plain physical damage
     blows: Vec<usize>,
-    has: [bool; NACT], costs: Vec<(i32, f32)>, marks: bool, bleeds: bool, again: bool, hacks: bool, stacking: bool, dagger: [I; 2], instant: [f32; 2], deadly_p: [f32; 2],
+    has: [bool; NACT], /// by what is pressed
+    costs: [f32; 32], marks: bool, bleeds: bool, again: bool, hacks: bool, stacking: bool, dagger: [I; 2], instant: [f32; 2], deadly_p: [f32; 2],
     swing: [A<i32>; 2], look: A<i32>, end: A<i32>, gcd: A<i32>,
     /// extra attacks still to come, all at the moment of the last step
     pend: A<i32>, pend_at: A<i32>, /// a strike of the off hand whose effects are still to come: 1 Mutilate's, 2 Shank
     later: A<i32>,
-    energy: A<f32>, e_at: A<i32>, cp: A<f32>, t: [A<i32>; 32], /// what the rows of the rotation read, worked out anew at every look
-    p: [A<f32>; 64],
+    energy: A<f32>, e_at: A<i32>, cp: A<f32>, t: Timers, desk: Desk,
     rupture_next: A<i32>, rupture: A<f32>, rupture_ap: A<f32>, garrote_next: A<i32>,
     deadly: A<i32>, deadly_next: A<i32>, stacks: A<f32>,
     held: A<f32>, mark_cp: A<f32>,
@@ -160,41 +125,37 @@ pub struct Lanes<'a> {
     slow_at: A<i32>, fade_at: A<i32>, p_ready: Vec<A<i32>>,
     late: [A<i32>; 3], early: [A<i32>; 3], bomb: [A<i32>; NBOMB], bomb_at: A<i32>,
     key: A<u32>, rw: A<u32>, rs: A<u32>, rr: A<u32>, rx: A<u32>,
+    /// for `residual`, which fight after fight asks for
+    wait: [A<f32>; 5],
     dmg: A<f32>,
 }
 
-const K: u32 = 0x9e37_79b9;
-/// One 32-bit draw from the stream `s`, advanced only in the lanes of `m`.
-#[inline(always)]
-fn draw(s: &mut A<u32>, m: I, key: U) -> U {
-    let mut z = s.v() + (U::splat(K) & cast::<I, U>(m));
-    s.set(z);
-    z = (z ^ (z >> 16u32)) * U::splat(0x85eb_ca6b) ^ key;
-    z = (z ^ (z >> 13u32)) * U::splat(0xc2b2_ae35);
-    z ^ (z >> 16u32)
-}
-#[inline(always)] fn hi(z: U) -> I { cast(z >> 16u32) }
-#[inline(always)] fn lo(z: U) -> I { cast(z & U::splat(0xffff)) }
 /// 16 random bits against a chance from 0 to 1
-#[inline(always)] fn luck(u: I, p: F) -> I { mf(u.round_float().simd_lt(p * f(T16))) }
+#[inline(always)] fn luck(u: I, p: F) -> I { mf(real(u).simd_lt(p * fk!(T16))) }
 /// 16 random bits as a number from -1 to 1
-#[inline(always)] fn spread(u: I) -> F { u.round_float() * f(2.0 / T16) - f(1.0) }
+#[inline(always)] fn spread(u: I) -> F { real(u) * fk!(2.0 / T16) - fk!(1.0) }
+/// How long a look takes at least, and how much longer at most, as `residual` needs it.
+fn wait(f: &Fighter) -> [A<f32>; 5] {
+    let (lo, w) = (f.react_lo as f32, f.react_span as f32);
+    [(lo + 0.5 * w) / 65536.0, lo, lo + w, w * w, 2.0 * w].map(|x| A([x; W]))
+}
 /// A mistake's delay of up to `most`, in the lanes of `m`; as in engine.rs.
 #[inline(always)]
 fn delay(rr: &mut A<u32>, m: I, key: U, most: i32) -> I {
     if most == 0 { return i(0) }
-    (hi(draw(rr, m, key)).round_float() * f(most as f32 / 65536.0)).fast_trunc_int()
+    trunc(real(hi(draw(rr, m, key))) * f(most as f32 / 65536.0))
 }
 
 impl<'a> Lanes<'a> {
-    pub fn new(r: &'a Ready<'a>) -> Lanes<'a> {
+    pub fn new(r: &'a Ready<'a>, batches: u64) -> Lanes<'a> {
         let fi = r.f;
         let e = &fi.env;
         let mut has = fi.prog.lanes.has;
         // the buttons that can be hit by mistake
         if fi.slips { for a in [Action::Slice, Action::Rupture, Action::Eviscerate, Action::Sinister] { has[a as usize] |= e.can[a as usize] } }
         let h = |a: Action| has[a as usize];
-        let costs = ALL.iter().filter(|a| fast(**a) && h(**a) && fi.cost[**a as usize] > 0.0).map(|a| (*a as i32, fi.cost[*a as usize])).collect();
+        let mut costs = [0.0; 32];
+        for a in ALL { if fast(a) && h(a) { costs[a as usize] = fi.cost[a as usize] } }
         let marks = h(Action::Mark);
         let again = fi.mh.again > 0 || fi.oh.again > 0;
         let strikes = [Action::Sinister, Action::Backstab, Action::Hemorrhage, Action::Ghostly, Action::Ambush, Action::Mutilate, Action::Mutilate, Action::Shank].map(h);
@@ -205,47 +166,44 @@ impl<'a> Lanes<'a> {
             if (AGAIN..=AGAIN_CRIT2).contains(&c) && !again { return false }
             true
         }).map(|c| c as u8).collect();
-        // every combination of armor and stacks of temporary effects has a number of its own, if there are not too many
-        let (mut weight, mut w, mut memo) = ([0u64; NBUF], 6u64, true);
-        for (k, b) in fi.buffs.iter().enumerate() { weight[k] = w; match w.checked_mul(b.max as u64 + 1) { Some(x) => w = x, None => memo = false } }
         let mut flat = vec![];
         for (n, k) in [0, 1, 2, 5, 6].into_iter().enumerate() { for leech in 0..2 { let [a, b] = [r.flat[k][0][leech], r.flat[k][1][leech]]; if a > 0.0 || b > 0.0 { flat.push((n as u8, leech == 1, a, b)) } } }
         let (blows, rolls): (Vec<usize>, Vec<usize>) = r.list.iter().partition(|k| fi.procs[**k].icd == 0 && matches!(fi.procs[**k].act[..], [PAct::Dmg { .. }]));
         let rolls = rolls.into_iter().map(|k| { let p = &fi.procs[k]; (k, p.mask, p.p, p.icd > 0, p.icd == 0 && !p.act.iter().all(|a| matches!(a, PAct::Buff(_) | PAct::Dot { .. }))) }).collect();
-        let zero = A([0u32; N]);
         Lanes {
-            r, f: fi, d: [Z; NC], s: [CALM; N], live, rows: vec![], place: [u16::MAX; 256], weight, memo, has, costs,
+            r, f: fi, d: [Z; NC], s: [CALM; W], live, rows: Memo::new(6, fi.buffs.iter().map(|b| b.max)), has, costs,
             flat, rolls, blows, marks, bleeds: h(Action::Rupture) || h(Action::Garrote), again, hacks: fi.hack > 0 && (fi.mh.extra || fi.oh.extra),
             stacking: fi.uses.iter().any(|u| u.stack.is_some_and(|k| k.p > 0.0)), dagger: [on(fi.mh.extra), on(fi.oh.extra)],
             instant: [&fi.mh, &fi.oh].map(|h| if h.deadly { 0.0 } else { h.poison }), deadly_p: [&fi.mh, &fi.oh].map(|h| if h.deadly { h.poison } else { 0.0 }),
-            swing: [ZI; 2], look: ZI, end: ZI, gcd: ZI, pend: ZI, pend_at: ZI, later: ZI, energy: Z, e_at: ZI, cp: Z, t: [ZI; 32], p: [Z; 64], rupture_next: ZI, rupture: Z, rupture_ap: Z, garrote_next: ZI, deadly: ZI, deadly_next: ZI, stacks: Z, held: Z, mark_cp: Z,
+            swing: [ZI; 2], look: ZI, end: ZI, gcd: ZI, pend: ZI, pend_at: ZI, later: ZI, energy: Z, e_at: ZI, cp: Z, t: [ZI; 32], desk: fi.prog.lanes.guide.desk(batches), rupture_next: ZI, rupture: Z, rupture_ap: Z, garrote_next: ZI, deadly: ZI, deadly_next: ZI, stacks: Z, held: Z, mark_cp: Z,
             hack: ZI, again_at: ZI, wf: ZI, seal: ZI, grave: ZI, poised: ZI, knife: ZI, cold: ZI, stealth: ZI, flaw: ZI, q_at: ZI, q_act: ZI, slow_at: ZI, fade_at: ZI, p_ready: vec![ZI; fi.procs.len()], late: [ZI; 3], early: [ZI; 3], bomb: [ZI; NBOMB], bomb_at: ZI,
-            key: zero, rw: zero, rs: zero, rr: zero, rx: zero, dmg: Z,
+            key: ZU, rw: ZU, rs: ZU, rr: ZU, rx: ZU, wait: wait(fi), dmg: Z,
         }
     }
 
-    fn reset(&mut self, seed: u64, batch: u64) {
+    fn reset(&mut self, seed: u64, batch: u64, part: usize) {
         let fi = self.f;
-        // fight lengths are stratified: the 16 lanes split the range evenly, shifted from batch to batch
+        // fight lengths are stratified: the 16 fights of a batch split the range evenly, shifted from batch to batch
         let shift = (batch as f64 * 0.618_033_988_749_894_9 + (seed >> 12) as f64 * (1.0 / (1u64 << 52) as f64)).fract();
-        let zi = |x: i32| A([x; N]);
+        let zi = |x: i32| A([x; W]);
         let start = fi.sunder as usize;
-        for l in 0..N {
-            let h = mix(seed ^ (batch * N as u64 + l as u64).wrapping_mul(0xd134_2543_de82_ef95));
+        for l in 0..W {
+            let g = part * W + l;
+            let h = mix(seed ^ (batch * N as u64 + g as u64).wrapping_mul(0xd134_2543_de82_ef95));
             let (a, b, c) = (mix(h ^ 1), mix(h ^ 2), mix(h ^ 3));
             self.key[l] = a as u32; self.rw[l] = (a >> 32) as u32; self.rs[l] = b as u32; self.rr[l] = (b >> 32) as u32; self.rx[l] = c as u32;
-            self.end[l] = us(fi.dur + fi.var * (2.0 * (l as f64 + shift) / N as f64 - 1.0)).max(S1);
+            self.end[l] = us(fi.dur + fi.var * (2.0 * (g as f64 + shift) / N as f64 - 1.0)).max(S1);
             // the energy tick's phase, stratified in another order
-            self.e_at[l] = -((((l * 7) % N) as f64 + (c >> 40) as f64 / (1u64 << 24) as f64) * (100_000.0 / N as f64)) as i32;
+            self.e_at[l] = -((((g * 7) % N) as f64 + (c >> 40) as f64 / (1u64 << 24) as f64) * (100_000.0 / N as f64)) as i32;
             self.s[l] = Slow { sunders: start, armor_next: if fi.sunder { 1_500_000 } else { NEVER }, rng: Rng(mix(h ^ 4)), ..CALM };
         }
         let r = self.row(0);
-        for &c in &self.live { self.d[c as usize & 127] = A([self.rows[r].1[c as usize & 127]; N]) }
+        for &c in &self.live { self.d[c as usize & 127] = A([self.rows.get(r)[c as usize & 127]; W]) }
         self.t = [zi(-NEVER / 2); 32];
         for k in F_SHANK..NT { self.t[k] = ZI }
         self.t[F_LEFT] = self.end;
         self.swing = [ZI, zi(if fi.dual { (fi.oh.speed * 5e5) as i32 } else { NEVER })];
-        self.look = ZI; self.gcd = ZI; self.pend = ZI; self.later = ZI; self.energy = A([fi.max_energy; N]); self.cp = Z;
+        self.look = ZI; self.gcd = ZI; self.pend = ZI; self.later = ZI; self.energy = A([fi.max_energy; W]); self.cp = Z;
         self.rupture_next = zi(NEVER); self.garrote_next = zi(NEVER); self.deadly = zi(-1); self.deadly_next = zi(NEVER); self.stacks = Z; self.held = Z; self.mark_cp = Z;
         self.hack = ZI; self.again_at = ZI; self.wf = ZI; self.seal = ZI; self.grave = ZI;
         self.poised = zi(-1); self.knife = ZI; self.cold = ZI; self.stealth = zi(-(fi.stealth as i32)); self.flaw = ZI; self.q_at = zi(NEVER); self.q_act = ZI;
@@ -256,17 +214,22 @@ impl<'a> Lanes<'a> {
         if fi.prepull {
             // pressed 3 and 2 seconds before the pull; the energy for it is back by then
             if fi.env.can[Action::Flurry as usize] { self.t[F_FLURRY] = zi(us(fi.k.flurry_dur) - 3 * S1); self.t[F_FLURRYCD] = zi(fi.cd[Action::Flurry as usize] - 3 * S1); self.fade_at = self.t[F_FLURRY] }
-            if fi.env.can[Action::Premeditation as usize] { self.cp = A([fi.k.premed_cp as f32; N]); self.t[F_PREMED] = zi(fi.cd[Action::Premeditation as usize] - 2 * S1) }
+            if fi.env.can[Action::Premeditation as usize] { self.cp = A([fi.k.premed_cp as f32; W]); self.t[F_PREMED] = zi(fi.cd[Action::Premeditation as usize] - 2 * S1) }
         }
     }
 
     /// One batch: the DPS of 16 fights.
     pub fn run(&mut self, seed: u64, batch: u64) -> [f32; N] {
-        self.reset(seed, batch);
+        let mut o = [0.0; N];
+        for (part, o) in o.chunks_exact_mut(W).enumerate() { self.part(seed, batch, part, o) }
+        o
+    }
+    fn part(&mut self, seed: u64, batch: u64, part: usize, o: &mut [f32]) {
+        self.reset(seed, batch, part);
         let end = self.end.v();
         loop {
             // whose turn is it in each lane? No auto attacks from Stealth
-            let at = si(self.stealth.v(), i(NEVER), self.swing[0].v().min(self.swing[1].v()));
+            let at = si(self.stealth.v(), ik!(NEVER), self.swing[0].v().min(self.swing[1].v()));
             let more = (self.pend.v() | self.later.v()).simd_gt(i(0));
             let at = si(more, self.pend_at.v(), at);
             let look = self.look.v();
@@ -290,9 +253,7 @@ impl<'a> Lanes<'a> {
             if na * 3 >= nb { self.swings(a, at) } else { self.looks(b, look) }
         }
         self.settle(i(-1), end);
-        let mut o = [0.0; N];
-        for l in 0..N { o[l] = self.dmg[l] / (self.end[l] as f32 * 1e-6) }
-        o
+        for l in 0..W { o[l] = self.dmg[l] / (self.end[l] as f32 * 1e-6) }
     }
 
     #[inline(always)] fn c(&self, c: usize) -> F { self.d[c].v() }
@@ -318,7 +279,7 @@ impl<'a> Lanes<'a> {
     fn fade(&mut self, m: I, now: I) {
         if self.marks { let p = m & self.marked() & self.t[F_MARK].v().simd_le(now); if bits(p) != 0 { self.pay_mark(p, now) } }
         let s = m & (self.t[F_SLICE].v().simd_eq(now) | self.t[F_FLURRY].v().simd_eq(now));
-        if bits(s) != 0 { self.speed(s, now, now - i(1)) }
+        if bits(s) != 0 { self.speed(s, now, now - ik!(1)) }
         self.fades(m, now);
     }
     #[inline(never)]
@@ -329,22 +290,22 @@ impl<'a> Lanes<'a> {
     }
     #[inline(always)]
     fn fades(&mut self, m: I, now: I) {
-        let left = |t: I| si(t.simd_gt(now), t, i(NEVER));
+        let left = |t: I| si(t.simd_gt(now), t, ik!(NEVER));
         let mut x = left(self.t[F_SLICE].v()).min(left(self.t[F_FLURRY].v()));
-        if self.marks { x = x.min(si(self.marked(), self.t[F_MARK].v(), i(NEVER))) }
+        if self.marks { x = x.min(si(self.marked(), self.t[F_MARK].v(), ik!(NEVER))) }
         self.fade_at.put(m, x);
     }
     /// The factor of Slice and Dice and Blade Flurry on attack speed.
     #[inline(always)]
     fn rush(&self, now: I) -> F {
-        (f(1.0) + and(self.t[F_SLICE].v().simd_gt(now), f(self.f.k.slice_haste as f32))) * (f(1.0) + and(self.t[F_FLURRY].v().simd_gt(now), f(self.f.k.flurry_haste as f32)))
+        (fk!(1.0) + and(self.t[F_SLICE].v().simd_gt(now), f(self.f.k.slice_haste as f32))) * (fk!(1.0) + and(self.t[F_FLURRY].v().simd_gt(now), f(self.f.k.flurry_haste as f32)))
     }
     /// Swings under way keep their share when the speed changes from what it was at `was` to what it is at `now`.
     #[inline(always)]
     fn speed(&mut self, m: I, now: I, was: I) { let x = self.rush(was) / self.rush(now); self.stretch(m, now, x) }
     #[inline(always)]
     fn stretch(&mut self, m: I, now: I, x: F) {
-        for s in &mut self.swing { let v = s.v(); s.put(m & v.simd_gt(now) & v.simd_lt(i(NEVER)), now + ((v - now).round_float() * x).fast_trunc_int()) }
+        for s in &mut self.swing { let v = s.v(); s.put(m & v.simd_gt(now) & v.simd_lt(ik!(NEVER)), now + trunc((v - now).round_float() * x)) }
     }
 
     /// Pays out the ticks up to `now`, as in engine.rs.
@@ -365,19 +326,19 @@ impl<'a> Lanes<'a> {
             let due = m & next.simd_le(last);
             if bits(due) == 0 { continue }
             let tick = if g { (f(k.garrote_tick as f32) + self.c(AP) * f(GARROTE_AP)) * f(self.f.garrote * self.f.dmg) } else { self.rupture.v() + self.c(AP) * self.rupture_ap.v() };
-            let count = |to: I| and(to.simd_ge(next), ((to - next).round_float() * f(1.0 / every as f32)).fast_trunc_int().round_float() + f(1.0));
+            let count = |to: I| and(to.simd_ge(next), trunc((to - next).round_float() * f(1.0 / every as f32)).round_float() + fk!(1.0));
             let all = and(due, count(last));
             let mut n = all;
-            if self.has[Action::Hemorrhage as usize] { n += and(due, count(last.min(hemo - i(1)))) * more }
-            self.dmg.add(and(!marked, n * tick * (f(1.0) + self.c(CRIT))));
-            let after = next + all.fast_trunc_int() * i(every);
+            if self.has[Action::Hemorrhage as usize] { n += and(due, count(last.min(hemo - ik!(1)))) * more }
+            self.dmg.add(and(!marked, n * tick * (fk!(1.0) + self.c(CRIT))));
+            let after = next + trunc(all) * i(every);
             if g { self.garrote_next.set(after) } else { self.rupture_next.set(after) }
             // while Death Mark is up every tick rolls its crit, and counts double
             let mut one = due & marked;
             let mut at = next;
             while bits(one) != 0 {
                 let u = draw(&mut self.rx, one, self.key.v());
-                let d = and(one, tick * (f(1.0) + and(at.simd_lt(hemo), more)) * (f(1.0) + and(luck(hi(u), self.c(CRIT)), f(1.0))));
+                let d = and(one, tick * (fk!(1.0) + and(at.simd_lt(hemo), more)) * (fk!(1.0) + and(luck(hi(u), self.c(CRIT)), fk!(1.0))));
                 self.dmg.add(d);
                 self.bank(one, d, 2.0);
                 at += i(every);
@@ -391,13 +352,13 @@ impl<'a> Lanes<'a> {
         let until = self.deadly.v();
         let last = until.min(now);
         let due = m & next.simd_le(last);
-        let count = |to: I| and(to.simd_ge(next), ((to - next).round_float() * f(1.0 / 3e6)).fast_trunc_int().round_float() + f(1.0));
+        let count = |to: I| and(to.simd_ge(next), trunc((to - next).round_float() * fk!(1.0 / 3e6)).round_float() + fk!(1.0));
         let all = and(due, count(last));
         let mut n = all;
-        if self.f.venom { n += and(due, count(last.min(self.t[F_VENOM].v() - i(1)))) * f(self.f.k.venom_deadly as f32) }
+        if self.f.venom { n += and(due, count(last.min(self.t[F_VENOM].v() - ik!(1)))) * f(self.f.k.venom_deadly as f32) }
         self.dmg.add(n * self.stacks.v() * self.c(DEADLY));
         let over = m & until.simd_le(now);
-        self.deadly_next.set(si(over, i(NEVER), next + all.fast_trunc_int() * i(3 * S1)));
+        self.deadly_next.set(si(over, ik!(NEVER), next + trunc(all) * ik!(3 * S1)));
         self.stacks.set(and(!over, self.stacks.v()));
     }
 
@@ -415,9 +376,9 @@ impl<'a> Lanes<'a> {
         let own = m & !(struck | extra);
         let off = struck | (own & self.swing[1].v().simd_lt(self.swing[0].v()));
         self.pend.set(self.pend.v() + extra);
-        let h = f(1e6) / (f(fi.haste) * self.c(HASTE) * self.rush(now));
-        self.swing[0].put(own & !off, now + (f(fi.mh.speed) * h).fast_trunc_int());
-        self.swing[1].put(own & off, now + (f(fi.oh.speed) * h).fast_trunc_int());
+        let h = fk!(1e6) / (f(fi.haste) * self.c(HASTE) * self.rush(now));
+        self.swing[0].put(own & !off, now + trunc(f(fi.mh.speed) * h));
+        self.swing[1].put(own & off, now + trunc(f(fi.oh.speed) * h));
         let a = draw(&mut self.rw, m, key);
         let b = draw(&mut self.rw, m, key);
         let roll = hi(a);
@@ -429,13 +390,13 @@ impl<'a> Lanes<'a> {
             let u = draw(&mut self.rx, marked, key);
             let glance = roll.simd_lt(self.n2(off, W_GLANCE));
             let crit = !glance & roll.simd_lt(self.n2(off, W_CRIT));
-            let x = sf(glance, self.c2(off, GL_LO) + self.c2(off, GL_W) * lo(u).round_float() * f(1.0 / T16), f(1.0) + and(crit, f(1.0)));
+            let x = sf(glance, self.c2(off, GL_LO) + self.c2(off, GL_W) * real(lo(u)) * fk!(1.0 / T16), fk!(1.0) + and(crit, fk!(1.0)));
             let d = and(marked & landed, (self.c2(off, W_MID) + self.c2(off, W_HALF) * spread(hi(u))) * x);
             self.dmg.add(d);
             self.bank(marked & landed, d, 1.0);
         }
         let all = landed | struck;
-        self.on_hit(&Landed { m: all, off, totem: !off | later.simd_eq(i(2)), venom: all, w: landed, sp: struck, dry: i(0), mk: i(0) }, b, now);
+        self.on_hit(&Landed { m: all, off, totem: !off | later.simd_eq(ik!(2)), venom: all, w: landed, sp: struck, dry: i(0), mk: i(0) }, b, now);
         // a miss: Rumination strikes again at times, with a hit that counts as an ability's
         if self.again {
             let p = si(off, i(fi.oh.again as i32), i(fi.mh.again as i32));
@@ -452,7 +413,7 @@ impl<'a> Lanes<'a> {
         let landed = m & hi(a).simd_ge(self.n2(off, S_AVOID));
         let marked = m & self.marked();
         let u = draw(&mut self.rx, marked, key);
-        let d = and(landed & marked, (self.c2(off, W_MID) + self.c2(off, W_HALF) * spread(hi(u))) * (f(1.0) + and(luck(lo(a), self.c2(off, AGAIN_CRIT)), f(1.0))));
+        let d = and(landed & marked, (self.c2(off, W_MID) + self.c2(off, W_HALF) * spread(hi(u))) * (fk!(1.0) + and(luck(lo(a), self.c2(off, AGAIN_CRIT)), fk!(1.0))));
         self.dmg.add(and(m & !marked, self.c2(off, AGAIN)) + d);
         self.bank(landed & marked, d, 1.0);
         self.on_hit(&Landed { m: landed, off, totem: !off, venom: landed, w: i(0), sp: landed, dry: i(0), mk: i(0) }, b, now);
@@ -466,9 +427,9 @@ impl<'a> Lanes<'a> {
         // ---- a Windfury strike can set off the rest, but no second one
         let (mut wind, mut r) = (i(0), b);
         if fi.wf {
-            let up = h.m & h.totem & now.simd_ge(self.wf.v()) & hi(b).simd_lt(i(13107));
+            let up = h.m & h.totem & now.simd_ge(self.wf.v()) & hi(b).simd_lt(ik!(13107));
             if bits(up) != 0 {
-                self.wf.put(up, now + i(100_000));
+                self.wf.put(up, now + ik!(100_000));
                 self.dmg.add(and(up, self.c(WIND)));
                 r = draw(&mut self.rx, up, key);
                 wind = up & hi(r).simd_ge(self.n(S_AVOID));
@@ -480,7 +441,7 @@ impl<'a> Lanes<'a> {
         let [a, o] = self.instant;
         if a > 0.0 || o > 0.0 {
             let p = |m: I, off: I| { let p = sf(off, f(o), f(a)); and(m & mf(p.simd_gt(f(0.0))), p + more) };
-            self.dmg.add((p(h.venom, h.off) + p(wind, i(0))) * self.c(INSTANT) * (f(1.0) + and(v, f(fi.k.venom_instant as f32))));
+            self.dmg.add((p(h.venom, h.off) + p(wind, i(0))) * self.c(INSTANT) * (fk!(1.0) + and(v, f(fi.k.venom_instant as f32))));
         }
         let [a, o] = self.deadly_p;
         if a > 0.0 || o > 0.0 {
@@ -492,8 +453,8 @@ impl<'a> Lanes<'a> {
                 self.settle_deadly(go | again, now);
                 for g in [go, again] {
                     let fresh = g & self.deadly.v().simd_le(now);
-                    self.stacks.set(sf(g, sf(fresh, f(1.0), (self.stacks.v() + f(1.0)).min(f(5.0))), self.stacks.v()));
-                    self.deadly_next.put(fresh, now + i(3 * S1));
+                    self.stacks.set(sf(g, sf(fresh, fk!(1.0), (self.stacks.v() + fk!(1.0)).fast_min(fk!(5.0))), self.stacks.v()));
+                    self.deadly_next.put(fresh, now + ik!(3 * S1));
                     self.deadly.put(g, now + i(us(fi.k.deadly_dur)));
                 }
             }
@@ -504,7 +465,7 @@ impl<'a> Lanes<'a> {
             let u = draw(&mut self.rx, h.m | wind, key);
             let p = i(fi.hack as i32);
             let go = ready & ((h.m & si(h.off, self.dagger[1], self.dagger[0]) & hi(u).simd_lt(p)) | (wind & self.dagger[0] & lo(u).simd_lt(p)));
-            self.hack.put(go, now + i(200_000));
+            self.hack.put(go, now + ik!(200_000));
             self.pend.set(self.pend.v() - go);
             self.pend_at.put(go, now);
         }
@@ -568,10 +529,10 @@ impl<'a> Lanes<'a> {
     /// How long after a random moment the player looks: the residual life of looks every 150 to 350 ms. `u` is 16 bits.
     #[inline(always)]
     fn residual(&self, u: I) -> I {
-        let (lo_, w) = (self.f.react_lo as f32, self.f.react_span as f32);
-        let a = u.round_float() * f((lo_ + 0.5 * w) / 65536.0);
-        let late = f(lo_ + w) - (f(w * w) - f(2.0 * w) * (a - f(lo_))).max(f(0.0)).sqrt();
-        sf(mf(a.simd_le(f(lo_))), a, late).fast_trunc_int()
+        let [per, lo, all, sq, two] = &self.wait;
+        let a = real(u) * per.v();
+        let late = all.v() - (sq.v() - two.v() * (a - lo.v())).fast_max(f(0.0)).sqrt();
+        trunc(sf(mf(a.simd_le(lo.v())), a, late))
     }
 
     #[inline(always)]
@@ -582,12 +543,12 @@ impl<'a> Lanes<'a> {
 
         // ---- energy: one per 0.1 s tick, two under Adrenaline Rush
         let from = self.e_at.v();
-        let n = ((now - from).round_float() * f(1.000_000_2e-5)).fast_trunc_int() & m;
+        let n = trunc((now - from).round_float() * fk!(1.000_000_2e-5)) & m;
         let mut energy = self.energy.v() + n.round_float();
         let rushed = if fi.env.rush { self.t[F_RUSH].v() } else { i(0) };
-        if fi.env.rush { energy += ((rushed.min(now) - from).max(i(0)).round_float() * f(1.000_000_2e-5)).fast_trunc_int().round_float() * and(m, f(fi.regen_rush - 1.0)) }
-        energy = energy.min(f(fi.max_energy));
-        self.e_at.set(from + n * i(100_000));
+        if fi.env.rush { energy += trunc((rushed.min(now) - from).max(i(0)).round_float() * fk!(1.000_000_2e-5)).round_float() * and(m, f(fi.regen_rush - 1.0)) }
+        energy = energy.fast_min(f(fi.max_energy));
+        self.e_at.set(from + n * ik!(100_000));
 
         // ---- what the rotation reads
         let ru = draw(&mut self.rr, m, key);
@@ -599,55 +560,29 @@ impl<'a> Lanes<'a> {
         let hidden = stealth | self.t[F_WINDOW].v().simd_gt(now);
         // 1 << cp, and a bit for each fact or its opposite
         let two = |m: I, k: i32| si(m, i(2 << k), i(1 << k));
-        let state = cast::<U, I>(U::splat(1) << cast::<I, U>(cp.fast_trunc_int())) | two(hidden, S_HIDDEN) | two(stealth, S_STEALTH) | two(cold, S_COLD);
-        for (k, (t, c)) in prog.prods.iter().enumerate() {
-            let t = *t as usize & 31;
-            let mut v = self.t[t].v() - now;
-            if (F_SLICEDOWN..=F_GARROTEDOWN).contains(&t) { v = self.t[t - F_SLICEDOWN].v() - now + react + self.late[t - F_SLICEDOWN].v() }
-            self.p[k & 63].set(v.round_float() * f(*c));
-        }
-        let p = &self.p;
-        let mut e = [energy; NE];
+        let state = cast::<U, I>(bit_of(trunc(cp))) | two(hidden, S_HIDDEN) | two(stealth, S_STEALTH) | two(cold, S_COLD);
+        for k in 0..3 { if prog.guide.reads(F_SLICEDOWN + k) { self.t[F_SLICEDOWN + k].set(self.t[k].v() + react + self.late[k].v()) } }
         for &k in &prog.energies {
-            let base = if k >= 4 && fi.eureka { sf(eureka, energy * f(1.0 / 0.9), energy) } else { energy };
-            e[k as usize & 7] = base + match k & 3 { 1 => and(poised, f(fi.poised)), 2 => and(poised, f(fi.poised)) + and(knife, f(fi.knife_off)), 3 => and(knife, f(fi.knife_off)), _ => f(0.0) };
+            let base = if k >= 4 && fi.eureka { sf(eureka, energy * fk!(1.0 / 0.9), energy) } else { energy };
+            self.desk.x[X_ENERGY + (k as usize & 7)].set(base + match k & 3 { 1 => and(poised, f(fi.poised)), 2 => and(poised, f(fi.poised)) + and(knife, f(fi.knife_off)), 3 => and(knife, f(fi.knife_off)), _ => f(0.0) });
         }
-        let rate = if fi.env.rush { sf(rushed.simd_gt(now), f(0.05), f(0.1)) } else { f(0.1) };
+        self.desk.x[RATE as usize].set(if fi.env.rush { sf(rushed.simd_gt(now), fk!(0.05), fk!(0.1)) } else { fk!(0.1) });
 
         // ---- the first line that holds, and the soonest any line can
-        let (mut act, mut found, mut shut, mut best) = (i(0), i(0), i(0), f(1e9));
-        for b in &prog.boxes {
-            let mut need = and(shut | !(state & i(b.never)).simd_eq(i(0)), f(1e9));
-            for (k, c) in &prog.rows[b.rows.clone()] { need = need.fast_max(p[*k as usize & 63].v() + f(*c)) }
-            for (k, c) in &prog.least[b.least.clone()] { need = need.fast_max((f(*c) - e[*k as usize & 7]) * rate) }
-            for c in &prog.most[b.most.clone()] { need = need.fast_max((energy - f(*c)) * f(1024.0)) }
-            let open = mf(need.simd_le(f(EPS)));
-            if b.pool {
-                let sat = open & !shut & !found;
-                let mut out = f(1e9);
-                for (k, c) in &prog.rows[b.exits.clone()] { out = out.fast_min((p[*k as usize & 63].v() + f(*c)).fast_max(f(0.0))) }
-                for (k, c) in &prog.least[b.spend.clone()] { out = out.fast_min(((f(*c) - e[*k as usize & 7]) * rate).fast_max(f(0.0))) }
-                best = best.fast_min(sf(sat, out, f(1e9)));
-                shut = shut | sat;
-            } else {
-                act = si(open & !found, i(b.act), act);
-                found = found | open;
-                best = best.fast_min(need);
-            }
-        }
+        let (mut act, found, best) = prog.guide.decide(&mut self.desk, &self.t, now, cast(state));
         // an ability pressed inside the queue window goes off as its cooldown ends
         let q = self.q_at.v();
         let fire = q.simd_le(now);
         act = si(fire, self.q_act.v(), act);
         let go = m & (found | fire);
         if fi.slips { act = self.slip(act, go, energy + and(poised, f(fi.poised)), now) }
-        let is = |a: Action| if self.has[a as usize] { act.simd_eq(i(a as i32)) & go } else { i(0) };
+        let is = |a: Action| act.simd_eq(few(a as usize)) & go;
 
         // ---- nothing to press: sleep until just after a line opens
         let next = now + react;
-        let open = now + ((best - f(0.11)).fast_max(f(0.0)) * f(1e6)).fast_min(f(9e8)).fast_trunc_int();
+        let open = now + trunc(((best - fk!(0.11)).fast_max(f(0.0)) * fk!(1e6)).fast_min(fk!(9e8)));
         let mut look = si(next.simd_ge(open), next, open + self.residual(lo(ru)));
-        look = si(q.simd_lt(i(NEVER)), next.min(q), look);
+        look = si(q.simd_lt(ik!(NEVER)), next.min(q), look);
 
         // ---- Shank, Ghostly Strike and Death Mark can be pressed 0.4 s early
         let (shank, ghostly, mark) = (is(Action::Shank), is(Action::Ghostly), is(Action::Mark));
@@ -656,9 +591,9 @@ impl<'a> Lanes<'a> {
         look = si(wait, ready.min(next), look);
         let done = go & !wait;
         self.q_act.put(wait, act);
-        self.q_at.set(si(wait, ready, si(done, i(NEVER), q)));
+        self.q_at.set(si(wait, ready, si(done, ik!(NEVER), q)));
         let go = done;
-        let is = |a: Action| if self.has[a as usize] { act.simd_eq(i(a as i32)) & go } else { i(0) };
+        let is = |a: Action| act.simd_eq(few(a as usize)) & go;
         let (shank, ghostly, mark) = (shank & done, ghostly & done, mark & done);
         let (ss, bs, hemo, muti, ambush, garrote) = (is(Action::Sinister), is(Action::Backstab), is(Action::Hemorrhage), is(Action::Mutilate), is(Action::Ambush), is(Action::Garrote));
         let (evis, rupture, slice, expose) = (is(Action::Eviscerate), is(Action::Rupture), is(Action::Slice), is(Action::Expose));
@@ -669,17 +604,16 @@ impl<'a> Lanes<'a> {
         let any = cast_ | slice | shank;
 
         // ---- the price
-        let mut c = f(0.0);
-        for (a, x) in &self.costs { c += and(act.simd_eq(i(*a)), f(*x)) }
+        let mut c = F::from_array(act.to_array().map(|a| self.costs[a as usize & 31]));
         c -= and(poised & !(shank | mark), f(fi.poised)) + and(knife & fin, f(fi.knife_off));
-        c = c.max(f(0.0));
-        if fi.eureka { c *= sf(eureka & !(garrote | rupture | slice | expose | shank), f(0.9), f(1.0)) }
+        c = c.fast_max(f(0.0));
+        if fi.eureka { c *= sf(eureka & !(garrote | rupture | slice | expose | shank), fk!(0.9), fk!(1.0)) }
         let paid = and(any, c);
         energy -= paid;
         self.poised.set(poised & (!any | shank | mark));
         let used = fin & self.knife.v();
         self.knife.set(self.knife.v() & !fin);
-        self.t[F_KNIFE].put(used, i(-NEVER / 2));
+        self.t[F_KNIFE].put(used, ik!(-NEVER / 2));
         let out = any & stealth;
         if bits(out) != 0 { self.stealth.set(stealth & !out); for s in &mut self.swing { let v = s.v(); s.put(out, v.max(now)) } }
 
@@ -689,7 +623,7 @@ impl<'a> Lanes<'a> {
         let z = draw(&mut self.rs, any, key);
         let sure = ambush | garrote | mark; // cannot be dodged or parried
         let landed = cast_ & hi(a).simd_ge(si(muti, self.n(MUTI_AVOID), si(sure, self.n(S_MISS), self.n(S_AVOID))));
-        let power = if fi.eureka { sf(eureka & !shank, f(1.1), f(1.0)) } else { f(1.0) };
+        let power = if fi.eureka { sf(eureka & !shank, fk!(1.1), fk!(1.0)) } else { fk!(1.0) };
         let flaw = self.flaw.v() & (ss | bs | hemo);
         let icy = cold & (ss | bs | muti | ambush | evis);
         let has = self.has;
@@ -701,19 +635,19 @@ impl<'a> Lanes<'a> {
         };
         let marked = self.marked();
         let ruined = muti & self.deadly.v().simd_gt(now);
-        let x = power * (f(1.0) + and(ruined, f(fi.k.muti_poison as f32)));
+        let x = power * (fk!(1.0) + and(ruined, f(fi.k.muti_poison as f32)));
         let mid = (sum(self, SS_MID) + and(evis, self.c(EV_MID) + cp * self.c(EV_CP))) * x;
-        let crit = (sum(self, SS_CRIT) + and(evis, self.c(CRIT)) + and(flaw | icy, f(1.0))).min(f(1.0));
-        let by = sf(ambush | evis, f(1.0), f(fi.lethal - 1.0));
-        let lands = sf(muti, and(landed, f(1.0)), sf(ambush, self.c(NOMISS), self.c(LAND)));
+        let crit = (sum(self, SS_CRIT) + and(evis, self.c(CRIT)) + and(flaw | icy, fk!(1.0))).fast_min(fk!(1.0));
+        let by = sf(ambush | evis, fk!(1.0), f(fi.lethal - 1.0));
+        let lands = sf(muti, and(landed, fk!(1.0)), sf(ambush, self.c(NOMISS), self.c(LAND)));
         let crits = landed & (build | evis) & luck(lo(a), crit);
-        self.dmg.add(and(!marked & (build | evis), mid * (f(1.0) + by * crit) * lands));
+        self.dmg.add(and(!marked & (build | evis), mid * (fk!(1.0) + by * crit) * lands));
         if self.marks {
             let g = marked & landed & (build | evis);
             if bits(g) != 0 {
                 let u = draw(&mut self.rx, g, key);
                 let half = (sum(self, SS_HALF) + and(evis, self.c(EV_HALF))) * x;
-                let d = and(g, (mid + half * spread(hi(u))) * (f(1.0) + and(crits, by)));
+                let d = and(g, (mid + half * spread(hi(u))) * (fk!(1.0) + and(crits, by)));
                 self.dmg.add(d);
                 self.bank(g, d, 1.0);
             }
@@ -724,13 +658,13 @@ impl<'a> Lanes<'a> {
         if bits(second) != 0 {
             let w = draw(&mut self.rs, second, key);
             let mid = (and(muti, self.c(MO_MID)) + and(shank, self.c(SH_MID))) * x;
-            let crit = (and(muti, self.c(MO_CRIT)) + and(shank, self.c(SH_CRIT)) + and(icy, f(1.0))).min(f(1.0));
-            let by = sf(shank, f(1.0), f(fi.lethal - 1.0));
+            let crit = (and(muti, self.c(MO_CRIT)) + and(shank, self.c(SH_CRIT)) + and(icy, fk!(1.0))).fast_min(fk!(1.0));
+            let by = sf(shank, fk!(1.0), f(fi.lethal - 1.0));
             crits2 = second & luck(hi(w), crit);
-            self.dmg.add(and(second & !marked, mid * (f(1.0) + by * crit)));
+            self.dmg.add(and(second & !marked, mid * (fk!(1.0) + by * crit)));
             if self.marks { let g = second & marked; if bits(g) != 0 {
                 let half = (and(muti, self.c(MO_HALF)) + and(shank, self.c(SH_HALF))) * x;
-                let d = and(g, (mid + half * spread(lo(w))) * (f(1.0) + and(crits2, by)));
+                let d = and(g, (mid + half * spread(lo(w))) * (fk!(1.0) + and(crits2, by)));
                 self.dmg.add(d);
                 self.bank(g, d, 1.0);
             } }
@@ -738,15 +672,15 @@ impl<'a> Lanes<'a> {
 
         // ---- combo points and energy that come back
         let gives = landed & (build | garrote);
-        let mut points = and(gives, sf(muti, f(fi.k.muti_cp as f32), f(1.0)));
+        let mut points = and(gives, sf(muti, f(fi.k.muti_cp as f32), fk!(1.0)));
         if fi.seal > 0 {
             let g = (crits & build | crits2 & muti) & now.simd_ge(self.seal.v()) & hi(z).simd_lt(i(fi.seal as i32));
-            self.seal.put(g, now + i(500_000));
-            points += and(g, f(1.0));
+            self.seal.put(g, now + ik!(500_000));
+            points += and(g, fk!(1.0));
         }
-        if fi.wounds > 0 { points += and(bs & landed & lo(z).simd_lt(i(fi.wounds as i32)), f(1.0)) }
-        if fi.initiative > 0 { points += and((ambush | garrote) & landed & lo(z).simd_lt(i(fi.initiative as i32)), f(1.0)) }
-        energy += and(cast_ & !landed, paid * f(0.8)) + and(shank, f(fi.shank_energy));
+        if fi.wounds > 0 { points += and(bs & landed & lo(z).simd_lt(i(fi.wounds as i32)), fk!(1.0)) }
+        if fi.initiative > 0 { points += and((ambush | garrote) & landed & lo(z).simd_lt(i(fi.initiative as i32)), fk!(1.0)) }
+        energy += and(cast_ & !landed, paid * fk!(0.8)) + and(shank, f(fi.shank_energy));
         if fi.head_rush { energy += and(crits & (ss | bs | hemo), f(fi.k.head_rush as f32)) }
         if fi.knife > 0 {
             let g = shank & hi(z).simd_lt(i(fi.knife as i32));
@@ -756,9 +690,9 @@ impl<'a> Lanes<'a> {
         }
         let spent = slice | (landed & ends);
         if fi.relentless > 0.0 { energy += and(spent & luck(hi(z), cp * f(fi.relentless)), f(fi.k.relentless_energy as f32)) }
-        let back = and(spent & lo(z).simd_lt(i(fi.ruthless as i32)), f(1.0));
-        self.cp.set(sf(spent, back, (cp + points).min(f(5.0))));
-        self.energy.set(energy.min(f(fi.max_energy)));
+        let back = and(spent & lo(z).simd_lt(i(fi.ruthless as i32)), fk!(1.0));
+        self.cp.set(sf(spent, back, (cp + points).fast_min(fk!(5.0))));
+        self.energy.set(energy.fast_min(f(fi.max_energy)));
         self.flaw.set(self.flaw.v() & !flaw);
         if fi.flaw > 0.0 { let u = draw(&mut self.rs, evis & landed, key); self.flaw.set(self.flaw.v() | (evis & landed & luck(hi(u), cp * f(fi.flaw)))) }
         self.cold.set(cold & !(icy & landed));
@@ -775,7 +709,7 @@ impl<'a> Lanes<'a> {
             self.t[F_GHOSTLY].put(ghostly, now + i(fi.cd[Action::Ghostly as usize]) + l);
             self.t[F_WINDOW].put(ghostly & landed, now + i(us(fi.k.ghostly_window)));
         }
-        self.t[F_WINDOW].put(garrote | (ambush & landed), i(-NEVER / 2));
+        self.t[F_WINDOW].put(garrote | (ambush & landed), ik!(-NEVER / 2));
 
         // ---- bleeds are paid out when they are replaced or their damage changes
         let h = hemo & landed;
@@ -784,15 +718,15 @@ impl<'a> Lanes<'a> {
             self.settle_bleeds(h | ru_ | ga, now);
             if bits(ru_) != 0 {
                 let x = fi.rupture * fi.dmg;
-                self.t[F_RUPTURE].put(ru_, now + i(2 * S1 * fi.rupture_ticks) + cp.fast_trunc_int() * i(2 * S1));
-                self.rupture_next.put(ru_, now + i(2 * S1));
+                self.t[F_RUPTURE].put(ru_, now + i(2 * S1 * fi.rupture_ticks) + trunc(cp) * ik!(2 * S1));
+                self.rupture_next.put(ru_, now + ik!(2 * S1));
                 self.rupture.set(sf(ru_, (f(fi.k.rupture_tick as f32) + f(fi.k.rupture_cp as f32) * cp) * f(x), self.rupture.v()));
-                self.rupture_ap.set(sf(ru_, cp.min(f(3.0)) * f(RUPTURE_AP[1] * x), self.rupture_ap.v()));
+                self.rupture_ap.set(sf(ru_, cp.fast_min(fk!(3.0)) * f(RUPTURE_AP[1] * x), self.rupture_ap.v()));
                 if fi.slips { self.notice(1, ru_) }
             }
             if bits(ga) != 0 {
                 self.t[F_GARROTE].put(ga, now + i(3 * S1 * fi.garrote_ticks));
-                self.garrote_next.put(ga, now + i(3 * S1));
+                self.garrote_next.put(ga, now + ik!(3 * S1));
                 if fi.slips { self.notice(2, ga) }
             }
         }
@@ -803,7 +737,7 @@ impl<'a> Lanes<'a> {
         if bits(slice) != 0 {
             let fresh = slice & self.t[F_SLICE].v().simd_le(now);
             let was = self.rush(now);
-            self.t[F_SLICE].put(slice, now + ((f(fi.k.slice_dur as f32) + f(3.0) * cp) * f(fi.slice * 1e6)).fast_trunc_int());
+            self.t[F_SLICE].put(slice, now + trunc((f(fi.k.slice_dur as f32) + fk!(3.0) * cp) * f(fi.slice * 1e6)));
             let x = was / self.rush(now);
             self.stretch(fresh, now, x);
             if fi.slips { self.notice(0, slice) }
@@ -824,27 +758,25 @@ impl<'a> Lanes<'a> {
 
         // ---- the next look is at the end of the global cooldown
         let gap = if fi.slips { delay(&mut self.rr, done, key, fi.gap) } else { i(0) };
-        let gcd = now + i(GCD) + gap;
+        let gcd = now + ik!(GCD) + gap;
         self.gcd.put(any, gcd);
         look = si(any, gcd, look);
         self.look.put(m, look);
 
         // ---- nothing to press: time for an explosive
-        let bomb = if fi.bombs.is_empty() { 0 } else { bits(m & !done & q.simd_ge(i(NEVER)) & !wait & !stealth & now.simd_ge(self.bomb_at.v())) };
+        let bomb = if fi.bombs.is_empty() { 0 } else { bits(m & !done & q.simd_ge(ik!(NEVER)) & !wait & !stealth & now.simd_ge(self.bomb_at.v())) };
         if bomb != 0 { let (t, b) = (now.to_array(), best.to_array()); for l in each(bomb) { self.throw(l, t[l], b[l]) } }
 
         // ---- what the hits set off. Death Mark carries no poison
         let struck = landed;
-        if bits(struck) != 0 { self.on_cast(&Landed { m: struck, off: i(0), totem: i(-1), venom: struck & !mark, w: i(0), sp: struck & (build | evis), dry: struck & (rupture | garrote), mk: struck & (expose | mark) }, b, now) }
-        self.later.put(second, si(shank, i(2), i(1)));
+        self.on_hit(&Landed { m: struck, off: i(0), totem: i(-1), venom: struck & !mark, w: i(0), sp: struck & (build | evis), dry: struck & (rupture | garrote), mk: struck & (expose | mark) }, b, now);
+        self.later.put(second, si(shank, ik!(2), ik!(1)));
         self.pend_at.put(second, now);
 
         // ---- the rare rest, a lane at a time
         let odd = bits(done & !any) | bits(expose & landed);
         if odd != 0 { let (t, ac, n) = (now.to_array(), act.to_array(), cp.to_array()); for l in each(odd) { self.odd(l, t[l], ac[l], n[l]) } }
     }
-    #[inline(never)]
-    fn on_cast(&mut self, h: &Landed, b: U, now: I) { self.on_hit(h, b, now) }
 
     // -------------------------------------------------------------------------------------------- mistakes, as in engine.rs
     /// How the end of what was just put up will be noticed: how late, or too early.
@@ -858,10 +790,10 @@ impl<'a> Lanes<'a> {
     #[inline(never)]
     fn slip(&mut self, act: I, go: I, have: F, now: I) -> I {
         let fi = self.f;
-        let is = |a: Action| act.simd_eq(i(a as i32)) & go;
-        let to = |m: I, a: Action, o: I| si(m, i(a as i32), o);
+        let is = |a: Action| act.simd_eq(few(a as usize)) & go;
+        let to = |m: I, a: Action, o: I| si(m, few(a as usize), o);
         let can = |a: Action| if fi.env.can[a as usize] { mf(have.simd_ge(f(fi.cost[a as usize]))) } else { i(0) };
-        let soon = |t: I| t.simd_gt(now) & (t - now).simd_le(i(3 * S1));
+        let soon = |t: I| t.simd_gt(now) & (t - now).simd_le(ik!(3 * S1));
         let (evis, others, stab) = (is(Action::Eviscerate), is(Action::Slice) | is(Action::Rupture) | is(Action::Mark), is(Action::Backstab));
         let a = evis & self.early[0].v() & soon(self.t[F_SLICE].v()) & can(Action::Slice);
         let b = evis & !a & self.early[1].v() & soon(self.t[F_RUPTURE].v()) & can(Action::Rupture);
@@ -936,26 +868,19 @@ impl<'a> Lanes<'a> {
 
     /// The numbers for a state of armor and effects, from memory if they have been worked out before.
     fn row(&mut self, l: usize) -> usize {
-        let s = &self.s[l];
-        let mut key = s.sunders as u64;
-        for k in 0..self.f.buffs.len() { key = key.wrapping_add(s.b_n[k] as u64 * self.weight[k]) }
-        let at = (key.wrapping_mul(0x9e37_79b9_7f4a_7c15) >> 56) as usize;
-        let k = self.place[at] as usize;
-        if self.memo && k < self.rows.len() && self.rows[k].0 == key { return k }
-        let (mut d, mut h) = (Dyn::default(), 1.0);
-        for (b, x) in self.f.buffs.iter().enumerate() { d.count(x, s.b_n[b]); for _ in 0..s.b_n[b] { h *= x.haste } }
-        let dv = if d == Dyn::default() { self.r.table[s.sunders] } else { derive(self.f, &d, self.f.armor - self.f.armor_static - self.f.k.sunder as f32 * s.sunders as f32) };
-        let v = (key, numbers(self.f, &d, &dv, h));
-        if k < self.rows.len() { self.rows[k] = v; return k }
-        self.rows.push(v);
-        self.place[at] = (self.rows.len() - 1) as u16;
-        self.rows.len() - 1
+        let (s, fi, r) = (&self.s[l], self.f, self.r);
+        self.rows.at(s.sunders as u64, &s.b_n, || {
+            let (mut d, mut h) = (Dyn::default(), 1.0);
+            for (b, x) in fi.buffs.iter().enumerate() { d.count(x, s.b_n[b]); for _ in 0..s.b_n[b] { h *= x.haste } }
+            let dv = if d == Dyn::default() { r.table[s.sunders] } else { derive(fi, &d, fi.armor - fi.armor_static - fi.k.sunder as f32 * s.sunders as f32) };
+            numbers(fi, &d, &dv, h)
+        })
     }
     /// The lane's effects or the boss's armor have changed.
     fn recalc(&mut self, l: usize, now: i32) {
         let k = self.row(l);
         let old = self.d[HASTE][l];
-        for &c in &self.live { let c = c as usize & 127; self.d[c][l] = self.rows[k].1[c] }
+        for &c in &self.live { let c = c as usize & 127; self.d[c][l] = self.rows.get(k)[c] }
         let new = self.d[HASTE][l];
         if new != old { self.hurry(l, now, old / new) }
     }
