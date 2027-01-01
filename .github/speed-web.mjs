@@ -3,6 +3,7 @@
 // settles differently every time. What counts is the middle one of their ratios; what looks slow is timed again before it counts.
 import { execFileSync } from 'node:child_process'
 import { appendFileSync, readFileSync } from 'node:fs'
+import { cpus } from 'node:os'
 import { fileURLToPath } from 'node:url'
 const LIMIT = 0.95, GROUPS = 30, middle = l => [...l].sort((a, b) => a - b)[l.length >> 1]
 function load(path) {
@@ -31,7 +32,7 @@ if (who) {
   for (const c of classes) time(c, 7)
   if (slow().length) { console.log('timed again:', slow().join('; ')); for (const c of classes) if (slow().some(k => k.startsWith(c))) time(c, 20) }
   const bad = slow(), n = x => Math.round(x).toLocaleString('en-US')
-  const text = ['| | Before, fights per second | Now | |', '|---|---|---|---|', ...[...all.keys()].map(k => { const was = Math.max(...all.get(k).map(r => r.was)), x = of(k); return `| ${k} | ${n(was)} | ${n(was * x)} | ${x >= 1 ? '+' : '−'}${Math.abs(100 * (x - 1)).toFixed(1)}%${bad.includes(k) ? ' **slower**' : ''} |` }), ''].join('\n')
+  const text = ['| | Before, fights per second | Now | |', '|---|---|---|---|', ...[...all.keys()].map(k => { const was = Math.max(...all.get(k).map(r => r.was)), x = of(k); return `| ${k} | ${n(was)} | ${n(was * x)} | ${x >= 1 ? '+' : '−'}${Math.abs(100 * (x - 1)).toFixed(1)}%${bad.includes(k) ? ' **slower**' : ''} |` }), '', `${cpus()[0].model}, V8 ${process.versions.v8}`, ''].join('\n')
   console.log(text)
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## Speed in browsers, one core\n\n${text}\n`)
   process.exit(bad.length ? 1 : 0)
