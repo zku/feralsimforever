@@ -56,6 +56,14 @@ try {
   need(await page.evaluate("JSON.stringify([S.setup.encounter.mob_type,S.setup.encounter.family,S.setup.encounter.areas])") == '[3,0,384]' && !(await page.innerText('#stronger')).includes('Hand of Justice'), 'Onyxia is a dragonkin in a volcanic cavern')
   await page.click('[data-place="1"]'); need(await page.evaluate('S.setup.encounter.boss') == 0, 'another biome is a fight of your own')
   await page.evaluate(x => { S.setup = JSON.parse(x); changed() }, before); await dps()
+  // the bags below the gear: an item changes places with what is worn there
+  await page.evaluate("S.bulk.slots=S.bulk.slots.map(()=>[]);S.bag=[];carry(DB.items.filter(i=>fits(i,0)&&i.ph<=1&&i.il>=55&&i.id!=S.setup.gear[0].id).slice(0,3).map(i=>i.id))")
+  await page.click('#nav button:has-text("Gear")'); await page.waitForFunction("Object.keys(BG).length==3", null, { timeout: 60000 })
+  const helm = await page.evaluate('S.setup.gear[0].id'), next = await page.locator('#bags .own').first().getAttribute('data-own')
+  await page.click('#bags .own >> nth=0')
+  need(await page.evaluate('S.setup.gear[0].id') == next && await page.locator(`#bags [data-own="${helm}"]`).count() == 1 && await page.locator(`#bags [data-own="${next}"]`).count() == 0, 'an item from the bags changes places with the worn one')
+  await page.click('.slot[data-s="0"]'); need(/^on your list/.test(await page.innerText(`#list [data-i="${helm}"] small`)) && (await page.innerText('.slot[data-s="0"] small')).startsWith('Head'), 'and the item list says what is yours')
+  await page.evaluate(x => { S.setup = JSON.parse(x); S.bulk.slots = S.bulk.slots.map(() => []); S.bag = []; changed() }, before); await dps()
   // the raid: what every boss drops, and the best set for each from a list of items; one of them only works against demons
   await page.click('#nav button:has-text("Raid")'); await page.waitForFunction('LOOT.by', null, { timeout: 120000 })
   need(await page.evaluate("[...LOOT.by.keys()].filter(b=>b>0).length") >= 20 && await page.locator('#sk .col').count() >= 23, 'the raid bosses show what they drop')
@@ -111,6 +119,7 @@ try {
     await page.click('#io'); await page.fill('#iot', readFileSync(file + '.json', 'utf8')); await page.click('[data-all="1"]'); await page.click('#ioi'); await page.waitForFunction("!$('#dlg').open")
     need(await page.evaluate('JSON.stringify([S.setup.gear.map(g=>[g.id,g.ench,g.sfx]),S.setup.talents,S.setup.race])') == sent, 'a character exported by the addon arrives as it was, with its random suffix')
     need(await page.evaluate('S.bulk.slots.flat().length') > 0, 'and what is in the bags is on the list')
+    await page.click('#nav button:has-text("Gear")'); need(await page.locator('#bags .own').count() > 0 && (await page.innerText('#bags')).includes('In your bags'), 'and below the gear')
     await page.evaluate("$('#reset').click();$('#rsy').click()")
   }
   const mine = await page.evaluate("S.setup.gear.map(g=>g.id?{id:g.id,enchant:g.ench}:null)"), was = await page.evaluate('S.setup.talents')

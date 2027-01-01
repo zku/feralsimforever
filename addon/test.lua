@@ -83,7 +83,7 @@ for _, file in ipairs(arg) do
     assert(ns.Talents() == want, ns.Talents() .. " is not " .. want)
     -- the character as it was at the export, for the page to import
     for k = 0, 16 do local w = d.slots[k].worn; W.gear[INV[k]] = w.id ~= 0 and item(w.id, w.sfx, w.ench) or nil end
-    W.bags = { item(11815), item(22321) }
+    W.bags = { item(11815), item(22321), item(13212) }
     local out = io.open(file .. ".json", "w"); out:write(ns.Export()); out:close()
     -- after a reload the last rankings are there again, and nothing but them is kept
     local kept, gear, class, shown_ = 0, W.gear, W.class, W.class_name

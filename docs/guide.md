@@ -15,7 +15,7 @@ The addon has [its own page](../addon/README.md).
 
 ## Your character
 
-*Import* takes the text of the [addon](../addon/README.md), of the [WowSims Exporter](https://www.curseforge.com/wow/addons/wowsimsexporter) addon or a wowsims JSON export, shows what is in it and lets you choose what to take over: everything, or only the items and enchants, so that soloing talents stay out. Items it does not know are named. The WowSims Exporter does not say which random suffix an item has ("of the Tiger"): Forever keeps it among the bonus ids of the item link. So the import asks for it, and remembers the answer for the next time. An item without its suffix is marked on the Gear tab. The addon's bag export goes on the list of items to compare. The item box takes any text with item ids or names.
+*Import* takes the text of the [addon](../addon/README.md), of the [WowSims Exporter](https://www.curseforge.com/wow/addons/wowsimsexporter) addon or a wowsims JSON export, shows what is in it and lets you choose what to take over: everything, or only the items and enchants, so that soloing talents stay out. Items it does not know are named. The WowSims Exporter does not say which random suffix an item has ("of the Tiger"): Forever keeps it among the bonus ids of the item link. So the import asks for it, and remembers the answer for the next time. An item without its suffix is marked on the Gear tab. What is in your bags appears below your gear on the Gear tab, with the DPS that each item would add. A click puts it on, and what you wore goes into the bags. The next import replaces them. The item box takes any text with item ids or names.
 
 `Reset` at the top puts the whole character back to the defaults, or only its buffs, consumables and fight, and can be undone until the page is reloaded. The page keeps your last character between versions.
 
@@ -25,7 +25,7 @@ Icons are loaded by your browser from Wowhead's image server. Without internet t
 
 - Searches every item in the game: climbs to the best gear, enchants, talents and rotation, from a Shred and a Claw build, and can tune the rotation's numbers too. *Keep all* leaves every item as it is, to find the talents and rotation for the gear you wear.
 - *Must have*: talents, items, enchants or a minimum of a stat that every result has to have, such as 2 of 2 in Feral Swiftness or a speed enchant on the boots. The search finds the best of everything else around it.
-- *Items: only those on my list*: the same search for the items in your bags, or for choosing between a few. Every combination of them with what you wear is tried. Put items on the list with the + on the Gear tab, or paste a bag export of the addon.
+- *Items: only those on my list*: the same search for the items in your bags, or for choosing between a few. Every combination of them with what you wear is tried. The addon's text puts what is in your bags on the list; the + beside an item on the Gear tab adds any other.
 
 It does not change consumables or buffs. Enchants that another one beats in every stat are dropped first; about one to twelve per slot remain. Items and enchants are then changed one at a time, and what came close is tried in every combination. On three characters this found the same enchants as simulating all 54,000 to 415,000 combinations. Phase 1 or all phases can be chosen, and enchants can be left alone.
 

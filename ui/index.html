@@ -63,12 +63,14 @@ button,select,input:not([type=checkbox],[type=radio],[type=range]){min-height:36
 .ic.s{width:20px;height:20px;border-radius:3px} .ic.s::after{border-width:1px} .ic.m{width:28px;height:28px}
 .f2{--f:var(--q2)}.f3{--f:var(--q3)}.f4{--f:var(--q4)}.f5{--f:var(--q5)}
 /* gear */
-.gear{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px} .gear .worn{display:flex;flex-direction:column;gap:16px;min-height:0} .gear .slots{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,minmax(56px,1fr));grid-auto-flow:column;gap:8px} .gear .sheet{display:none}
-/* as high as the window; when that is more than the slots need, your stats stand below them */
-@media(min-width:1281px){.gear{height:clamp(600px,calc(100vh - var(--foot) - 155px),1130px)}.rogue .gear{height:clamp(600px,calc(100vh - var(--foot) - 217px),1130px)}.gear .worn,.gear .pick{height:100%;min-height:0}}
-@media(min-width:1281px) and (min-height:1000px){.gear .sheet{display:block}} .sheet div{columns:2;column-gap:32px} .sheet p{display:flex;justify-content:space-between;margin:0;padding:5px 0;border-top:1px solid var(--line);break-inside:avoid;max-width:none}
+.gear{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;margin-top:16px} .gear .worn{display:flex;flex-direction:column;gap:16px;min-height:0} .gear .slots{flex:1 0 auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,minmax(56px,1fr));grid-auto-flow:column;gap:8px}
+/* as high as the window; your bags take what the slots leave */
+@media(min-width:1281px){.gear{height:clamp(740px,calc(100vh - var(--foot) - 155px),1130px)}.rogue .gear{height:clamp(740px,calc(100vh - var(--foot) - 217px),1130px)}.gear .worn,.gear .pick{height:100%;min-height:0}}
+.bags.panel{flex:0 1 auto;min-height:92px;overflow:auto;padding:10px 14px 12px} .bags h3{margin:0 0 8px;font-size:15px} .bags h3:not(:first-child){margin-top:12px} .bags p{margin:0}
+.bag{display:grid;grid-template-columns:repeat(auto-fill,40px);gap:6px} .own{position:relative;width:40px;height:40px;min-height:0;padding:0;border:0;background:none;border-radius:4px} .own .ic{width:40px;height:40px} .own:hover .ic{filter:brightness(1.25)} .own b{position:absolute;right:2px;bottom:1px;font-size:12.5px;line-height:1.1;font-weight:700;color:var(--good);text-shadow:0 0 2px #000,0 1px 2px #000,0 0 4px #000;pointer-events:none}
+.have{color:var(--text)}
 @media(max-width:1280px){.gear{grid-template-columns:minmax(210px,2fr) minmax(0,3fr)}.gear .slots{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(56px,auto);grid-auto-flow:row}.gear .pick{position:sticky;top:67px;max-height:calc(100vh - var(--foot) - 83px);align-self:start}}
-@media(max-width:700px){.gear{grid-template-columns:minmax(0,1fr)}.gear .pick{position:static;max-height:75vh}}
+@media(max-width:700px){.gear{grid-template-columns:minmax(0,1fr)}.gear .worn{display:contents}.gear .bags{order:3}.gear .pick{position:static;max-height:75vh}}
 /* The paladin's: a chapel at dusk, and the pink of the class. */
 .paladin{--bg:#1c171d;--pane:#271f28;--raise:#352a37;--deep:#130f14;--line:#483a4a;--text:#f0e9ef;--dim:#b7a5b5;--druid:#f48cba;--glow:#4a2f45;--glow2:#231b25;--tile:#231c24;--aside:#1f191f}
 .paladin button:hover{border-color:#7a6277;background:#403242} .paladin header{background:#17111af2} .paladin .says .off{color:#8a7a88}
@@ -237,7 +239,7 @@ document.addEventListener('click',e=>{if(e.target.closest?.('a.wh'))e.stopPropag
 document.addEventListener('keydown',e=>{if((e.key=='Enter'||e.key==' ')&&e.target.matches?.('div[role=button]')){e.preventDefault();e.target.click()}})
 const HANDS={mh:'Main hand','1h':'One-hand','2h':'Two-hand',oh:ME.off}, MOB=['','beasts','demons','dragonkin','elementals','giants','humanoids','mechanicals','undead']
 const WHITE=['str','agi','sta','int','spi']
-function tipItem(id,ench,k,sx){
+function tipItem(id,ench,k,sx,own){
   const i=I[id],suf=SF({id,sfx:sx}),x=TIP.items[id]||{},st=suf?Object.fromEntries([...new Set([...Object.keys(i.st||{}),...Object.keys(suf[2])])].map(k=>[k,(i.st?.[k]||0)+(suf[2][k]||0)])):i.st||{},e=ench&&k!==undefined?EN(ench,k):null,L=[]
   L.push(`<div class="nm q${i.q}">${esc(i.n+(suf?' '+suf[1]:''))}</div><div class="y">Item level ${i.il}</div>`)
   if(x.b==1)L.push('Binds when picked up');if(x.b==2)L.push('Binds when equipped');if(i.u)L.push('Unique')
@@ -257,14 +259,15 @@ function tipItem(id,ench,k,sx){
     L.push(`<div class="y" style="margin-top:7px">${esc(i.set)} (${n}/${s.p.length})</div>`+s.p.map(([q,m])=>`<div class="set ${on.has(q)?'':'n'}">${esc(m)}</div>`).join('')+s.b.map(([c,t])=>`<div class="${n>=c?'g':'n'}">(${c}) ${esc(t)}</div>`).join(''))}
   if(i.src)L.push(`<div class="n" style="margin-top:6px">${esc(i.src)}${i.ph>1?`, phase ${i.ph}`:''}</div>`)
   const why=hereWhy(i);if(why.length)L.push(`<div class="y" style="margin-top:6px">Stronger against ${esc(fightName(S.setup.encounter))}: ${why.join(', ')}. Your numbers include that.</div>`)
-  const d=D[id];if(U.tab=='Gear'&&d!==undefined&&id!=S.setup.gear[U.slot].id)L.push(`<hr><div class="${d>=0?'good':'bad'}">${sign(d)} DPS for you in this slot</div>`)
+  const d=D[id],b=own&&BG[id];if(own)L.push(`<hr>${b?`<div class="${b.d>=0?'good':'bad'}">${sign(b.d)} DPS for you as ${LAB[b.k].toLowerCase()}</div>`:''}<div class="n">Click to put it on</div>`)
+  else if(U.tab=='Gear'&&d!==undefined&&id!=S.setup.gear[U.slot].id)L.push(`<hr><div class="${d>=0?'good':'bad'}">${sign(d)} DPS for you in this slot</div>`)
   if(i.note)L.push(`<div class="err">${esc(i.note)}</div>`)
   return L.map(l=>l[0]=='<'&&l.startsWith('<div')?l:`<div>${l}</div>`).join('')
 }
 const tip=$('#tip');let tipEl=null
 function showTip(el,x,y){
   const d=el.dataset;let h=''
-  if(d.i&&I[d.i])h=tipItem(+d.i,+d.e||0,d.k===undefined?undefined:+d.k,+d.x||0);else if(d.t&&T)h=tipTalent(d.t);else if(d.tip)h=d.tip
+  if(d.i&&I[d.i])h=tipItem(+d.i,+d.e||0,d.k===undefined?undefined:+d.k,+d.x||0,d.own!==undefined);else if(d.t&&T)h=tipTalent(d.t);else if(d.tip)h=d.tip
   if(!h)return hideTip()
   if(tipEl!=el){tipEl=el;tip.innerHTML=h;tip.style.display='block'}
   const w=tip.offsetWidth,H=tip.offsetHeight;tip.style.left=Math.max(6,x+18+w>innerWidth?x-w-14:x+18)+'px';tip.style.top=Math.max(6,Math.min(y+14,innerHeight-H-8))+'px'
@@ -302,10 +305,8 @@ function side(){
   <div id="extra"></div>
   <h3>Uptime and resources</h3><table>${[...ME.up(i),...r.buffs.map(b=>[b.name,pc(b.up)]),...r.procs.map(b=>[b.name+' procs',b.n.toFixed(1)])].map(([a,b])=>`<tr><td>${esc(a)}</td><td>${b}</td></tr>`).join('')}</table>
   <h3>${ME.sheet[0]}</h3><table>${ME.sheet[1](s).map(([a,b])=>`<tr><td>${a}</td><td>${typeof b=='number'?+b.toFixed(1):b}</td></tr>`).join('')}</table>`
-  hist(x);sheet()
+  hist(x)
 }
-/// The stats once more beside the gear, where they change.
-const sheet=()=>{const e=$('#sheet');if(e&&last)e.innerHTML=`<h3 class="head">${ME.sheet[0]}<span>with your buffs</span></h3><div>${ME.sheet[1](last.sheet).map(([a,b])=>`<p><span>${a}</span><span>${typeof b=='number'?+b.toFixed(1):b}</span></p>`).join('')}</div>`}
 const pc=x=>(100*x).toFixed(1)+'%'
 function ctx(c){const w=c.clientWidth,h=+c.getAttribute('height'),k=devicePixelRatio||1;c.width=w*k;c.height=h*k;c.style.height=h+'px';const g=c.getContext('2d');g.scale(k,k);return[g,w,h]}
 function hist(x){const[g,w,h]=ctx($('#hist')),n=x.bins.length,m=Math.max(...x.bins);g.fillStyle='#5b7378';x.bins.forEach((b,i)=>g.fillRect(i*w/n,h-(h-2)*b/m,w/n-1,(h-2)*b/m));g.fillStyle=ME.accent;g.fillRect((x.dps-x.lo)/(x.hi-x.lo)*w-1,0,2,h)}
@@ -586,8 +587,8 @@ async function races(){
 }
 function gearTab(){
   const g=S.setup.gear,k=U.slot,w=g[k],g0=S.setup.encounter
-  const row=j=>`<div role="button" tabindex="0" class="slot" data-s="${j}" aria-pressed="${j==k}">${itemIcon(g[j],'',j)}<span>${I[g[j].id]?`<b class="q${I[g[j].id].q}"><span>${esc(I[g[j].id].n+sfn(g[j]))}</span>${wh('item',g[j].id,I[g[j].id].n)}</b>`:`<b class="dim">${LAB[j]}</b>`}<small>${unsaid(g[j])?`${LAB[j]}, <span class="warn">suffix missing</span>`:esc(S.bulk.slots[j].length?`${S.bulk.slots[j].length} on your list`:I[g[j].id]?[LAB[j],EN(g[j].ench,j)?.n.replace(/^.* - /,'')].filter(Boolean).join(', '):'empty')}</small></span></div>`
-  $('#tab').innerHTML=`${U.add?`<p>Pick a slot, then put items on your list with the + on the right. <button class="link" id="tolist">Back to Find the best</button></p>`:''}${racePick()}<div class="gear"><div class="worn"><div class="slots">${[0,1,2,3,4,5,14,15,16,6,7,8,9,10,11,12,13].map(row).join('')}<button id="strip0">Reset to the default set</button></div><section class="panel sheet" id="sheet"></section></div>
+  const row=j=>`<div role="button" tabindex="0" class="slot" data-s="${j}" aria-pressed="${j==k}">${itemIcon(g[j],'',j)}<span>${I[g[j].id]?`<b class="q${I[g[j].id].q}"><span>${esc(I[g[j].id].n+sfn(g[j]))}</span>${wh('item',g[j].id,I[g[j].id].n)}</b>`:`<b class="dim">${LAB[j]}</b>`}<small>${unsaid(g[j])?`${LAB[j]}, <span class="warn">suffix missing</span>`:esc(I[g[j].id]?[LAB[j],EN(g[j].ench,j)?.n.replace(/^.* - /,'')].filter(Boolean).join(', '):'empty')}</small></span></div>`
+  $('#tab').innerHTML=`${U.add?`<p>Pick a slot, then put items on your list with the + on the right. <button class="link" id="tolist">Back to Find the best</button></p>`:''}${racePick()}<div class="gear"><div class="worn"><div class="slots">${[0,1,2,3,4,5,14,15,16,6,7,8,9,10,11,12,13].map(row).join('')}<button id="strip0">Reset to the default set</button></div><section class="panel bags" id="bags"></section></div>
   <div class="pick"><div class="top fields"><label>${KIND[k]=='ranged'?ME.slot16:LAB[k]}<input id="q" type="search" placeholder="Search items" value="${esc(F.q)}"></label><label>Item level from<input id="il" type="number" value="${F.il}"></label><label>Items<select id="ph"><option value="1" ${F.ph==1?'selected':''}>In the game now (Phase 1)</option><option value="9" ${F.ph==9?'selected':''}>Also what is not in the game yet</option></select></label>
    ${canEnch(k)?`<label class="all">Enchant<select id="en"><option value="0">No enchant</option>${goodEnch(k).filter(e=>(KIND[k]!='weapon'||two(w.id)||!e.two)&&(e.ph<=F.ph||e.id==w.ench)).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${stats(e.st)?': '+stats(e.st):e.wd?`: ${e.wd} weapon damage`:''}${e.ph>1?' (not in the game yet)':''}</option>`).join('')}${idleEnch(k).length?`<optgroup label="No DPS">${idleEnch(k).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${eStats(e)?': '+eStats(e):''}</option>`).join('')}</optgroup>`:''}</select></label>`:''}${I[w.id]?.sfx?.length?`<label class="all">${unsaid(w)?'<span class="warn small">Random suffix missing, so its stats do not count. The addon does not export it.</span>':'Random suffix'}<select id="sx">${sfxList(w)}</select></label>`:''}</div>
    <p class="small dim ranked">${fightName(g0)?`Ranked against <b>${esc(fightName(g0))}</b>, ${esc(spotText(g0).toLowerCase())}.`:'Ranked without a boss, so bonuses against a type or in a biome do not count.'} <button class="link" id="toboss">${fightName(g0)?'Change':'Choose one'}</button></p><div class="list" id="list"></div></div></div>`
@@ -602,19 +603,50 @@ function gearTab(){
   $$('.rc').forEach(b=>b.onclick=()=>{const r=b.dataset.r,d=RD[r]||0;for(const k in RD)RD[k]-=d;S.setup.race=r;hideTip();changed();$('.rc[aria-pressed=true]').focus({preventScroll:true})})
   $('#strip0').onclick=()=>{S.setup.gear=clone(INFO.setup.gear);D={};changed()}
   if($('#en'))$('#en').onchange=e=>{w.ench=+e.target.value;changed()}
-  list();sheet()
+  list();bags();bagRank()
 }
 let shown=[]
+/// What the + or ✓ beside an item does, and whether it is one of yours.
+const onList=on=>{const t=on?'On your list. Click to take it off':'Put this item on your list, for Find the best and Raid';return`aria-label="${t}" data-tip="${t}"`}
+const haveIt=id=>S.setup.gear.some(g=>g.id==id)||!S.bulk.slots.some(v=>v.includes(id))?'':`<span class="have">${S.bag?.includes(id)?'in your bags':'on your list'}</span>, `
+/// What is yours and not worn, below the gear: first what the last import found in the bags (S.bag), then what was put on the list
+/// by hand. On each item what it would add, in the better place if it fits two.
+let BG={},bagKey='',bagSeq=0
+const yours=()=>{const worn=new Set(S.setup.gear.map(g=>g.id));return[...new Set(S.bulk.slots.flat())].filter(i=>I[i]&&!worn.has(i))}
+function bags(){
+  const el=$('#bags');if(!el)return
+  const all=yours(),mine=new Set(S.bag||[]),own=i=>{const b=BG[i];return`<button class="own" data-own="${i}" data-i="${i}" data-x="${b?.sfx||S.sfx?.[i]||0}" aria-label="${esc(I[i].n)}">${icon(itemPic(I[i]),'f'+I[i].q)}${b?.d>=.5?`<b>+${b.d.toFixed(0)}</b>`:''}</button>`}
+  const part=(t,l)=>{const n=l.filter(i=>BG[i]?.d>=.5).length;return l.length?`<h3 class="head">${t}<span>${l.length} item${l.length==1?'':'s'}${n?`, <span class="good">${n} better</span>`:''}</span></h3><div class="bag">${l.map(own).join('')}</div>`:''}
+  el.innerHTML=all.length?part('In your bags',all.filter(i=>mine.has(i)))+part('On your list',all.filter(i=>!mine.has(i))):`<h3>In your bags</h3><p class="small dim">Nothing yet. <button class="link" id="bagio">Import</button> the text of the addon to see what you carry, or put items here with the + beside them.</p>`
+  if($('#bagio'))$('#bagio').onclick=()=>$('#io').click()
+}
+async function bagRank(){
+  const ids=yours(),key=JSON.stringify([S.setup,ids,S.sfx]);if(key==bagKey)return;const me=++bagSeq,g=S.setup.gear
+  // a known suffix counts as it is; one that is not known, as the best it can be
+  const v=ids.flatMap(id=>LAB.map((_,k)=>k).filter(k=>fits(I[id],k)).flatMap(k=>{const l=S.sfx?.[id]?[S.sfx[id]]:sfx(I[id]).map(x=>x[0]);return(l.length?l:[0]).map(x=>({k,o:{id,sfx:x,ench:keepEnch(id,k)}}))}))
+  try{
+    const r=v.length?await rankOf(S.setup,v):{delta:[]};if(me!=bagSeq)return
+    BG={};bagKey=key;r.delta.forEach((d,i)=>{const{k,o}=v[i];if(d!==null&&!(BG[o.id]?.d>=d))BG[o.id]={d,k,sfx:o.sfx}});if(U.tab=='Gear')bags()
+  }catch{}
+}
+/// Changes places as in the game: it goes on, and what was there goes into the bags.
+function putOn(id){
+  const b=BG[id],g=S.setup.gear,k=b?b.k:LAB.findIndex((_,k)=>fits(I[id],k)),off=[g[k],...k==14&&two(id)?[g[15]]:[]].filter(x=>I[x.id])
+  for(const x of off)if(x.sfx)S.sfx={...S.sfx,[x.id]:x.sfx}
+  addItems(off.map(x=>x.id));DX[id]=S.sfx?.[id]||b?.sfx||sfx(I[id])[0]?.[0]||0;hideTip();U.slot=k;wear(k,id)
+}
 function list(){
   const k=U.slot,w=S.setup.gear[k],q=F.q.toLowerCase()
-  shown=DB.items.filter(i=>fits(i,k)&&(q?i.n.toLowerCase().includes(q)||(i.src||'').toLowerCase().includes(q):i.il>=F.il||i.s=='ranged'||i.id==w.id)&&i.ph<=F.ph)
+  shown=DB.items.filter(i=>fits(i,k)&&(q?i.n.toLowerCase().includes(q)||(i.src||'').toLowerCase().includes(q):i.il>=F.il||i.s=='ranged'||i.id==w.id||S.bulk.slots[k].includes(i.id))&&i.ph<=F.ph)
   shown.sort((a,b)=>(D[b.id]??-1e9)-(D[a.id]??-1e9)||b.il-a.il);shown=shown.slice(0,400)
   const top=Math.max(1,...shown.map(i=>D[i.id]??0))
-  $('#list').innerHTML=(w.id&&!q?`<div class="it" tabindex="0" data-i="0">${icon('')}<span class="dim">Leave empty</span><span></span><span></span></div>`:'')+(shown.map(i=>{const d=D[i.id];return`<div class="it ${i.id==w.id?'on':''}" tabindex="0" data-i="${i.id}" data-k="${k}" data-x="${i.id==w.id?w.sfx:DX[i.id]||0}">${icon(itemPic(i),'f'+i.q)}<span><span class="q${i.q}">${esc(i.n+sfn({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]}))}</span>${wh('item',i.id,i.n)}<small>${i.il}${i.dps?`, ${ROGUE?i.wt.toLowerCase():i.hand=='2h'?'two-hand':'one-hand'} ${i.dps.toFixed(1)} DPS${!CAT?`, speed ${i.spd.toFixed(1)}`:''}`:''}${stats({...i.st,sta:0,armor:0})?', '+stats({...i.st,sta:0,armor:0}):''}${i.sfx?`, ${stats({...(SF({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]})?.[2]||{}),sta:0})||(i.id==w.id&&unsaid(w)?'suffix missing':'random suffix')}`:''}${i.note?` <span class="err">${/not model/.test(i.note)?'not modelled':'see note'}</span>`:i.fx?', effect':''}${hereMore(i)?', <span class="here">stronger here</span>':''}</small></span><span class="d ${d>0.05?'good':d<-0.05?'bad':'dim'}">${d===undefined?'':i.id==w.id?'worn':`${sign(d)}<i style="width:${(100*Math.min(1,Math.abs(d)/top)).toFixed(0)}%"></i>`}</span><button class="bare" data-c="${i.id}" aria-label="Put this item on your list for Find the best" data-tip="Put this item on your list for Find the best">${S.bulk.slots[k].some(x=>x==i.id)?'✓':'+'}</button></div>`}).join('')||`<p style="padding:12px">No item matches. Lower the item level or show all phases.</p>`)
+  $('#list').innerHTML=(w.id&&!q?`<div class="it" tabindex="0" data-i="0">${icon('')}<span class="dim">Leave empty</span><span></span><span></span></div>`:'')+(shown.map(i=>{const d=D[i.id];return`<div class="it ${i.id==w.id?'on':''}" tabindex="0" data-i="${i.id}" data-k="${k}" data-x="${i.id==w.id?w.sfx:DX[i.id]||0}">${icon(itemPic(i),'f'+i.q)}<span><span class="q${i.q}">${esc(i.n+sfn({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]}))}</span>${wh('item',i.id,i.n)}<small>${haveIt(i.id)}${i.il}${i.dps?`, ${ROGUE?i.wt.toLowerCase():i.hand=='2h'?'two-hand':'one-hand'} ${i.dps.toFixed(1)} DPS${!CAT?`, speed ${i.spd.toFixed(1)}`:''}`:''}${stats({...i.st,sta:0,armor:0})?', '+stats({...i.st,sta:0,armor:0}):''}${i.sfx?`, ${stats({...(SF({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]})?.[2]||{}),sta:0})||(i.id==w.id&&unsaid(w)?'suffix missing':'random suffix')}`:''}${i.note?` <span class="err">${/not model/.test(i.note)?'not modelled':'see note'}</span>`:i.fx?', effect':''}${hereMore(i)?', <span class="here">stronger here</span>':''}</small></span><span class="d ${d>0.05?'good':d<-0.05?'bad':'dim'}">${d===undefined?'':i.id==w.id?'worn':`${sign(d)}<i style="width:${(100*Math.min(1,Math.abs(d)/top)).toFixed(0)}%"></i>`}</span><button class="bare" data-c="${i.id}" ${onList(S.bulk.slots[k].includes(i.id))}>${S.bulk.slots[k].includes(i.id)?'✓':'+'}</button></div>`}).join('')||`<p style="padding:12px">No item matches. Lower the item level or show all phases.</p>`)
 }
 $('#tab').addEventListener('click',e=>{
   if(U.tab!='Gear')return
-  const c=e.target.closest('[data-c]');if(c){const v=S.bulk.slots[U.slot],id=+c.dataset.c,i=v.indexOf(id);i<0?v.push(id):v.splice(i,1);c.textContent=i<0?'✓':'+';S.bulk.only=S.bulk.slots.some(v=>v.length);save();return}
+  const c=e.target.closest('[data-c]');if(c){const v=S.bulk.slots[U.slot],id=+c.dataset.c,i=v.indexOf(id);i<0?v.push(id):v.splice(i,1)
+    S.bulk.only=S.bulk.slots.some(v=>v.length);save();hideTip();const y=$('#list').scrollTop;list();$('#list').scrollTop=y;$(`#list [data-c="${id}"]`)?.focus({preventScroll:true});bags();bagRank();return}
+  const o=e.target.closest('[data-own]');if(o)return putOn(+o.dataset.own)
   const r=e.target.closest('.it');if(r)wear(U.slot,+r.dataset.i)
 })
 $('#tab').addEventListener('keydown',e=>{if(e.key=='Enter'&&e.target.classList?.contains('it'))wear(U.slot,+e.target.dataset.i)})
@@ -1119,6 +1151,8 @@ function idsIn(t){
   return[...ids]
 }
 /// Puts items on the user's list, each where it fits. Returns how many the database does not have.
+/// An import says what you own now: what came from the bags the last time and is gone leaves the list.
+function carry(ids){const gone=new Set((S.bag||[]).filter(i=>!ids.includes(i)));S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>!gone.has(i)));S.bag=[...new Set(ids)].filter(i=>I[i]);addItems(S.bag)}
 function addItems(ids){let no=0;for(const id of ids){const k=I[id]?LAB.findIndex((_,k)=>fits(I[id],k)):-1;if(k<0){no++;continue}for(const j of k==10||k==12||k==14&&fits(I[id],15)?[k,k+1]:[k])if(!S.bulk.slots[j].includes(id))S.bulk.slots[j].push(id)}save();return no}
 const missed=n=>n==1?'One item is':`${n} items are`
 function pasteBox(){$('#dlg').innerHTML=`<h2>Paste items</h2><p>Any text with item ids or item names, one per line: a bag export of the addon, a wowsims export, wowhead links.</p><textarea rows="10" id="pt" aria-label="Items"></textarea><div class="row" style="margin-top:10px"><button class="go" id="pok">Add items</button><button data-x>Cancel</button></div>`;$('#dlg').showModal()
@@ -1613,11 +1647,11 @@ $('#io').onclick=()=>{
   }
   $('#iot').oninput=async()=>{const me=++turn,t=$('#iot').value.trim();let r=null,err='';if(t)try{r=await readChar(t)}catch(e){err=e.message}if(me!=turn||!$('#iop'))return;R=r;show();if(err)$('#iop').innerHTML=`<p class="err small">${esc(err)}</p>`}
   $('#ioi').onclick=async()=>{
-    if(R.bag){addItems(R.bag);S.bulk.only=true;save();$('#dlg').close();U.tab='Find the best';draw();return}
+    if(R.bag){carry(R.bag);S.bulk.only=true;save();$('#dlg').close();U.tab='Find the best';draw();return}
     const s=clone(S.setup);for(const[k,,f]of PARTS)if(on(k))for(const x of f)if(x in R.s)s[x]=clone(R.s[x])
     let no;try{no=(await api('check',s)).problem}catch(e){no=e.message}
     if(no){$('#iop').insertAdjacentHTML('beforeend',`<p class="err small">Not imported: ${esc(no)}.</p>`);return}
-    WAS=clone(S.setup);if(bagsOn())addItems(R.bags);S.setup=s;$('#dlg').close();D={};changed()}
+    WAS=clone(S.setup);if(bagsOn())carry([...R.bags,...(R.s.gear||[]).map(g=>g.id)]);S.setup=s;$('#dlg').close();D={};changed()}
 }
 
 ;(async()=>{
