@@ -12,7 +12,11 @@ On your own computer it is about four times as fast, and can compare you with re
 
 You pick or import your gear, talents, buffs and rotation, and see your DPS and what every other item, talent point or buff would change. A simulated fight takes a few microseconds, so the answers are there as you click, and a search through every item in the game takes 20 seconds to a minute on two cores.
 
-The goal is to behave like [wowsims/forever](https://github.com/wowsims/forever), the community's reference. We differ only where wowsims has a bug or where something here is closer to the game, and then we [say so](research/README.md). Default characters are within 0.1% of wowsims. Items, buffs and ability numbers come from there too, and update by themselves.
+It has two primary goals, and neither is traded for the other:
+
+**Blazing fast, always.** High throughput is why this simulator exists. Every new feature has to leave the engine as fast as it was, and every class gets an engine that plays sixteen fights at once.
+
+**As accurate as the best.** The reference is [wowsims/forever](https://github.com/wowsims/forever), and we aim to behave like it. We differ only where wowsims has a bug or where something here is closer to the game, and then we [say so](research/README.md). Default characters are within 0.1% of wowsims. Items, buffs and ability numbers come from there too, and update by themselves.
 
 ## What it isn't
 
@@ -45,7 +49,7 @@ Where the speed comes from:
 
 - **Find the best**: gear, enchants, talents and rotation together, from every item in the game or only from what you own, with conditions such as a speed enchant on the boots.
 - **Better rotations**: tunes the numbers of a rotation. The tuned ones are included, beside those of wowsims and the guides.
-- **Simpler rotations**: finds the best rotation with fewer rules to remember. Cat [loses 2 of 1,022 DPS](research/fewer-rules.md) going from 15 rules to 9.
+- **Simpler rotations**: finds the best rotation with fewer rules to remember. Cat loses 2 of 1,022 DPS going from 15 rules to 9: [see both lists side by side](research/fewer-rules.md).
 - **Raid**: which drops of each boss are better for you, and what to wear for each boss from the items you own. Bonuses against demons, in forests and so on count.
 - **Real mistakes**: shows what slow reactions and wrong buttons cost, and finds the best gear for a player who makes them.
 - **Why is it better?** Two characters side by side, with the difference split by ability.

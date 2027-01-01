@@ -41,6 +41,10 @@ To add a class: a folder in `classes/` with the files above, a line in `src/clas
 
 The class comes first; without one it is druid. `speed` and `verify` download the command-line program that wowsims releases.
 
+## Speed comes first
+
+Run `speed` before and after any change to an engine. A change that makes fights slower has to find the time somewhere else, and one that gives up accuracy for speed is not an option either: `verify` has to agree as before.
+
 ## Tests
 
 `cargo test --release -p druid -p rogue -p paladin` runs them. On GitHub they run for every change (`.github/workflows/tests.yml`), side by side:
