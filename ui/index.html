@@ -171,6 +171,7 @@ p.wide{max-width:none;margin-bottom:12px}
 .slips i{position:absolute;left:0;bottom:4px;height:4px;border-radius:2px;width:0;transition:width .25s linear} .slips i:nth-of-type(1){background:#7c3a35} .slips i:nth-of-type(2){background:#b04a41} .slips i:nth-of-type(3){background:#e2665a}
 #skill{scroll-margin-top:70px} .modes.levels{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));} .sliders{display:grid;grid-template-columns:minmax(0,230px) minmax(120px,300px) 80px;gap:10px 14px;align-items:center;margin:12px 0} .sliders input[type=range]{width:100%;accent-color:var(--druid)}
 @media(max-width:560px){.sliders{grid-template-columns:minmax(0,1fr) 70px} .sliders label{grid-column:1/-1;margin-bottom:-8px}}
+.here{color:var(--gold)} .ranked{margin:0;padding:8px 14px;border-bottom:1px solid var(--line)}
 .link{background:none;border:0;padding:0;color:inherit;text-decoration:underline;font:inherit;cursor:pointer}
 .prog{height:7px;background:var(--deep);border-radius:4px;overflow:hidden;margin:8px 0} .prog i{display:block;height:100%;background:linear-gradient(90deg,#c8610a,#ff9a3f);transition:width .2s}
 .ez td,.ez th{white-space:nowrap} .ez [data-ez]{cursor:pointer} .ez [data-ez]:hover td,.ez .on td{background:var(--raise)} .ez .on button{color:var(--druid);font-weight:600} .rank.ez td:first-child{width:auto;color:inherit} .rank.ez tr:nth-child(2) td:nth-child(2){color:inherit;font-weight:400} .rank td:first-child{width:30px;color:var(--dim)} .rank td.l,.rank th.l{text-align:left} .rank td{padding-top:7px;padding-bottom:7px} .rank .cur td{background:#2a3a3e} .rank tr:nth-child(2) td:nth-child(2){color:var(--druid);font-weight:600}
@@ -255,7 +256,7 @@ function tipItem(id,ench,k,sx){
   if(s){const on=new Set(S.setup.gear.map(g=>g.id)),n=s.p.filter(p=>on.has(p[0])).length
     L.push(`<div class="y" style="margin-top:7px">${esc(i.set)} (${n}/${s.p.length})</div>`+s.p.map(([q,m])=>`<div class="set ${on.has(q)?'':'n'}">${esc(m)}</div>`).join('')+s.b.map(([c,t])=>`<div class="${n>=c?'g':'n'}">(${c}) ${esc(t)}</div>`).join(''))}
   if(i.src)L.push(`<div class="n" style="margin-top:6px">${esc(i.src)}${i.ph>1?`, phase ${i.ph}`:''}</div>`)
-  if(hereMore(i))L.push(`<div class="y" style="margin-top:6px">Stronger ${BOSS[S.setup.encounter.boss]?`against ${esc(BOSS[S.setup.encounter.boss].name)}`:'in this fight'}, which your numbers include</div>`)
+  const why=hereWhy(i);if(why.length)L.push(`<div class="y" style="margin-top:6px">Stronger against ${esc(fightName(S.setup.encounter))}: ${why.join(', ')}. Your numbers include that.</div>`)
   const d=D[id];if(U.tab=='Gear'&&d!==undefined&&id!=S.setup.gear[U.slot].id)L.push(`<hr><div class="${d>=0?'good':'bad'}">${sign(d)} DPS for you in this slot</div>`)
   if(i.note)L.push(`<div class="err">${esc(i.note)}</div>`)
   return L.map(l=>l[0]=='<'&&l.startsWith('<div')?l:`<div>${l}</div>`).join('')
@@ -544,7 +545,10 @@ $('#dlg').onclick=e=>{if(e.target.closest('[data-x]')||e.target==$('#dlg'))$('#d
 // ------------------------------------------------------------ tabs
 const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fightTab,'Find the best':bulkTab,Raid:raidTab,'Real logs':logTab}
 if(WEB)delete TABS['Real logs'] // needs a key that must not leave the computer
-function draw(){$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()}
+function draw(){$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()
+  // what was changed on another tab counts here too: numbers from before go, unless a simulation is under way that brings new ones
+  if(U.tab=='Gear'&&simmed==JSON.stringify(S.setup)){races();if(rankedFor!=simmed){D={};list();deltas()}}
+}
 $('#nav').onclick=e=>{if(e.target.tagName=='BUTTON'){U.tab=e.target.textContent;U.add=false;draw();scrollTo(0,0)}}
 /// The random suffix an item was given, and the ones worth looking at: none of the others has as much of everything.
 const SF=g=>g&&g.sfx?I[g.id]?.sfx?.find(x=>x[0]==g.sfx):null, sfn=g=>{const x=SF(g);return x?' '+x[1]:''}
@@ -580,12 +584,13 @@ async function races(){
   try{const r=await api('variants',{setup:S.setup,variants:INFO.races.map(race=>({race}))});if(rdKey!=key)return;RD=Object.fromEntries(INFO.races.map((n,i)=>[n,r.rows[i][0]]));if(U.tab=='Gear')paintRaces()}catch{if(rdKey==key)rdKey=''}
 }
 function gearTab(){
-  const g=S.setup.gear,k=U.slot,w=g[k]
+  const g=S.setup.gear,k=U.slot,w=g[k],g0=S.setup.encounter
   const row=j=>`<div role="button" tabindex="0" class="slot" data-s="${j}" aria-pressed="${j==k}">${itemIcon(g[j],'',j)}<span>${I[g[j].id]?`<b class="q${I[g[j].id].q}"><span>${esc(I[g[j].id].n+sfn(g[j]))}</span>${wh('item',g[j].id,I[g[j].id].n)}</b>`:`<b class="dim">${LAB[j]}</b>`}<small>${unsaid(g[j])?`${LAB[j]}, <span class="warn">suffix missing</span>`:esc(S.bulk.slots[j].length?`${S.bulk.slots[j].length} on your list`:I[g[j].id]?[LAB[j],EN(g[j].ench,j)?.n.replace(/^.* - /,'')].filter(Boolean).join(', '):'empty')}</small></span></div>`
   $('#tab').innerHTML=`${U.add?`<p>Pick a slot, then put items on your list with the + on the right. <button class="link" id="tolist">Back to Find the best</button></p>`:''}${racePick()}<div class="gear"><div class="worn"><div class="slots">${[0,1,2,3,4,5,14,15,16,6,7,8,9,10,11,12,13].map(row).join('')}<button id="strip0">Reset to the default set</button></div><section class="panel sheet" id="sheet"></section></div>
   <div class="pick"><div class="top fields"><label>${KIND[k]=='ranged'?ME.slot16:LAB[k]}<input id="q" type="search" placeholder="Search items" value="${esc(F.q)}"></label><label>Item level from<input id="il" type="number" value="${F.il}"></label><label>Items<select id="ph"><option value="1" ${F.ph==1?'selected':''}>In the game now (Phase 1)</option><option value="9" ${F.ph==9?'selected':''}>Also what is not in the game yet</option></select></label>
    ${canEnch(k)?`<label class="all">Enchant<select id="en"><option value="0">No enchant</option>${goodEnch(k).filter(e=>(KIND[k]!='weapon'||two(w.id)||!e.two)&&(e.ph<=F.ph||e.id==w.ench)).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${stats(e.st)?': '+stats(e.st):e.wd?`: ${e.wd} weapon damage`:''}${e.ph>1?' (not in the game yet)':''}</option>`).join('')}${idleEnch(k).length?`<optgroup label="No DPS">${idleEnch(k).map(e=>`<option value="${e.id}" ${e.id==w.ench?'selected':''}>${esc(e.n)}${eStats(e)?': '+eStats(e):''}</option>`).join('')}</optgroup>`:''}</select></label>`:''}${I[w.id]?.sfx?.length?`<label class="all">${unsaid(w)?'<span class="warn small">Random suffix missing, so its stats do not count. The addon does not export it.</span>':'Random suffix'}<select id="sx">${sfxList(w)}</select></label>`:''}</div>
-   <div class="list" id="list"></div></div></div>`
+   <p class="small dim ranked">${fightName(g0)?`Ranked against <b>${esc(fightName(g0))}</b>, ${esc(spotText(g0).toLowerCase())}.`:'Ranked without a boss, so bonuses against a type or in a biome do not count.'} <button class="link" id="toboss">${fightName(g0)?'Change':'Choose one'}</button></p><div class="list" id="list"></div></div></div>`
+  $('#toboss').onclick=()=>{U.tab='Fight and buffs';draw();scrollTo(0,0)}
   if($('#sx'))$('#sx').onchange=e=>{w.sfx=+e.target.value;saidSfx(w.id,w.sfx);changed()}
   if($('#tolist'))$('#tolist').onclick=()=>{U.tab='Find the best';U.add=false;draw()}
   $$('.slot').forEach(b=>b.onclick=()=>{U.slot=+b.dataset.s;F.q='';D={};gearTab();deltas()})
@@ -604,7 +609,7 @@ function list(){
   shown=DB.items.filter(i=>fits(i,k)&&(q?i.n.toLowerCase().includes(q)||(i.src||'').toLowerCase().includes(q):i.il>=F.il||i.s=='ranged'||i.id==w.id)&&i.ph<=F.ph)
   shown.sort((a,b)=>(D[b.id]??-1e9)-(D[a.id]??-1e9)||b.il-a.il);shown=shown.slice(0,400)
   const top=Math.max(1,...shown.map(i=>D[i.id]??0))
-  $('#list').innerHTML=(w.id&&!q?`<div class="it" tabindex="0" data-i="0">${icon('')}<span class="dim">Leave empty</span><span></span><span></span></div>`:'')+(shown.map(i=>{const d=D[i.id];return`<div class="it ${i.id==w.id?'on':''}" tabindex="0" data-i="${i.id}" data-k="${k}" data-x="${i.id==w.id?w.sfx:DX[i.id]||0}">${icon(itemPic(i),'f'+i.q)}<span><span class="q${i.q}">${esc(i.n+sfn({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]}))}</span>${wh('item',i.id,i.n)}<small>${i.il}${i.dps?`, ${ROGUE?i.wt.toLowerCase():i.hand=='2h'?'two-hand':'one-hand'} ${i.dps.toFixed(1)} DPS${!CAT?`, speed ${i.spd.toFixed(1)}`:''}`:''}${stats({...i.st,sta:0,armor:0})?', '+stats({...i.st,sta:0,armor:0}):''}${i.sfx?`, ${stats({...(SF({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]})?.[2]||{}),sta:0})||(i.id==w.id&&unsaid(w)?'suffix missing':'random suffix')}`:''}${i.note?` <span class="err">${/not model/.test(i.note)?'not modelled':'see note'}</span>`:i.fx?', effect':''}</small></span><span class="d ${d>0.05?'good':d<-0.05?'bad':'dim'}">${d===undefined?'':i.id==w.id?'worn':`${sign(d)}<i style="width:${(100*Math.min(1,Math.abs(d)/top)).toFixed(0)}%"></i>`}</span><button class="bare" data-c="${i.id}" aria-label="Put this item on your list for Find the best" data-tip="Put this item on your list for Find the best">${S.bulk.slots[k].some(x=>x==i.id)?'✓':'+'}</button></div>`}).join('')||`<p style="padding:12px">No item matches. Lower the item level or show all phases.</p>`)
+  $('#list').innerHTML=(w.id&&!q?`<div class="it" tabindex="0" data-i="0">${icon('')}<span class="dim">Leave empty</span><span></span><span></span></div>`:'')+(shown.map(i=>{const d=D[i.id];return`<div class="it ${i.id==w.id?'on':''}" tabindex="0" data-i="${i.id}" data-k="${k}" data-x="${i.id==w.id?w.sfx:DX[i.id]||0}">${icon(itemPic(i),'f'+i.q)}<span><span class="q${i.q}">${esc(i.n+sfn({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]}))}</span>${wh('item',i.id,i.n)}<small>${i.il}${i.dps?`, ${ROGUE?i.wt.toLowerCase():i.hand=='2h'?'two-hand':'one-hand'} ${i.dps.toFixed(1)} DPS${!CAT?`, speed ${i.spd.toFixed(1)}`:''}`:''}${stats({...i.st,sta:0,armor:0})?', '+stats({...i.st,sta:0,armor:0}):''}${i.sfx?`, ${stats({...(SF({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]})?.[2]||{}),sta:0})||(i.id==w.id&&unsaid(w)?'suffix missing':'random suffix')}`:''}${i.note?` <span class="err">${/not model/.test(i.note)?'not modelled':'see note'}</span>`:i.fx?', effect':''}${hereMore(i)?', <span class="here">stronger here</span>':''}</small></span><span class="d ${d>0.05?'good':d<-0.05?'bad':'dim'}">${d===undefined?'':i.id==w.id?'worn':`${sign(d)}<i style="width:${(100*Math.min(1,Math.abs(d)/top)).toFixed(0)}%"></i>`}</span><button class="bare" data-c="${i.id}" aria-label="Put this item on your list for Find the best" data-tip="Put this item on your list for Find the best">${S.bulk.slots[k].some(x=>x==i.id)?'✓':'+'}</button></div>`}).join('')||`<p style="padding:12px">No item matches. Lower the item level or show all phases.</p>`)
 }
 $('#tab').addEventListener('click',e=>{
   if(U.tab!='Gear')return
@@ -620,13 +625,13 @@ function wear(k,id){
   if(k>=10&&k<=13||ROGUE&&(k==14||k==15)&&I[id]?.u){const o=k%2?k-1:k+1;if(id&&g[o].id==id)g[o]={id:0,ench:0,sfx:0}}
   changed()
 }
-let dseq=0
+let dseq=0,rankedFor=''
 /// DPS difference of every listed item against the worn one.
 async function deltas(){
-  const me=++dseq,k=U.slot,w=S.setup.gear[k],v=shown.slice(0,400)
+  const me=++dseq,k=U.slot,w=S.setup.gear[k],v=shown.slice(0,400),key=JSON.stringify(S.setup)
   // an item with random suffixes stands for its best one
   const opt=v.flatMap(i=>(sfx(i).length?sfx(i).map(x=>x[0]):[0]).map(x=>({id:i.id,sfx:x,ench:k==14&&!two(i.id)&&EN(w.ench,14)?.two?2564:w.ench})))
-  try{const r=await api('rank',{setup:S.setup,slot:k,options:opt});if(me!=dseq||U.tab!='Gear')return;D={};DX={};r.delta.forEach((d,i)=>{const o=opt[i];if(d!==null&&!(D[o.id]>=d)){D[o.id]=d;DX[o.id]=o.sfx}});const t=$('#list').scrollTop;list();$('#list').scrollTop=t}catch{}
+  try{const r=await api('rank',{setup:S.setup,slot:k,options:opt});if(me!=dseq||U.tab!='Gear')return;D={};DX={};rankedFor=key;r.delta.forEach((d,i)=>{const o=opt[i];if(d!==null&&!(D[o.id]>=d)){D[o.id]=d;DX[o.id]=o.sfx}});const t=$('#list').scrollTop;list();$('#list').scrollTop=t}catch{}
 }
 
 // ------------------------------------------------------------ talents
@@ -962,7 +967,16 @@ const RAIDS=[['Hyjal Summit',[
 const BOSS=Object.fromEntries(RAIDS.flatMap(([z,b])=>b.map(x=>[x[0],{id:x[0],name:x[1],type:x[2],kind:x[3],places:x[4],note:x[5]||'',raid:z}])))
 const bits=a=>a.reduce((m,n)=>m|1<<n-1,0), placesOf=e=>PLACE.map((_,n)=>n).filter(n=>n&&(e.areas||0)>>n-1&1)
 /// Whether something about this item only works, or works better, against this enemy in this place.
-const hereMore=(i,e=S.setup.encounter)=>{const t=e.mob_type?1<<e.mob_type-1:0,k=e.family?1<<e.family-1:0,a=e.areas||0;return!!i&&((i.vs||[]).some(x=>x[0]&&x[0]==e.mob_type)||(i.at||[]).some(x=>a>>x[0]-1&1)||(i.more||[]).some(m=>(m.mobs||0)&t||(m.kin||0)&k||(m.areas||0)&a))}
+const hereWhy=(i,e=S.setup.encounter)=>{
+  const l=new Set(),on=(m,n)=>n&&m>>n-1&1;if(!i)return[];
+  for(const x of i.vs||[])if(x[0]&&x[0]==e.mob_type)l.add(TYPE[x[0]])
+  for(const m of i.more||[]){if(on(m.mobs||0,e.mob_type))l.add(TYPE[e.mob_type]);if(on(m.kin||0,e.family))l.add(KINDS[e.family]);for(const n of placesOf(e))if(on(m.areas||0,n))l.add(PLACE[n])}
+  for(const x of i.at||[])if((e.areas||0)>>x[0]-1&1)l.add(PLACE[x[0]])
+  return[...l].map(x=>x.toLowerCase())
+}
+const hereMore=(i,e)=>hereWhy(i,e).length>0
+/// The fight in a few words: the boss, or what was set by hand.
+const fightName=e=>BOSS[e.boss]?BOSS[e.boss].name:e.mob_type||e.areas?'the fight you set by hand':''
 const spotText=e=>{const p=placesOf(e).map(n=>PLACE[n].toLowerCase());return[e.mob_type?TYPE[e.mob_type]+(e.family?`, ${KINDS[e.family].toLowerCase()}`:''):'No type',p.length?p.join(', '):'no biome'].join('; ')}
 /// A boss of the list as a picture; its first letter stands in when that cannot load.
 const portrait=x=>`${esc(x[1].replace(/^(The|Old|Elder|Ancient of) /,'')[0])}<img src="https://assets.rpglogs.com/img/warcraft/bosses/${x[0]}-icon.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`

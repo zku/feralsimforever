@@ -42,6 +42,13 @@ try {
   await page.evaluate("S.setup.gear[12]={id:11815,ench:0,sfx:0};S.setup.gear[13]={id:0,ench:0,sfx:0};changed()"); const plain = await dps()
   await page.selectOption('#mtype', '6'); await page.selectOption('#mkind', { label: 'Dwarf' }); const dwarf = await dps()
   need(dwarf > plain && (await page.innerText('#stronger')).includes('Hand of Justice'), `Hand of Justice is better against a dwarf: ${plain}, ${dwarf}`)
+  // a boss that is changed on this tab changes the ranking on the other one
+  const tusk = async () => { await page.click('#nav button:has-text("Gear")'); await page.waitForFunction("rankedFor==JSON.stringify(S.setup)&&D[280573]!==undefined", null, { timeout: 60000 }); return page.evaluate("[D[280573],$('.ranked').textContent].join(' ')") }
+  await page.click('#nav button:has-text("Gear")'); await page.click('.slot[data-s="13"]')
+  await page.click('#nav button:has-text("Fight and buffs")'); await page.click('[data-boss="3488"]'); await dps(); const demon = await tusk()
+  await page.click('#nav button:has-text("Fight and buffs")'); await page.selectOption('#mtype', '0'); await dps(); const other = await tusk()
+  need(parseFloat(demon) > parseFloat(other) + 5 && demon.includes('Umbrinoth') && !other.includes('Umbrinoth'), `the Gear tab follows the boss: ${demon} / ${other}`)
+  await page.click('#nav button:has-text("Fight and buffs")')
   await page.click('[data-boss="1084"]'); await dps()
   need(await page.evaluate("JSON.stringify([S.setup.encounter.mob_type,S.setup.encounter.family,S.setup.encounter.areas])") == '[3,0,384]' && !(await page.innerText('#stronger')).includes('Hand of Justice'), 'Onyxia is a dragonkin in a volcanic cavern')
   await page.click('[data-place="1"]'); need(await page.evaluate('S.setup.encounter.boss') == 0, 'another biome is a fight of your own')
