@@ -129,12 +129,14 @@ try {
     await page.evaluate("$('#reset').click();$('#rsy').click()")
   }
   const mine = await page.evaluate("S.setup.gear.map(g=>g.id?{id:g.id,enchant:g.ench}:null)"), was = await page.evaluate('S.setup.talents')
-  mine[16] = { id: relic }; mine[1] = { id: 999999 }
+  mine[16] = { id: relic }; mine[1] = { id: 999999 }; mine[14] = { ...mine[14], enchant: 8721 }
   await page.click('#io'); await page.fill('#iot', JSON.stringify({ class: who, flavor: 'forever', gear: { items: mine }, race, talents }))
   await page.click('[data-all=""]')
   need((await page.innerText('.gone')).includes('999999'), 'the import names an item that it does not know')
+  need(!(await page.innerText('#iop')).includes('8721'), 'but knows an enchant that adds no damage')
   await page.click('#ioi'); await page.waitForFunction("!$('#dlg').open")
   need(await page.evaluate(([t, id]) => S.setup.talents == t && S.setup.gear[16].id == id && !S.setup.gear[1].id && S.setup.gear[4].ench > 0, [was, mine[16].id]), 'importing only items leaves the talents alone')
+  await page.click('#nav button:has-text("Gear")'); need((await page.innerText('.slot[data-s="14"] small')).includes('Recovery'), 'which then stands on the weapon')
   // the addon leaves suffixes out: asked for once, known the next time
   const neck = [...mine]; neck[1] = { id: 12046 }; const say = JSON.stringify({ class: who, flavor: 'forever', gear: { items: neck } })
   await page.click('#io'); await page.fill('#iot', say); await page.waitForSelector('[data-ask]'); await page.selectOption('[data-ask]', '12727')

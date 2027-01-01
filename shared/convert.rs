@@ -201,8 +201,8 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
     let mut seen = HashSet::new();
     for e in list(&db["enchants"]) {
         let id = u(&e["effectId"]);
-        // 7940 is Grand Crusader, whose proc rate nobody knows
-        if !mine(e) || id == 7940 || u(&e["type"]) == 14 { continue }
+        // scopes, a fishing line, and a quest item that is no enchant
+        if !mine(e) || u(&e["type"]) == 14 || [2603, 8726].contains(&id) { continue }
         let (st, wd) = (conv(&e["unitStats"]["stats"], &e["unitStats"]["pseudoStats"]), f(&e["weaponDamage"]));
         let proc = |ppm: f64, act: Value| json!([{"k": "proc", "ppm": ppm, "icd": 0, "mask": class::ON_WEAPON, "weapon": true, "act": [act]}]);
         let fx = match id {
@@ -212,20 +212,27 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
             _ => Value::Null,
         };
         let useful = !fx.is_null() || wd != 0.0 || any(&st, "str agi ap hit crit haste exp arp phys hitp critp hastep int spi mp5");
-        // what else it does, for enchants somebody wants for another reason than damage; on weapons those are procs nobody modelled
+        // what else it does, for enchants somebody wants for another reason than damage
         let raw: Vec<f64> = list(&e["unitStats"]["stats"]).map(f).collect();
-        let other = [(29, "health"), (30, "mana"), (32, "Arcane Resistance"), (33, "Fire Resistance"), (34, "Frost Resistance"), (35, "Nature Resistance"), (36, "Shadow Resistance"), (38, "armor")];
+        let other = [(if class::SPELLS { 99 } else { 5 }, "spell power"), (29, "health"), (30, "mana"), (32, "Arcane Resistance"), (33, "Fire Resistance"), (34, "Frost Resistance"), (35, "Nature Resistance"), (36, "Shadow Resistance"), (38, "armor")];
         let mut what: Vec<String> = other.iter().filter_map(|&(k, n)| raw.get(k).filter(|x| **x != 0.0).map(|x| format!("{x} {n}"))).collect();
         let says = |id: &Value| list(&tt["spells"][u(id).to_string()]["d"]).map(text).collect::<String>();
         if let Some(c) = speed.captures(&list(&e["applySpellIds"]).map(says).collect::<String>()) { what.push(format!("{}% movement speed", &c[1])) }
+        // on weapons: what does nothing for damage, and what adds some that is not simulated (7940: nobody knows its proc rate)
+        match id {
+            37 => what.push("cannot be disarmed".into()), 1894 => what.push("slows the enemy".into()), 1899 => what.push("weakens the enemy's hits".into()),
+            8216 => what.push("more Spirit at times".into()), 8721 => what.push("heals when dodged or parried".into()), _ => {}
+        }
+        let missing = [36, 249, 853, 854, 912, 7210, 7940, 7943].contains(&id) || class::SPELLS && [7941, 7942, 8217].contains(&id);
         if what.len() == 5 { what = vec![format!("{} to all resistances", raw[32])] }
         for ty in std::iter::once(&e["type"]).chain(list(&e["extraTypes"])) {
             let ty = u(ty) as usize;
-            if ty >= SLOT.len() || !useful && ty >= 13 || !seen.insert((id, ty)) || u(&e["enchantType"]) == 2 { continue }
+            if ty >= SLOT.len() || !seen.insert((id, ty)) || u(&e["enchantType"]) == 2 { continue }
             let mut o = json!({"id": id, "n": text(&e["name"]).replace("Enchant ", ""), "s": SLOT[ty], "ph": e["phase"].as_u64().unwrap_or(1), "st": st});
             if wd != 0.0 { o["wd"] = json!(wd) }
             if u(&e["enchantType"]) == 1 { o["two"] = json!(1) }
             if !fx.is_null() { o["fx"] = fx.clone() }
+            if !useful && missing { o["missing"] = json!(1) }
             if !useful { o["idle"] = json!(1); if !what.is_empty() { o["what"] = json!(what.join(", ")) } }
             ench.push(o);
         }
