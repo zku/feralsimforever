@@ -56,6 +56,15 @@ try {
   need(await page.evaluate("JSON.stringify([S.setup.encounter.mob_type,S.setup.encounter.family,S.setup.encounter.areas])") == '[0,0,0]' && await page.$$eval('[data-place]:checked', x => x.length) == 0 && await page.isDisabled('#nowhere'), 'Clear all leaves no type and no biome')
   await page.click('[data-boss="1084"]'); await dps()
   need(await page.evaluate("JSON.stringify([S.setup.encounter.mob_type,S.setup.encounter.family,S.setup.encounter.areas])") == '[3,0,384]' && !(await page.innerText('#stronger')).includes('Hand of Justice'), 'Onyxia is a dragonkin in a volcanic cavern')
+  // below the item level of the list, but stronger against this boss: it is there all the same, and so is what is on your list, in both slots
+  const medal = async () => page.evaluate("shown.some(i=>i.id==270275)")
+  await page.click('#nav button:has-text("Gear")'); await page.click('.slot[data-s="13"] .ic'); need(!(await medal()), 'the list leaves low items out')
+  await page.click('#nav button:has-text("Fight and buffs")'); await page.click('[data-boss]:has-text("Bandalar")'); await page.click('#nav button:has-text("Gear")')
+  await page.waitForFunction("rankedFor==JSON.stringify(S.setup)&&D[270275]!==undefined", null, { timeout: 60000 }); need(await medal(), 'but not those that are stronger against the boss')
+  await page.click('#list [data-c="270275"]'); await page.click('#nav button:has-text("Fight and buffs")'); await page.click('[data-boss="1084"]'); await page.click('#nav button:has-text("Gear")')
+  await page.click('.slot[data-s="12"] .ic'); need(await medal() && await page.evaluate("S.bulk.slots[12].includes(270275)&&S.bulk.slots[13].includes(270275)"), 'nor what is on your list, for both trinkets')
+  await page.click('#list [data-c="270275"]'); need(await page.evaluate("!S.bulk.slots.flat().includes(270275)"), 'and a click takes it off both')
+  await page.click('#nav button:has-text("Fight and buffs")')
   await page.click('[data-place="1"]'); need(await page.evaluate('S.setup.encounter.boss') == 0, 'another biome is a fight of your own')
   await page.evaluate(x => { S.setup = JSON.parse(x); changed() }, before); await dps()
   // the bags below the gear: an item changes places with what is worn there

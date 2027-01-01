@@ -610,6 +610,8 @@ function gearTab(){
   list();bags()
 }
 let shown=[]
+/// The slots that take the same items: both for rings and for trinkets.
+const twins=k=>k>=10&&k<=13?[k&~1,k|1]:[k]
 /// What the + or ✓ beside an item does, and whether it is one of yours.
 const onList=on=>{const t=on?'On your list. Click to take it off':'Put this item on your list, for Find the best and Raid';return`aria-label="${t}" data-tip="${t}"`}
 const haveIt=id=>S.setup.gear.some(g=>g.id==id)||!S.bulk.slots.some(v=>v.includes(id))?'':`<span class="have">${S.bag?.includes(id)?'in your bags':'on your list'}</span>, `
@@ -636,14 +638,14 @@ function putOn(id){
 }
 function list(){
   const k=U.slot,w=S.setup.gear[k],q=F.q.toLowerCase()
-  shown=DB.items.filter(i=>fits(i,k)&&(q?i.n.toLowerCase().includes(q)||(i.src||'').toLowerCase().includes(q):i.il>=F.il||i.s=='ranged'||i.id==w.id||S.bulk.slots[k].includes(i.id))&&i.ph<=F.ph)
+  shown=DB.items.filter(i=>fits(i,k)&&(q?i.n.toLowerCase().includes(q)||(i.src||'').toLowerCase().includes(q):i.il>=F.il||i.s=='ranged'||i.id==w.id||S.bulk.slots[k].includes(i.id)||hereMore(i))&&i.ph<=F.ph)
   shown.sort((a,b)=>(D[b.id]??-1e9)-(D[a.id]??-1e9)||b.il-a.il);shown=shown.slice(0,400)
   const top=Math.max(1,...shown.map(i=>D[i.id]??0))
   $('#list').innerHTML=(w.id&&!q?`<div class="it" tabindex="0" data-i="0">${icon('')}<span class="dim">Leave empty</span><span></span><span></span></div>`:'')+(shown.map(i=>{const d=D[i.id];return`<div class="it ${i.id==w.id?'on':''}" tabindex="0" data-i="${i.id}" data-k="${k}" data-x="${i.id==w.id?w.sfx:DX[i.id]||0}">${icon(itemPic(i),'f'+i.q)}<span><span class="q${i.q}">${esc(i.n+sfn({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]}))}</span>${wh('item',i.id,i.n)}<small>${haveIt(i.id)}${i.il}${i.dps?`, ${ROGUE?i.wt.toLowerCase():i.hand=='2h'?'two-hand':'one-hand'} ${i.dps.toFixed(1)} DPS${!CAT?`, speed ${i.spd.toFixed(1)}`:''}`:''}${stats({...i.st,sta:0,armor:0})?', '+stats({...i.st,sta:0,armor:0}):''}${i.sfx?`, ${stats({...(SF({id:i.id,sfx:i.id==w.id?w.sfx:DX[i.id]})?.[2]||{}),sta:0})||(i.id==w.id&&unsaid(w)?'suffix missing':'random suffix')}`:''}${i.note?` <span class="err">${/not model/.test(i.note)?'not modelled':'see note'}</span>`:i.fx?', effect':''}${hereMore(i)?', <span class="here">stronger here</span>':''}</small></span><span class="d ${d>0.05?'good':d<-0.05?'bad':'dim'}">${d===undefined?'':i.id==w.id?'worn':`${sign(d)}<i style="width:${(100*Math.min(1,Math.abs(d)/top)).toFixed(0)}%"></i>`}</span><button class="bare" data-c="${i.id}" ${onList(S.bulk.slots[k].includes(i.id))}>${S.bulk.slots[k].includes(i.id)?'✓':'+'}</button></div>`}).join('')||`<p style="padding:12px">No item matches. Lower the item level or show all phases.</p>`)
 }
 $('#tab').addEventListener('click',e=>{
   if(U.tab!='Gear')return
-  const c=e.target.closest('[data-c]');if(c){const v=S.bulk.slots[U.slot],id=+c.dataset.c,i=v.indexOf(id);i<0?v.push(id):v.splice(i,1)
+  const c=e.target.closest('[data-c]');if(c){const id=+c.dataset.c,on=S.bulk.slots[U.slot].includes(id);for(const k of twins(U.slot)){const v=S.bulk.slots[k].filter(x=>x!=id);S.bulk.slots[k]=on?v:[...v,id]}
     S.bulk.only=S.bulk.slots.some(v=>v.length);save();hideTip();const y=$('#list').scrollTop;list();$('#list').scrollTop=y;$(`#list [data-c="${id}"]`)?.focus({preventScroll:true});bags();deltas();return}
   const o=e.target.closest('[data-own]');if(o)return putOn(+o.dataset.own)
   const r=e.target.closest('.it');if(r)wear(U.slot,+r.dataset.i)
@@ -1162,7 +1164,7 @@ function idsIn(t){
 /// Puts items on the user's list, each where it fits. Returns how many the database does not have.
 /// An import says what you own now: what came from the bags the last time and is gone leaves the list.
 function carry(ids){const gone=new Set((S.bag||[]).filter(i=>!ids.includes(i)));S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>!gone.has(i)));S.bag=[...new Set(ids)].filter(i=>I[i]);addItems(S.bag)}
-function addItems(ids){let no=0;for(const id of ids){const k=I[id]?LAB.findIndex((_,k)=>fits(I[id],k)):-1;if(k<0){no++;continue}for(const j of k==10||k==12||k==14&&fits(I[id],15)?[k,k+1]:[k])if(!S.bulk.slots[j].includes(id))S.bulk.slots[j].push(id)}save();return no}
+function addItems(ids){let no=0;for(const id of ids){const k=I[id]?LAB.findIndex((_,k)=>fits(I[id],k)):-1;if(k<0){no++;continue}for(const j of k==14&&fits(I[id],15)?[k,k+1]:twins(k))if(!S.bulk.slots[j].includes(id))S.bulk.slots[j].push(id)}save();return no}
 const missed=n=>n==1?'One item is':`${n} items are`
 function pasteBox(){$('#dlg').innerHTML=`<h2>Paste items</h2><p>Any text with item ids or item names, one per line: a bag export of the addon, a wowsims export, wowhead links.</p><textarea rows="10" id="pt" aria-label="Items"></textarea><div class="row" style="margin-top:10px"><button class="go" id="pok">Add items</button><button data-x>Cancel</button></div>`;$('#dlg').showModal()
   $('#pok').onclick=()=>{const ids=idsIn($('#pt').value),no=addItems(ids);$('#dlg').close();draw();if(!ids.length)alertBox('No item of the database was in that text.');else if(no)alertBox(`${missed(no)} not in the database or not for ${ME.cls}s. The rest is on the list.`)}}
@@ -1674,7 +1676,7 @@ $('#io').onclick=()=>{
   // every cat weapon takes one of the two stones, for the same damage: one tile stands for whichever fits
   if(CAT){DB.consumables=DB.consumables.filter(c=>c.id!=12404);const w=DB.consumables.find(c=>c.id==12643);w.n='Dense Weightstone or Sharpening Stone';w.d='8 weapon damage, whichever fits your weapon'}
   if(WEB)$('#cores').title='The simulation runs in your browser, on this many cores';$('#cores').textContent=WEB?`${INFO.cores} core${INFO.cores>1?'s':''}`:`${INFO.cores} threads`
-  S=fresh();try{const o=JSON.parse(localStorage.getItem(ME.store)||'null');if(o?.setup){S={...S,...o,setup:{...S.setup,...o.setup},bulk:{...S.bulk,...o.bulk}};S.setup.apl=renew(S.setup.apl);S.setup.consumes=tidyCons(S.setup.consumes);if(S.bulk.mode=='mine'&&S.bulk.slots.some(v=>v.length))S.bulk.only=true;for(const k of['mode','ench','freeMine'])delete S.bulk[k];for(const k in S.rivals||{})S.rivals[k].consumes=tidyCons(S.rivals[k].consumes);S.setup.gear.forEach(g=>{if(g.id&&!I[g.id])g.id=g.ench=g.sfx=0});S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>I[i]));for(const k in S.sets)S.sets[k]=renew(S.sets[k]);for(const k in S.rivals||{})S.rivals[k].apl=renew(S.rivals[k].apl);await api('check',S.setup)}}catch{S=fresh()}
+  S=fresh();try{const o=JSON.parse(localStorage.getItem(ME.store)||'null');if(o?.setup){S={...S,...o,setup:{...S.setup,...o.setup},bulk:{...S.bulk,...o.bulk}};S.setup.apl=renew(S.setup.apl);S.setup.consumes=tidyCons(S.setup.consumes);for(const k of[10,12]){const v=[...new Set([...S.bulk.slots[k],...S.bulk.slots[k+1]])];S.bulk.slots[k]=v;S.bulk.slots[k+1]=v.slice()}if(S.bulk.mode=='mine'&&S.bulk.slots.some(v=>v.length))S.bulk.only=true;for(const k of['mode','ench','freeMine'])delete S.bulk[k];for(const k in S.rivals||{})S.rivals[k].consumes=tidyCons(S.rivals[k].consumes);S.setup.gear.forEach(g=>{if(g.id&&!I[g.id])g.id=g.ench=g.sfx=0});S.bulk.slots=S.bulk.slots.map(v=>v.filter(i=>I[i]));for(const k in S.sets)S.sets[k]=renew(S.sets[k]);for(const k in S.rivals||{})S.rivals[k].apl=renew(S.rivals[k].apl);await api('check',S.setup)}}catch{S=fresh()}
   if(CAT)S.setup.consumes=[...new Set(S.setup.consumes.map(c=>c==12404?12643:c))]
   draw();simulate();dataState()
 })().catch(e=>{$('#tab').innerHTML=`<p class="err">${esc(e.message)}</p>`})
