@@ -16,7 +16,6 @@ classes/druid/       everything that is particular to druid; classes/rogue/ and 
       rules.rs             the rotation language
       search.rs, must.rs   bulk ranking, the search and its rules
       api.rs, work.rs      what the page asks for, and how it is spread over the cores
-      logs.rs              Warcraft Logs: fetching, reading and simulating parses
       convert.rs           makes the data from the files of wowsims (golit.rs reads the ones that are Go source)
       update.rs            fetches new data, checks it, and compares with the newest wowsims release
     src/                 the program: command line, local web server, and the list of classes (classes.rs)

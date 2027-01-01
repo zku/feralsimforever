@@ -251,20 +251,6 @@ fn stacking() {
     assert!((ff - cor).abs() < 1e-3 && (ff - both).abs() < 1e-3);
 }
 
-/// Rankings as Warcraft Logs sends them: ids as numbers or text, empty slots, a shirt, talents under either name.
-#[test]
-fn rankings_are_read() {
-    let tree: Vec<_> = crate::search::trees().iter().zip("050021-53200032123012125001-055".split('-')).flat_map(|(t, s)| t.t.iter().zip(s.bytes()).filter(|(_, r)| *r > b'0').map(|(x, r)| serde_json::json!({"id": x.def - 4801, "rank": r - b'0', "nodeID": 1})).collect::<Vec<_>>()).collect();
-    let gear = serde_json::json!([{"id": 226792, "itemLevel": "60", "permanentEnchant": "1508"}, {"id": 0}, {"id": "226790", "itemLevel": 65}, {"id": 4330, "itemLevel": 1}, {"id": 19325, "itemLevel": 66}, {"id": 272408, "itemLevel": 66}, {"id": 19323, "itemLevel": 66}, {"id": 999999, "itemLevel": 60}]);
-    let e = |x: serde_json::Value| { let mut b = serde_json::json!({"name": "A", "amount": 801.5, "duration": 92000, "startTime": 1766000000000u64, "report": {"code": "abc", "fightID": 3}}); for (k, v) in x.as_object().unwrap() { b[k] = v.clone() } b };
-    let v = crate::logs::parse_page(&serde_json::json!({"rankings": [e(serde_json::json!({"gear": gear, "talentTree": tree})), e(serde_json::json!({"combatantInfo": {"gear": gear, "talents": tree}})), e(serde_json::json!({}))]}));
-    for p in &v[..2] {
-        assert_eq!((p.dps, p.len, p.talents.as_str(), p.odd), (801.5, 92.0, "050021-53200032123012125001-055", 1));
-        assert_eq!([0, 2, 10, 11, 14].map(|k| p.gear[k].id), [226792, 226790, 19325, 272408, 19323]);
-        assert_eq!((p.gear[0].ench, p.who.as_str()), (1508, ""));
-    }
-    assert!(v[2].gear.is_empty() && v[2].talents.is_empty() && v[2].who == "A");
-}
 /// The short names mean what they stand for, and the old name for the time left still works.
 #[test]
 fn rotation_names() {

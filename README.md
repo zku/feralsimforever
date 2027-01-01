@@ -4,7 +4,7 @@ A very fast DPS simulator for WoW Forever. It covers feral druid (cat), rogue an
 
 **Try it in your browser: [cat](https://zku.github.io/feralsimforever/), [rogue](https://zku.github.io/feralsimforever/rogue/), [paladin](https://zku.github.io/feralsimforever/paladin/).** Nothing to install.
 
-On your own computer it is about four times as fast, and can compare you with real logs (feral only). You need [Rust](https://rustup.rs) 1.90 or newer:
+On your own computer it is about four times as fast. You need [Rust](https://rustup.rs) 1.90 or newer:
 
     cargo run --release     # builds it, and opens http://localhost:7373
 
@@ -65,6 +65,6 @@ The [guide](docs/guide.md) explains all of it.
 
 ## Credits
 
-Game data and mechanics come from [wowsims/forever](https://github.com/wowsims/forever) (MIT, see `LICENSE-wowsims`); the code is our own. How Warcraft Logs numbers Forever's talents was learned from [Comparity](https://github.com/Nibbelz/Comparity). The 3D views use [three.js](https://threejs.org) (MIT, see `LICENSE-three`).
+Game data and mechanics come from [wowsims/forever](https://github.com/wowsims/forever) (MIT, see `LICENSE-wowsims`); the code is our own. The 3D views use [three.js](https://threejs.org) (MIT, see `LICENSE-three`).
 
 MIT, see `LICENSE`. Not affiliated with or endorsed by Blizzard Entertainment.

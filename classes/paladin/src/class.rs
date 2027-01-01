@@ -6,11 +6,8 @@ use serde::Deserialize;
 /// What messages call the character, and the number of its class in wowsims.
 pub const NAME: &str = "paladin";
 pub const ID: u64 = 2;
-/// How Warcraft Logs calls class and spec.
-pub const LOGS: (&str, Option<&str>) = ("Paladin", Some("Retribution"));
 /// Explosives that work on bosses: Goblin Sapper Charge, Dense Dynamite, SAF-T Clever Dynamite, Holy Hand Grenade of Alterac.
 pub const BOMBS: &[u64] = &[10646, 18641, 260814, 284868];
-pub const LOG_FILE: &str = "logs-paladin.json";
 /// db.json, tips.json, talents.json and meta.json, built in.
 pub const BUILT_IN: [&str; 4] = [include_str!("../data/db.json"), include_str!("../data/tips.json"), include_str!("../data/talents.json"), include_str!("../data/meta.json")];
 /// Effects and notes that no file of wowsims states.
@@ -117,6 +114,4 @@ pub fn dress(p: &mut serde_json::Value, s: &crate::stats::Setup) {
     let other = p.as_object_mut().and_then(|o| o.remove("rotation_holy_shock"));
     if let (true, Some(r)) = (shock, other) { p["rotation"] = r }
 }
-/// What a log leaves out about a character: nothing for a paladin.
-pub fn as_logged(_: &mut crate::stats::Setup, _: &crate::stats::Setup) {}
 pub fn as_wowsims(s: &mut crate::stats::Setup) { s.approach = true; s.judge_for = "crusader".into() }

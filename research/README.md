@@ -16,7 +16,7 @@ How close the simulator is to wowsims and to real raids, and what we learned on 
 
 Characters in items with random suffixes: 60 character sheets are identical in both, DPS within 0.15%.
 
-**With real fights.** Ranked kills from Warcraft Logs, December 2026. Each was simulated with the player's own gear, talents and fight length. Rankings hold each player's best kill, so they show how good evenings go. Only totals are kept here, no logs and no names.
+**With real fights.** Ranked kills from Warcraft Logs, December 2026. Each was simulated with the player's own gear, talents and fight length. Rankings hold each player's best kill, so they show how good evenings go. Only totals are kept here, no logs and no names. How Warcraft Logs numbers Forever's talents was learned from [Comparity](https://github.com/Nibbelz/Comparity).
 
 ## When we differ from wowsims
 

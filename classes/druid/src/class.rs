@@ -6,11 +6,8 @@ use serde::Deserialize;
 /// What messages call the character, and the number of its class in wowsims.
 pub const NAME: &str = "cat";
 pub const ID: u64 = 11;
-/// How Warcraft Logs calls class and spec.
-pub const LOGS: (&str, Option<&str>) = ("Druid", Some("Feral"));
 /// Explosives that work on bosses, and in Cat Form: Goblin Sapper Charge, Dense Dynamite, SAF-T Clever Dynamite.
 pub const BOMBS: &[u64] = &[10646, 18641, 260814];
-pub const LOG_FILE: &str = "logs.json";
 /// db.json, tips.json, talents.json and meta.json, built in.
 pub const BUILT_IN: [&str; 4] = [include_str!("../data/db.json"), include_str!("../data/tips.json"), include_str!("../data/talents.json"), include_str!("../data/meta.json")];
 /// Effects and notes that no file of wowsims states.
@@ -109,9 +106,4 @@ pub fn weights() -> Vec<(&'static str, f64, St, f64)> {
 
 /// What else wowsims has to know about a character, and how it starts there.
 pub fn dress(_: &mut serde_json::Value, _: &crate::stats::Setup) {}
-/// Logs show the weapon at the pull. With the Manual Crowd Pummeler there, the fight goes on with another one, which they do
-/// not name: `own` stands in for it.
-pub fn as_logged(s: &mut crate::stats::Setup, own: &crate::stats::Setup) {
-    if s.gear[14].id == crate::stats::PUMMELER && own.gear[14].id != crate::stats::PUMMELER { s.gear[14] = own.gear[14]; s.gear[15] = own.gear[15]; s.pummeler = true }
-}
 pub fn as_wowsims(s: &mut crate::stats::Setup) { s.prowl = true }

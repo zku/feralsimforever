@@ -6,11 +6,8 @@ use serde::Deserialize;
 /// What messages call the character, and the number of its class in wowsims.
 pub const NAME: &str = "rogue";
 pub const ID: u64 = 4;
-/// How Warcraft Logs calls class and spec.
-pub const LOGS: (&str, Option<&str>) = ("Rogue", None); // every tree
 /// Explosives that work on bosses: Goblin Sapper Charge, Dense Dynamite, SAF-T Clever Dynamite.
 pub const BOMBS: &[u64] = &[10646, 18641, 260814];
-pub const LOG_FILE: &str = "logs-rogue.json";
 /// db.json, tips.json, talents.json and meta.json, built in.
 pub const BUILT_IN: [&str; 4] = [include_str!("../data/db.json"), include_str!("../data/tips.json"), include_str!("../data/talents.json"), include_str!("../data/meta.json")];
 /// Effects and notes that no file of wowsims states.
@@ -151,6 +148,4 @@ pub fn dress(p: &mut serde_json::Value, s: &crate::stats::Setup) {
         v["value"] = serde_json::json!({"const": {"val": on.to_string()}});
     }
 }
-/// What a log leaves out about a character: nothing for a rogue.
-pub fn as_logged(_: &mut crate::stats::Setup, _: &crate::stats::Setup) {}
 pub fn as_wowsims(s: &mut crate::stats::Setup) { s.prepull = true; s.stealth = false }

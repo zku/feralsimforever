@@ -40,7 +40,7 @@ nav button{min-height:0;background:none;border:0;border-bottom:3px solid transpa
 nav button[aria-selected=true]{color:var(--text);border-color:var(--druid)}
 @media(max-width:1640px){#cls a{min-width:0;gap:6px;padding-right:7px}} @media(max-width:1330px){header .end{gap:4px 8px}header .end button{padding-left:8px;padding-right:8px}nav button{padding-left:7px!important;padding-right:7px!important}header{gap:10px!important}}
 @media(max-width:1760px){header .credit,header #cores{display:none} header{gap:14px} nav button{padding-left:9px;padding-right:9px}}
-@media(min-width:761px) and (max-width:1500px){header .spare{display:none}} header .end{margin-left:auto;display:flex;gap:4px 12px;align-items:center;padding:7px 0;white-space:nowrap} @media(max-width:760px){body>header{position:static;gap:0 20px;padding:8px 14px 0}header .end{flex-wrap:wrap;margin-left:0}}
+header .end{margin-left:auto;display:flex;gap:4px 12px;align-items:center;padding:7px 0;white-space:nowrap} @media(max-width:760px){body>header{position:static;gap:0 20px;padding:8px 14px 0}header .end{flex-wrap:wrap;margin-left:0}}
 /* one grid for every tab: 16px between boxes, 8px between tiles, controls 36px high; on a wide screen it stands in the middle */
 body{padding-bottom:var(--foot)} body>footer{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;place-items:center;height:var(--foot);box-sizing:border-box;padding:0 12px;background:var(--bg);border-top:1px solid var(--line);color:var(--dim);font-size:12px;line-height:1.25;text-align:center;text-wrap:balance} @media(max-width:480px){:root{--foot:36px}}
 main{max-width:1832px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:16px;align-items:start;padding:16px}
@@ -130,10 +130,9 @@ p.wide{max-width:none;margin-bottom:12px}
 #dlg:has(#vb){width:min(940px,96vw)} .vd{margin:12px 0;max-width:none} .vf{margin-top:14px} #vb .lead{max-width:none} .vt td,.vt th{white-space:nowrap} .vt td:first-child{white-space:normal} .vt .db{width:17%;padding-left:16px} .db div{position:relative;height:20px} .db div::before{content:'';position:absolute;left:50%;top:-4px;bottom:-4px;border-left:1px solid var(--line)} .db i{position:absolute;top:5px;height:10px;border-radius:2px;background:currentColor;opacity:.75} .vt .tot td{font-weight:600;border-top-color:var(--line)} .vg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:0 28px;margin-bottom:12px}
 @media(max-width:700px){.vt .mo,.vt .db{display:none} .vt td,.vt th{padding-left:4px;padding-right:4px} .vt td:first-child,.vt th:first-child{padding-left:0} .vt td:first-child>:first-child:not(.w){display:none} #vo{max-width:100%}} #swarm .view{position:relative;margin:14px 0 8px;height:clamp(380px,56vh,620px);background:radial-gradient(#16242a,#0b1215);border-radius:8px;overflow:hidden} #swarm canvas{width:100%;height:100%;touch-action:none;cursor:grab} .tags{position:absolute;inset:0;pointer-events:none;overflow:hidden} .tag{position:absolute;left:0;top:0;font-size:12px;color:#93a6a5;white-space:nowrap} .tag.top{font-size:17px;font-weight:600;color:#ffd58a;text-shadow:0 0 6px #000}
 .panel>h3:first-child:not(.head){font-size:18px;margin-bottom:8px} #rk,#r1,#r2{flex:1 1 120px;min-width:0;width:auto!important}
-.steps{max-width:78ch;padding-left:22px;line-height:1.6} .lead{font-size:16.5px;line-height:1.5} .filt{padding-bottom:10px;border-bottom:1px solid var(--line)}
-.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 26px} @media(max-width:900px){.two{grid-template-columns:minmax(0,1fr)}} figure{margin:6px 0 0} figcaption{font-size:14px;margin-bottom:6px}
+.lead{font-size:16.5px;line-height:1.5}
 .key{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px} .key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px} .key .dash{width:18px;height:0;border-radius:0;border-top:2px dashed #e8eeec;vertical-align:4px}
-@media(max-width:760px){.lb{display:block;overflow-x:auto}.lb .rg div{width:120px}} .lb td{vertical-align:middle} .lb td:first-child{max-width:420px} .lb .rg{width:26%;text-align:left} .rg div{position:relative;height:16px} .rg i,.rg b,.rg u{position:absolute;display:block} .rg i{top:7px;height:2px;background:#6d8086} .rg b{top:3px;height:10px;border-radius:2px;background:#e8761a} .rg u{top:0;height:16px;width:2px;background:#e8eeec}
+
 .row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:10px} .row[hidden]{display:none}
 .cols{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 16px;margin-bottom:12px} .cols input,.keep input{flex:none} .cols label,.keep label{display:flex;align-items:baseline;padding:1px 0} .keep{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px 12px}
 /* the bosses, by raid: a raid is as wide as its bosses, so the small ones share a row */
@@ -197,7 +196,6 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 // the version for browsers brings its own answers (web/site/web.js), otherwise the program on this computer gives them
 const WEB=window.feralWeb
-if(!WEB)document.getElementById('code').className+=' spare'
 /// A link to one of the texts on GitHub.
 const readMore=(file,t)=>`<a href="https://github.com/zku/feralsimforever/blob/main/${file}" target="_blank" rel="noopener">${t}</a>`
 const api=WEB?.api||(async(p,b)=>{const r=await fetch((CAT?'/api/':`/api/${CLASS}/`)+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j})
@@ -545,10 +543,9 @@ function alertBox(m){$('#dlg').innerHTML=`<p>${esc(m)}</p><button data-x>Close</
 $('#dlg').onclick=e=>{if(e.target.closest('[data-x]')||e.target==$('#dlg'))$('#dlg').close()}
 
 // ------------------------------------------------------------ tabs
-const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fightTab,'Find the best':bulkTab,Raid:raidTab,'Real logs':logTab}
-if(WEB)delete TABS['Real logs'] // needs a key that must not leave the computer
+const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fightTab,'Find the best':bulkTab,Raid:raidTab}
 /// Where the guide explains a tab.
-const GUIDE={Gear:'your-character',Talents:'your-character',Rotation:'rotations','Fight and buffs':'boss-type-and-biome','Find the best':'find-the-best',Raid:'raid','Real logs':'real-logs'}
+const GUIDE={Gear:'your-character',Talents:'your-character',Rotation:'rotations','Fight and buffs':'boss-type-and-biome','Find the best':'find-the-best',Raid:'raid'}
 function draw(){$('#guide').href=$('#guide').href.split('#')[0]+'#'+GUIDE[U.tab];$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()
   // what was changed on another tab counts here too: numbers from before go, unless a simulation is under way that brings new ones
   if(U.tab=='Gear'&&simmed==JSON.stringify(S.setup)){races();if(rankedFor!=simmed){D={};list();deltas()}}
@@ -1394,118 +1391,6 @@ function verdict(v,a,b,left,right,back){
   <p class="dim small">From ${big(v.fights)} fights each. Uses and damage are per fight and per use.</p>`
 }
 
-// ------------------------------------------------------------ real parses from Warcraft Logs
-let R=null,RS=null,rTimer=null,mineAt={}
-const LF={boss:'all',min:null,weapon:false,n:25,...(()=>{try{return JSON.parse(localStorage.getItem(ME.store+'-logs')||'{}')}catch{return{}}})()}
-const q=(a,p)=>{if(!a.length)return 0;const i=(a.length-1)*p,k=Math.floor(i);return a[k]+(a[Math.min(k+1,a.length-1)]-a[k])*(i-k)}, asc=a=>a.slice().sort((x,y)=>x-y), med=a=>q(asc(a),.5)
-const mins=s=>`${Math.floor(Math.round(s)/60)}:${String(Math.round(s)%60).padStart(2,'0')}`, points=t=>{const b=parseT(t);return b.map(sum).join('/')}
-/// Items two characters share, whatever ring or trinket slot they sit in.
-const shared=(a,b)=>{const ids=b.map(g=>g.id).filter(Boolean);let n=0;for(const g of a){const i=ids.indexOf(g.id);if(g.id&&i>=0){n++;ids.splice(i,1)}}return n}
-async function logTab(){
-  $('#tab').innerHTML='<h2>Real logs</h2><p>Reading the parses kept on this computer.</p>'
-  try{RS=await api('logs');if(!R||RS.parses!=R.parses.length||RS.when!=R.when){R=await api('logs/data');R.when=RS.when;R.sim=null}}catch(e){$('#tab').innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
-  if(U.tab=='Real logs')drawLogs()
-}
-function keyForm(){return`<h2>Compare with real parses</h2><p>Warcraft Logs shares its rankings through an official interface. It needs a free key of your own, once:</p>
-  <ol class="steps"><li>Log in to Warcraft Logs and <a href="https://www.warcraftlogs.com/api/clients/" target="_blank" rel="noopener">create a client</a>. Any name works; for the redirect address enter <code>http://localhost</code>. Leave “Public client” unticked, because a public client gets no secret.</li>
-  <li>On your <a href="https://forever.warcraftlogs.com/profile" target="_blank" rel="noopener">Forever profile page</a>, opt in to the new API limits.</li>
-  <li>Copy the client ID and the secret here.</li></ol>
-  <div class="row"><label>Client ID <input id="lid" autocomplete="off" spellcheck="false" style="width:290px"></label><label>Secret <input id="lsec" type="password" autocomplete="off" style="width:290px"></label><button class="go" id="lsave">Save key</button>${RS.key?'<button data-l="keep">Keep the old key</button>':''}</div><p id="lerr" class="err small"></p>
-  <p class="dim small">The key is kept in a file on this computer (${esc(RS.folder)}) and sent only to Warcraft Logs.</p>`}
-function fetchBar(){
-  const j=RS.job,done=j.total?100*j.done/j.total:0
-  if(j.running)return`<div class="row"><span>${esc(j.phase[0].toUpperCase()+j.phase.slice(1))}. ${big(j.added)} parses so far.</span><button data-l="stop">Stop</button></div><div class="prog"><i style="width:${done}%"></i></div>`
-  return`<div class="row"><label>Parses per boss <select id="lpages">${[1,2,3,5,10,20].map(n=>`<option value="${n}" ${n==(LF.pages||3)?'selected':''}>up to ${n*100}</option>`).join('')}</select></label><button id="lget" class="${R.parses.length?'':'go'}">${R.parses.length?'Update':'Get parses'}</button><button class="bare" data-l="key">Change key</button>${RS.when?`<span class="dim small">${big(R.parses.length)} parses, last updated ${new Date(RS.when*1000).toLocaleString([], {dateStyle:'medium',timeStyle:'short'})}</span>`:''}</div>${j.error?`<p class="err">${esc(j.error)}${/[.!]$/.test(j.error)?'':'.'}</p>`:''}${j.note?`<p class="dim small">${esc(j.note)}</p>`:''}`
-}
-function drawLogs(){
-  clearTimeout(rTimer);if(RS.job.running)rTimer=setTimeout(async()=>{try{RS=await api('logs')}catch{}if(U.tab!='Real logs')return;RS.job.running?($('#lbar').innerHTML=fetchBar(),drawLogs.wire(),drawLogs.again()):logTab()},900)
-  if(!RS.key&&!R.parses.length||U.key){$('#tab').innerHTML=`<section class="panel">${keyForm()}</section>`;$('#lsave').onclick=async()=>{const b=$('#lsave');b.disabled=true;$('#lerr').textContent='';try{await api('logs/key',{id:$('#lid').value,secret:$('#lsec').value});U.key=false;logTab()}catch(e){$('#lerr').textContent=e.message+'.'}finally{b.disabled=false}};$('#tab').querySelector('[data-l=keep]')?.addEventListener('click',()=>{U.key=false;drawLogs()});return}
-  $('#tab').innerHTML=`<h2>Compare with real parses</h2><div id="lbar">${fetchBar()}</div><div id="lout"></div>`
-  drawLogs.wire();if(R.parses.length)compare();else if(!RS.job.running)$('#lout').innerHTML=`<p>Get parses downloads the ${ME.spec} damage rankings of every raid boss, with the gear and talents each parse was made with. It keeps them, so later updates only fetch what changed.</p>`
-}
-drawLogs.again=()=>{clearTimeout(rTimer);drawLogs.t=1;rTimer=setTimeout(async()=>{try{RS=await api('logs')}catch{}if(U.tab!='Real logs')return;if(RS.job.running){$('#lbar').innerHTML=fetchBar();drawLogs.wire();drawLogs.again()}else logTab()},900)}
-drawLogs.wire=()=>{
-  if($('#lget'))$('#lget').onclick=async()=>{LF.pages=+$('#lpages').value;keepF();try{await api('logs/get',{pages:LF.pages,mine:S.setup.gear.map(g=>g.id).filter(Boolean)});RS=await api('logs');drawLogs()}catch(e){alertBox(e.message)}}
-  $$('#lbar [data-l]').forEach(b=>b.onclick=()=>{if(b.dataset.l=='stop')api('logs/stop',{});if(b.dataset.l=='key'){U.key=true;drawLogs()}})
-}
-const keepF=()=>{try{localStorage.setItem(ME.store+'-logs',JSON.stringify(LF))}catch{}}
-/// Every parse simulated with its own gear, talents and length, under the buffs, consumables and race set here.
-async function simLogs(){
-  const s=S.setup,key=JSON.stringify([s.race,s.buffs,s.consumes,s.apl,s.encounter]);if(R.sim==key)return true
-  const x=await api('logs/sim',{setup:s,parses:R.parses.map(p=>({gear:p.gear,talents:p.talents,len:p.len}))});R.parses.forEach((p,i)=>p.sim=x.dps[i]);R.sim=key;return true
-}
-const bossName=id=>R.bosses.find(b=>b.id==id)?.name||'Unknown boss'
-async function compare(){
-  const out=$('#lout');if(!out)return;if(!R.sim)out.innerHTML='<p>Simulating every parse.</p>'
-  const me=S.setup.gear,all=R.parses.filter(p=>p.gear.length)
-  if(!all.length){out.innerHTML='<p class="err">These parses came without gear, so there is nothing to match. The first answer from Warcraft Logs is in sample.json in '+esc(RS.folder)+'.</p>';return}
-  try{await simLogs()}catch(e){out.innerHTML=`<p class="err">${esc(e.message)}</p>`;return}
-  if(U.tab!='Real logs'||!$('#lout'))return
-  const worn=me.filter(g=>g.id).length,mainhand=me[14].id
-  R.parses.forEach(p=>p.same=p.gear.length?shared(p.gear,me):-1)
-  const pool=all.filter(p=>(LF.boss=='all'||p.boss==LF.boss||R.bosses.find(b=>b.id==p.boss)?.zone==LF.boss)&&(!LF.weapon||p.gear[14].id==mainhand)),at=n=>pool.filter(p=>p.same>=n).length
-  // the closest gear that still leaves enough parses to say something
-  let min=LF.min;if(min===null){min=worn;while(min>0&&at(min)<LF.n)min--}
-  const hit=pool.filter(p=>p.same>=min),zones=[...new Set(R.bosses.map(b=>b.zone))]
-  const good=hit.filter(p=>p.sim),share=asc(good.map(p=>p.dps/p.sim)),real=asc(hit.map(p=>p.dps))
-  // my own gear on each boss, at the length such kills take there
-  const byBoss=R.bosses.map(b=>({b,p:hit.filter(p=>p.boss==b.id)})).filter(x=>x.p.length),K=JSON.stringify([S.setup.gear,S.setup.talents,R.sim])
-  if(mineAt.K!=K)mineAt={K};const need=byBoss.map(x=>[x.b.id,Math.round(med(x.p.map(p=>p.len)))]).filter(([i,l])=>mineAt[i+'.'+l]===undefined)
-  if(need.length){const x=await api('logs/sim',{setup:S.setup,parses:need.map(([,l])=>({gear:me,talents:S.setup.talents,len:l}))});need.forEach(([i,l],k)=>mineAt[i+'.'+l]=x.dps[k])}
-  const mine=x=>mineAt[x.b.id+'.'+Math.round(med(x.p.map(p=>p.len)))]
-  if(!$('#lout'))return
-  const top=Math.max(...hit.map(p=>p.dps),1),low=Math.min(...hit.map(p=>p.dps))*.96
-  // talents, judged against the typical parse of the same boss so that easy bosses do not favour anyone
-  const typical=Object.fromEntries(byBoss.map(x=>[x.b.id,med(x.p.map(p=>p.dps))])),tal={}
-  hit.forEach(p=>{if(p.talents)(tal[p.talents]??=[]).push(p)})
-  const T2=Object.entries(tal).sort((a,b)=>b[1].length-a[1].length).slice(0,12),noTal=hit.filter(p=>!p.talents).length
-  const row=x=>{const d=asc(x.p.map(p=>p.dps)),s=asc(x.p.filter(p=>p.sim).map(p=>p.dps/p.sim)),m=mine(x),X=v=>+(100*(v-low)/(top-low)).toFixed(1)
-    return`<tr><td>${esc(x.b.name)}</td><td>${x.p.length}</td><td>${mins(med(x.p.map(p=>p.len)))}</td><td class="rg"><div data-tip="${esc(`<div class="nm">${esc(x.b.name)}</div>Lowest ${d[0].toFixed(0)}, middle half ${q(d,.25).toFixed(0)} to ${q(d,.75).toFixed(0)}, best ${d.at(-1).toFixed(0)}`)}"><i style="left:${X(d[0])}%;width:${X(d.at(-1))-X(d[0])}%"></i><b style="left:${X(q(d,.25))}%;width:${Math.max(.6,X(q(d,.75))-X(q(d,.25)))}%"></b><u style="left:${X(q(d,.5))}%"></u></div></td><td>${q(d,.5).toFixed(0)}</td><td>${d.at(-1).toFixed(0)}</td><td>${s.length?(100*q(s,.5)).toFixed(0)+'%':''}</td><td>${m&&s.length?`${(m*q(s,.25)).toFixed(0)} to ${(m*q(s,.75)).toFixed(0)}`:''}</td></tr>`}
-  const link=p=>p.code?`${R.site}/reports/${encodeURIComponent(p.code)}#fight=${p.fight}`:''
-  out.innerHTML=`<div class="row filt"><label>Boss <select id="fb"><option value="all">All bosses</option>${zones.map(z=>`<option value="${esc(z)}" ${LF.boss==z?'selected':''}>${esc(z)}, all</option>${R.bosses.filter(b=>b.zone==z).map(b=>`<option value="${b.id}" ${LF.boss==b.id?'selected':''}>&nbsp;&nbsp;${esc(b.name)}</option>`).join('')}`).join('')}</select></label>
-    <label>At least <select id="fm">${[...Array(worn+1).keys()].reverse().map(n=>`<option value="${n}" ${n==min?'selected':''}>${n} of my ${worn} items (${big(at(n))})</option>`).join('')}</select></label>${LF.min!==null?'<button class="bare" id="fa">Closest gear</button>':''}
-    <label><input type="checkbox" id="fw" ${LF.weapon?'checked':''}>With my weapon</label></div>
-  ${!hit.length?'<p>No parse fits. Lower the number of items or pick all bosses.</p>':`
-  <p class="lead"><b>${big(hit.length)} parses</b> wear at least ${min} of your ${worn} items. They reached <b>${q(real,.5).toFixed(0)} DPS</b> at the median${good.length?`, which is <b>${(100*q(share,.5)).toFixed(0)}%</b> of what the simulator gives for the same gear, talents and fight length (middle half: ${(100*q(share,.25)).toFixed(0)} to ${(100*q(share,.75)).toFixed(0)}%)`:''}.</p>
-  ${min<worn*.6?`<p class="dim small">Few parses have gear like yours, so these are only loosely comparable. ${LF.min===null?'More parses per boss may find closer ones.':''}</p>`:''}
-  <div class="two"><figure><figcaption>DPS of these parses</figcaption><canvas id="lh" height="170" role="img" aria-label="Distribution of real DPS"></canvas></figure><figure><figcaption>Each parse: real DPS against simulated DPS</figcaption><canvas id="ls" height="170" role="img" aria-label="Real against simulated DPS, one dot per parse"></canvas></figure></div>
-  <h3>By boss</h3><table class="lb"><tr><th>Boss</th><th>Parses</th><th>Length</th><th class="rg">Lowest to best</th><th>Median</th><th>Best</th><th>Of simulated</th><th>Likely for you</th></tr>${byBoss.map(row).join('')}</table>
-  <p class="dim small">Bar: lowest to best parse, the middle half filled, the line is the median. Likely for you: your current character simulated at that length, times what the middle half of these parses reach of their own simulation. Above 100% points to extra damage in the fight, such as a phase where the boss takes more, or a second target.</p>
-  <h3>Talents they used</h3>${T2.length?`<table class="lb"><tr><th>Talents</th><th>Parses</th><th>Median</th><th>Best</th><th>Against the same bosses</th><th></th></tr>${T2.map(([t,p])=>{const r=med(p.map(x=>x.dps/typical[x.boss]))-1,n=INFO.talents.find(x=>x.talents==t)?.name;return`<tr><td>${points(t)}${n?` ${esc(n)}`:''}${t==S.setup.talents?' <span class="dim">(yours)</span>':`<br><small class="dim">${esc(talDiff(S.setup.talents,t))}</small>`}</td><td>${p.length}</td><td>${med(p.map(x=>x.dps)).toFixed(0)}</td><td>${Math.max(...p.map(x=>x.dps)).toFixed(0)}</td><td class="${p.length>4&&r>.01?'good':p.length>4&&r<-.01?'bad':''}">${sign(100*r)}%</td><td>${t==S.setup.talents?'':`<button data-lt="${esc(t)}">Use</button>`}</td></tr>`}).join('')}</table><p class="dim small">Under each build: how it differs from yours. Against the same bosses compares with the median parse of each boss, so a build is not judged by which bosses it was logged on. With few parses this is mostly chance.${noTal?` ${noTal} parses came without readable talents; they are simulated with yours.`:''}</p>`:'<p>These parses came without readable talents, so they are simulated with yours.</p>'}
-  <h3>Best of these parses</h3><table class="lb"><tr><th>Boss</th><th>DPS</th><th>Simulated</th><th>Length</th><th>Your items</th><th>Talents</th><th></th></tr>${hit.slice().sort((a,b)=>b.dps-a.dps).slice(0,20).map(p=>`<tr><td>${esc(bossName(p.boss))}, rank ${p.rank}</td><td>${p.dps.toFixed(0)}</td><td>${p.sim?p.sim.toFixed(0):''}</td><td>${mins(p.len)}</td><td>${p.same}</td><td>${p.talents?points(p.talents):''}</td><td>${link(p)?`<a href="${esc(link(p))}" target="_blank" rel="noopener">Log</a> `:''}<button data-lg="${R.parses.indexOf(p)}">Load</button> <button data-lr="${R.parses.indexOf(p)}">Compare</button></td></tr>`).join('')}</table>
-  <p class="dim small">Load puts that parse's gear${good.length?' and talents':''} into the simulator. The simulations use your race, buffs, consumables and fight settings, since rankings do not say what each raid had, and the better of your rotation and Adaptive. Rankings hold the best kill of each player, so they sit above what a normal evening gives.</p>`}`
-  if(hit.length){drawHist(real,hit);drawDots(all,hit)}
-  $('#fb').onchange=e=>{LF.boss=e.target.value=='all'||zones.includes(e.target.value)?e.target.value:+e.target.value;keepF();compare()}
-  $('#fm').onchange=e=>{LF.min=+e.target.value;keepF();compare()};if($('#fa'))$('#fa').onclick=()=>{LF.min=null;keepF();compare()}
-  $('#fw').onchange=e=>{LF.weapon=e.target.checked;keepF();compare()}
-  $$('[data-lt]').forEach(b=>b.onclick=()=>{S.setup.talents=b.dataset.lt;changed(false);compare()})
-  $$('[data-lr]').forEach(b=>b.onclick=()=>{const p=R.parses[+b.dataset.lr];versus('log',S.setup,['Warcraft Logs','log',`${bossName(p.boss)}, rank ${p.rank}`,{...clone(S.setup),gear:clone(p.gear),talents:p.talents||S.setup.talents}])})
-  $$('[data-lg]').forEach(b=>b.onclick=()=>{const p=R.parses[+b.dataset.lg];S.setup.gear=clone(p.gear);if(p.talents)S.setup.talents=p.talents;D={};changed(false);U.tab='Gear';draw();scrollTo(0,0)})
-}
-const INK='#9db0ad',GRID='#31434a',REAL='#e8761a',SIM='#4a9fd4'
-const nice=x=>{const p=10**Math.floor(Math.log10(x));return[1,2,2.5,5,10].map(k=>k*p).find(k=>k>=x)}
-function tipOn(c,find){c.onpointermove=e=>{const r=c.getBoundingClientRect(),t=find(e.clientX-r.left,e.clientY-r.top);if(!t){c.removeAttribute('data-tip');hideTip();return}c.dataset.tip=t;tipEl=null;showTip(c,e.clientX,e.clientY);e.stopPropagation()};c.onpointerleave=()=>{c.removeAttribute('data-tip');hideTip()}}
-function drawHist(v,hit){
-  const c=$('#lh'),[g,w,h]=ctx(c),you=last?.dps,lo0=Math.min(v[0],you||1e9),hi0=Math.max(v.at(-1),you||0),st=nice(Math.max(1,(hi0-lo0))/Math.min(24,Math.max(6,Math.sqrt(v.length)*1.6))),lo=Math.floor(lo0/st)*st,n=Math.floor((hi0-lo)/st)+1,b=Array(n).fill(0)
-  v.forEach(x=>b[Math.floor((x-lo)/st)]++);const m=Math.max(...b),H=h-40,X=x=>(x-lo)/(n*st)*w,Y=k=>20+H-H*k/m
-  g.font='12px sans-serif';g.fillStyle=GRID;g.fillRect(0,20+H,w,1);g.fillStyle=REAL;b.forEach((k,i)=>{if(k)g.fillRect(X(lo+i*st)+1,Y(k),w/n-2,20+H-Y(k))})
-  g.fillStyle=INK;g.textBaseline='top';g.textAlign='center';const t=nice(n*st/Math.max(3,w/90));for(let x=Math.ceil(lo/t)*t;x<=lo+n*st;x+=t)if(X(x)>14&&X(x)<w-14)g.fillText(x,X(x),26+H)
-  const mark=(x,l,col,y)=>{g.fillStyle=col;g.fillRect(X(x)-1,y+14,2,20+H-y-14);g.fillStyle='#e8eeec';const W=g.measureText(l).width;g.textAlign='left';g.fillText(l,Math.min(w-W,Math.max(0,X(x)-W/2)),y)}
-  const mid=q(v,.5),near=you&&Math.abs(X(you)-X(mid))<150;mark(mid,`median ${mid.toFixed(0)}`,'#e8eeec',near&&0);if(you)mark(you,`you, simulated ${you.toFixed(0)}`,SIM,near?14:0)
-  tipOn(c,x=>{const i=Math.floor(x/w*n);return b[i]===undefined?'':`${+(lo+i*st).toFixed(1)} to ${+(lo+(i+1)*st).toFixed(1)} DPS: ${b[i]} parse${b[i]==1?'':'s'}`})
-}
-function drawDots(all,hit){
-  const c=$('#ls'),[g,w,h]=ctx(c),p=all.filter(x=>x.sim),on=new Set(hit),v=p.flatMap(x=>[x.sim,x.dps]);if(!p.length)return
-  const xs=asc(p.map(x=>x.sim)),ys=asc(p.map(x=>x.dps)),x0=q(xs,.005)*.97,x1=xs.at(-1)*1.02,y0=ys[0]*.95,y1=ys.at(-1)*1.03,L=42,B=h-30,X=x=>L+(x-x0)/(x1-x0)*(w-L-4),Y=y=>B-(y-y0)/(y1-y0)*(B-6)
-  g.font='12px sans-serif';g.fillStyle=INK;g.textBaseline='middle';g.textAlign='right';let t=nice((y1-y0)/4);for(let y=Math.ceil(y0/t)*t;y<y1;y+=t){g.fillStyle=GRID;g.fillRect(L,Y(y),w-L,1);g.fillStyle=INK;g.fillText(y,L-6,Y(y))}
-  g.textAlign='center';g.textBaseline='top';t=nice((x1-x0)/Math.max(3,w/100));for(let x=Math.ceil(x0/t)*t;x<x1;x+=t)if(X(x)<w-60)g.fillText(x,X(x),B+6);g.textAlign='right';g.fillText('simulated',w,B+6)
-  g.save();g.beginPath();g.rect(L,0,w-L,B);g.clip();g.fillStyle='#6d8086';for(const x of p)if(!on.has(x)){g.globalAlpha=.45;g.beginPath();g.arc(X(x.sim),Y(x.dps),2.2,0,7);g.fill()}g.globalAlpha=1
-  g.strokeStyle='#e8eeec';g.setLineDash([5,4]);g.beginPath();g.moveTo(X(x0),Y(x0));g.lineTo(X(x1),Y(x1));g.stroke();g.setLineDash([])
-  for(const x of hit)if(x.sim){g.fillStyle=REAL;g.beginPath();g.arc(X(x.sim),Y(x.dps),hit.length>300?2.6:3.6,0,7);g.fill();if(hit.length<=300){g.strokeStyle='#1a2426';g.lineWidth=1;g.stroke()}}
-  g.restore();c.parentElement.querySelector('.key')?.remove();c.insertAdjacentHTML('afterend',`<div class="key small dim"><span><i style="background:${REAL}"></i>gear like yours</span><span><i style="background:#6d8086"></i>all other parses</span><span><i class="dash"></i>real equals simulated</span></div>`)
-  tipOn(c,(x,y)=>{let b=null,d=196;for(const s of p){const k=(X(s.sim)-x)**2+(Y(s.dps)-y)**2;if(k<d){d=k;b=s}}return b?`<div class="nm">${esc(bossName(b.boss))}</div>${b.dps.toFixed(0)} DPS, simulated ${b.sim.toFixed(0)}<br>${mins(b.len)} long, ${b.same} of your items`:''})
-}
-
 // ------------------------------------------------------------ game data
 let G=null,gTimer=null
 const day=t=>new Date(t*1000).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})
@@ -1517,7 +1402,7 @@ async function dataState(){
 function dataBox(){
   if(WEB){
     $('#dlg').innerHTML=`<h2>Game data</h2><p>Items, enchants, sets, consumables and the numbers of the ${ME.one}'s abilities, talents and raid buffs come from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a>, which follows the hotfixes of the game. This page looks for changes there every three hours and updates itself once they pass its tests.</p><p>In use: data from ${day(G.made)}.</p>
-    <h3>The version for your computer</h3><p>This page simulates in your browser, on ${INFO.cores} core${INFO.cores>1?'s':''}. The <a href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener">program</a> gives the same results about four times faster. It can also compare you with real logs and check itself against wowsims.</p><p class="small dim">Your character is kept in this browser only. Not affiliated with Blizzard Entertainment.</p><button data-x>Close</button>`
+    <h3>The version for your computer</h3><p>This page simulates in your browser, on ${INFO.cores} core${INFO.cores>1?'s':''}. The <a href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener">program</a> gives the same results about four times faster. It can also check itself against wowsims.</p><p class="small dim">Your character is kept in this browser only. Not affiliated with Blizzard Entertainment.</p><button data-x>Close</button>`
     if(!$('#dlg').open)$('#dlg').showModal();return
   }
   const j=G.job,c=j.check,off=c?c.rows.map(r=>r.here/r.there-1):[],worst=c?Math.max(...off.map(Math.abs)):0,ok=c&&c.rows.every((r,i)=>Math.abs(off[i])<.003+3*r.se/r.there),was=$('#gdlg')?.closest('dialog').scrollTop||0

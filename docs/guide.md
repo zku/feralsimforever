@@ -9,7 +9,6 @@ What the tabs and buttons do, in more detail than the [readme](../README.md).
 - [How well do you play?](#how-well-do-you-play)
 - [Boss, type and biome](#boss-type-and-biome)
 - [Raid](#raid)
-- [Real logs](#real-logs)
 - [New game data](#new-game-data)
 
 The addon has [its own page](../addon/README.md).
@@ -46,8 +45,7 @@ A number like +12 DPS does not say why. This table does: it plays both character
 
 - *Why?* beside the difference your last change made, on the right of every tab,
 - *Why?* beside each result of *Find the best*,
-- *Compare* beside the breakdown, against another rotation, other talents or a character you saved,
-- *Compare* beside a parse in *Real logs*.
+- *Compare* beside the breakdown, against another rotation, other talents or a character you saved.
 
 One sentence names what gains and what loses most, and whether that is because it is used more often or hits harder. Below it every ability has its DPS on both sides, how often it is used and what one use does. Differences too small to be sure of are added up in one line, so the lines always add up to the total. Then follow uptimes, procs, wasted resources and stats, only those that differ. *Use the other* takes the other character over.
 
@@ -75,17 +73,6 @@ The tab *Raid* shows the 23 bosses with their items above them, as high as the D
 - **What to wear**: takes what you wear and the items on your list, and first finds the best set for a fight without type and biome, one swap after the other. It starts from what you wear and from every set bonus you could put together. From there it does the same for every boss, and takes back what is worth less than 1 DPS there. Items from the list are tried with the enchant you wear in that slot.
 
 *Copy for the addon* takes the sets into the game.
-
-## Real logs
-
-Feral rankings from Warcraft Logs, matched to your gear: how their DPS is spread, which talents they ran, and how much of the simulated DPS they reached. Only in the program, not in the browser version.
-
-The tab asks once for a Warcraft Logs API client ID and secret, which are free: create a client at <https://www.warcraftlogs.com/api/clients/> and opt in to the new API limits at <https://forever.warcraftlogs.com/profile>. Key and parses stay on your computer, in `%APPDATA%\feralsim` on Windows and `~/.config/feralsim` elsewhere. Requests go through the `curl` that Windows, macOS and Linux bring along.
-
-- Every parse is simulated with its own gear, enchants, talents and fight length, and with your race, buffs, consumables, fight settings and rotation (or Adaptive, whichever does more), because rankings do not say what each raid had. Suffixes of random items ("of the Tiger") are not in the rankings, so those items are simulated without them.
-- Expect real DPS below the simulated: moving, target swaps, late buffs and lag are not simulated. Above 100% means the fight itself adds damage.
-- Rankings hold the best kill of each player, so they are better than an average evening.
-- The format was taken from the API's schema and from open source tools that read Forever logs, and tested against a stand-in, not against the live site. `sample.json` in that folder keeps the start of the first answer, without names, in case something does not fit.
 
 ## New game data
 

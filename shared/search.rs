@@ -843,8 +843,7 @@ fn blank() -> Item { serde_json::from_str(r#"{"id":0,"n":"","s":"","il":0,"q":0}
 
 // ------------------------------------------------------------------------------------------------- talents
 #[derive(Clone, Deserialize)]
-pub struct Tal { pub n: String, pub r: u32, pub m: u32, #[serde(default)] pub p: Option<usize>, /// trait definition and spell, for talents read from logs
-    #[serde(default)] pub def: u32, #[serde(default)] pub spell: u32 }
+pub struct Tal { pub n: String, pub r: u32, pub m: u32, #[serde(default)] pub p: Option<usize> }
 #[derive(Clone, Deserialize)]
 pub struct Tree { pub t: Vec<Tal> }
 pub fn trees() -> &'static Vec<Tree> { &crate::data::data().trees }

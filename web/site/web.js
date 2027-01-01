@@ -79,7 +79,7 @@
         const now = await fetch(base + 'version.txt', { cache: 'no-store' }).then(r => r.ok ? r.text() : '', () => '')
         return { made: now && now.trim() != v ? -1 : info.made, job: {}, log: [] }
       }
-      if (/^(logs|data)(\/|$)/.test(path)) throw Error('This needs the version that runs on your computer.')
+      if (/^data(\/|$)/.test(path)) throw Error('This needs the version that runs on your computer.')
       if (path == 'bulk') queue = queue.filter(q => q.rank != SEARCH) // the search before it is over
       const r = JSON.parse(await lead.ask({ do: 'call', path, body }))
       return path == 'info' ? { ...r, cores } : r
