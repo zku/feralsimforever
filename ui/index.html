@@ -38,9 +38,9 @@ header{display:flex;align-items:center;gap:20px;padding:0 max(18px,calc(50% - 90
 header .logo{display:flex;align-items:center;gap:9px;font-size:18px;font-weight:600;letter-spacing:-.01em} header nav{display:flex;gap:2px;flex-wrap:wrap}
 nav button{min-height:0;background:none;border:0;border-bottom:3px solid transparent;border-radius:0;padding:13px 12px 10px;color:var(--dim)} nav button:hover{color:var(--text);background:none}
 nav button[aria-selected=true]{color:var(--text);border-color:var(--druid)}
-@media(max-width:1440px){#cls a{min-width:0;gap:6px;padding-right:7px}} @media(max-width:1330px){header .end{gap:4px 8px}header .end button{padding-left:8px;padding-right:8px}nav button{padding-left:7px!important;padding-right:7px!important}header{gap:10px!important}}
+@media(max-width:1640px){#cls a{min-width:0;gap:6px;padding-right:7px}} @media(max-width:1330px){header .end{gap:4px 8px}header .end button{padding-left:8px;padding-right:8px}nav button{padding-left:7px!important;padding-right:7px!important}header{gap:10px!important}}
 @media(max-width:1760px){header .credit,header #cores{display:none} header{gap:14px} nav button{padding-left:9px;padding-right:9px}}
-header .end{margin-left:auto;display:flex;gap:4px 12px;align-items:center;padding:7px 0;white-space:nowrap} @media(max-width:760px){body>header{position:static;gap:0 20px;padding:8px 14px 0}header .end{flex-wrap:wrap;margin-left:0}}
+@media(min-width:761px) and (max-width:1500px){header .spare{display:none}} header .end{margin-left:auto;display:flex;gap:4px 12px;align-items:center;padding:7px 0;white-space:nowrap} @media(max-width:760px){body>header{position:static;gap:0 20px;padding:8px 14px 0}header .end{flex-wrap:wrap;margin-left:0}}
 /* one grid for every tab: 16px between boxes, 8px between tiles, controls 36px high; on a wide screen it stands in the middle */
 body{padding-bottom:var(--foot)} body>footer{position:fixed;left:0;right:0;bottom:0;z-index:4;display:grid;place-items:center;height:var(--foot);box-sizing:border-box;padding:0 12px;background:var(--bg);border-top:1px solid var(--line);color:var(--dim);font-size:12px;line-height:1.25;text-align:center;text-wrap:balance} @media(max-width:480px){:root{--foot:36px}}
 main{max-width:1832px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1fr) 372px;gap:16px;align-items:start;padding:16px}
@@ -187,7 +187,7 @@ dialog{background:var(--pane);color:var(--text);border:1px solid #4d6368;border-
 </style>
 </head>
 <body>
-<header><div class="logo">feralsim</div><nav id="cls" aria-label="Class"></nav><nav role="tablist" id="nav"></nav><div class="end"><a id="code" class="dim small" href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener" hidden>Code on GitHub</a><span class="dim small credit" title="Game data and mechanics">Based on <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a></span><span id="cores" class="dim small"></span><button id="gd" class="bare small"></button><button id="reset">Reset</button><button id="io">Import</button><button id="ex">Export</button></div></header>
+<header><div class="logo">feralsim</div><nav id="cls" aria-label="Class"></nav><nav role="tablist" id="nav"></nav><div class="end"><a id="guide" class="dim small" href="https://github.com/zku/feralsimforever/blob/main/docs/guide.md" target="_blank" rel="noopener">Guide</a><a id="code" class="dim small" href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener">GitHub</a><span class="dim small credit" title="Game data and mechanics">Based on <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a></span><span id="cores" class="dim small"></span><button id="gd" class="bare small"></button><button id="reset">Reset</button><button id="io">Import</button><button id="ex">Export</button></div></header>
 <main><section id="tab"></section><aside id="side"></aside></main>
 <footer>© 2026–2027 Riotdog, made with Claude, not affiliated with Blizzard Entertainment</footer>
 <dialog id="dlg"></dialog><div id="tip" role="tooltip"></div>
@@ -197,7 +197,9 @@ const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelect
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
 // the version for browsers brings its own answers (web/site/web.js), otherwise the program on this computer gives them
 const WEB=window.feralWeb
-if(WEB)document.getElementById('code').hidden=false
+if(!WEB)document.getElementById('code').className+=' spare'
+/// A link to one of the texts on GitHub.
+const readMore=(file,t)=>`<a href="https://github.com/zku/feralsimforever/blob/main/${file}" target="_blank" rel="noopener">${t}</a>`
 const api=WEB?.api||(async(p,b)=>{const r=await fetch((CAT?'/api/':`/api/${CLASS}/`)+p,b===undefined?{}:{method:'POST',body:JSON.stringify(b)});const j=await r.json();if(!r.ok)throw Error(j.error||r.statusText);return j})
 const clone=x=>JSON.parse(JSON.stringify(x)), sign=(x,n=1)=>(x>=0?'+':'−')+Math.abs(x).toFixed(n), big=n=>n>=1e6?(n/1e6).toFixed(n>=1e7?0:1).replace('.0','')+' million':Math.round(n).toLocaleString('en-US')
 /// What the page says about each class, and what is particular to it: classes/*/page.js.
@@ -545,7 +547,9 @@ $('#dlg').onclick=e=>{if(e.target.closest('[data-x]')||e.target==$('#dlg'))$('#d
 // ------------------------------------------------------------ tabs
 const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fightTab,'Find the best':bulkTab,Raid:raidTab,'Real logs':logTab}
 if(WEB)delete TABS['Real logs'] // needs a key that must not leave the computer
-function draw(){$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()
+/// Where the guide explains a tab.
+const GUIDE={Gear:'your-character',Talents:'your-character',Rotation:'rotations','Fight and buffs':'boss-type-and-biome','Find the best':'find-the-best',Raid:'raid','Real logs':'real-logs'}
+function draw(){$('#guide').href=$('#guide').href.split('#')[0]+'#'+GUIDE[U.tab];$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()
   // what was changed on another tab counts here too: numbers from before go, unless a simulation is under way that brings new ones
   if(U.tab=='Gear'&&simmed==JSON.stringify(S.setup)){races();if(rankedFor!=simmed){D={};list();deltas()}}
 }
@@ -728,7 +732,7 @@ function rotTab(){
   <section class="panel" id="ez" hidden></section>
   <div class="rot"><section class="panel"><h2>In plain words</h2><p class="dim small">At every moment you press the first thing in this list that applies. ${ME.checked||'Energy costs, cooldowns and standing behind the boss are checked on their own.'}</p><ol id="plain" class="says"></ol></section>
   <section class="panel"><h2>The same as text, to edit</h2><p class="dim small">Every change is simulated as you type.</p><div class="ed"><pre id="hl" aria-hidden="true"></pre><textarea id="apl" spellcheck="false" aria-label="Rotation"></textarea></div><p id="msg" class="small" style="min-height:1.5em"></p></section></div>
-  ${ME.lessons||''}
+  ${ME.lessons?ME.lessons.replace(/<\/section>$/,`<p class="small" style="margin:14px 0 0">${readMore(`research/${CLASS}.md`,'All of it, and how close this simulator is to wowsims')}</p></section>`):''}
   <section class="panel"><h2>How to write one</h2><p>A line is an action, then <code>if</code> and a condition; the first line whose condition holds is pressed. <code>let name = value</code> gives a number or a condition a name. A named number stays what you set it to, the fight does not change it; Tune the numbers searches for better ones. Everything after <code>#</code> is a note.</p>
   <table class="small words">${ME.help.concat([['Actions',ME.sayActions],['Constants',ME.consts]]).map(([a,b],i)=>`<tr><td>${i<ME.help.length?`<code>${a}</code>`:a}</td><td>${b}</td></tr>`).join('')}</table></section></div>`
   const a=$('#apl');a.value=S.setup.apl;let t;const fade=()=>$$('#hl .ln').forEach(x=>x.classList.toggle('off',a.value==S.setup.apl&&OFF.has(+x.dataset.n))),paint=()=>{$('#hl').innerHTML=colour(a.value)+'\n '};paint()
@@ -988,7 +992,7 @@ function bossPanel(){
   const of=x=>face(x[0],x[1],portrait(x))
   const hand=face(0,'Set by hand','<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M5 8h8M17 8h2M5 16h2M11 16h8"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>')
   const worn=[...new Set(s.gear.map(g=>I[g.id]).filter(i=>hereMore(i)).map(i=>i.n))],box=n=>`<label><input type="checkbox" data-place="${n}" ${(e.areas||0)>>n-1&1?'checked':''}>${PLACE[n]}</label>`
-  el.innerHTML=`<h2 class="head">Boss<span>${esc(b?b.name:'Set by hand')}</span></h2><p class="dim small">Some items do more against one type of creature or in one kind of place. Choose the boss and they count, here and in every ranking.</p>
+  el.innerHTML=`<h2 class="head">Boss<span>${esc(b?b.name:'Set by hand')}</span></h2><p class="dim small">Some items do more against one type of creature or in one kind of place. Choose the boss and they count, here and in every ranking. ${readMore('research/bosses.md','How we know what each boss is')}</p>
   <div class="raids">${RAIDS.map(([z,l],n)=>`<div role="group" aria-label="${esc(z)}"><h3>${esc(z)}</h3><div>${l.map(of).join('')}</div></div>`).join('')}<div role="group" aria-label="Any other fight"><h3>Any other fight</h3><div>${hand}</div></div></div>
   <div class="spot"><div class="fields"><label>Type<select id="mtype">${TYPE.map((n,i)=>`<option value="${i}" ${i==e.mob_type?'selected':''}>${n}</option>`).join('')}</select></label>
   <label>Subtype<select id="mkind" ${kinds.length?'':'disabled'}><option value="0">None</option>${kinds.map(k=>[KINDS[k],k]).sort((a,b)=>a[0]<b[0]?-1:1).map(([n,k])=>`<option value="${k}" ${k==e.family?'selected':''}>${n}</option>`).join('')}</select></label><button id="nowhere" ${e.mob_type||e.family||e.areas?'':'disabled'}>Clear all</button></div>
@@ -1691,7 +1695,7 @@ function partText(k,s){
 $('#ex').onclick=()=>{
   const b0=BOSS[S.setup.encounter.boss]
   $('#dlg').innerHTML=`<h2>Export</h2><p>Your whole character with rotation, buffs and fight, to keep or to share. Import takes it back.</p><div class="row"><button id="ioc">Copy my character</button></div><details style="margin-top:10px"><summary>Show it as text</summary><textarea id="iox" rows="8" readonly aria-label="Your character as text"></textarea></details>
-  <h2 style="margin-top:22px">Rankings for the game</h2><p>The <a href="https://zku.github.io/feralsimforever/FeralSim.zip">feralsim addon</a> shows on every item how much DPS it would add for this character, and where it ranks. This tries every item in every slot, ${b0?`against ${esc(b0.name)}`:'against no boss in particular'}; you choose the boss under Fight and buffs.</p><div id="iaw"></div><div class="row"><button class="go" id="iar">Rank every item</button><span class="dim small" id="iap" aria-live="polite"></span><button data-x style="margin-left:auto">Close</button></div>`
+  <h2 style="margin-top:22px">Rankings for the game</h2><p>The <a href="https://zku.github.io/feralsimforever/FeralSim.zip">feralsim addon</a> shows on every item how much DPS it would add for this character, and where it ranks. This tries every item in every slot, ${b0?`against ${esc(b0.name)}`:'against no boss in particular'}; you choose the boss under Fight and buffs. ${readMore('addon/README.md','How to install and use it')}</p><div id="iaw"></div><div class="row"><button class="go" id="iar">Rank every item</button><span class="dim small" id="iap" aria-live="polite"></span><button data-x style="margin-left:auto">Close</button></div>`
   $('#iox').value=JSON.stringify(S.setup,null,1);$('#dlg').showModal();$('#iar').focus()
   $('#ioc').onclick=async()=>{const b=$('#ioc');try{await navigator.clipboard.writeText($('#iox').value);b.textContent='Copied'}catch{$('#dlg details').open=true;$('#iox').select();b.textContent='Copy the marked text'}}
   let ranked='';$('#iar').onclick=async()=>{

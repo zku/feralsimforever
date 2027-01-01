@@ -42,6 +42,8 @@ try {
   await page.evaluate("S.setup.gear[12]={id:11815,ench:0,sfx:0};S.setup.gear[13]={id:0,ench:0,sfx:0};changed()"); const plain = await dps()
   await page.selectOption('#mtype', '6'); await page.selectOption('#mkind', { label: 'Dwarf' }); const dwarf = await dps()
   need(dwarf > plain && (await page.innerText('#stronger')).includes('Hand of Justice'), `Hand of Justice is better against a dwarf: ${plain}, ${dwarf}`)
+  const docs = await page.evaluate("[$('#guide').href,...$$('#boss a').map(a=>a.href)]")
+  need(docs[0].endsWith('docs/guide.md#boss-type-and-biome') && docs[1].endsWith('research/bosses.md'), 'links to the guide and the research')
   // a boss that is changed on this tab changes the ranking on the other one
   const tusk = async () => { await page.click('#nav button:has-text("Gear")'); await page.waitForFunction("rankedFor==JSON.stringify(S.setup)&&D[280573]!==undefined", null, { timeout: 60000 }); return page.evaluate("[D[280573],$('.ranked').textContent].join(' ')") }
   await page.click('#nav button:has-text("Gear")'); await page.click('.slot[data-s="13"]')
