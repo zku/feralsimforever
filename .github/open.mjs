@@ -102,9 +102,12 @@ try {
   need(await page.evaluate('!J.v.error&&J.v.rows.length>1&&J.v.rows.every(r=>r.gear[9].ench==8737)'), 'a search keeps its rules')
   need(await page.evaluate('J.v.rows.every(r=>r.gear.every((g,k)=>g.ench==S.setup.gear[k].ench||(EN(g.ench,k)?.ph||1)<=1))'), 'and takes no enchant that is not in the game yet')
   await page.evaluate("Object.assign(S.bulk,{lock:[],must:{talents:[],items:[],enchants:[],stats:[]}});addItems(DB.items.filter(i=>i.s=='trinket'&&i.ph<=1&&fits(i,12)&&i.id!=S.setup.gear[12].id&&i.id!=S.setup.gear[13].id).slice(0,3).map(i=>i.id));bulkTab()")
-  await page.selectOption('#mph', 'list'); await page.click('#run')
+  // what was chosen for all items does not go on working unseen once only the list counts
+  await page.selectOption('#mph', '9'); await page.selectOption('#mph', 'list'); await page.check('#fe'); await page.click('#run')
   await page.waitForFunction('J?.v?.done', null, { timeout: 120000 })
   need(await page.evaluate('!J.v.error&&J.v.rows.length>3&&J.v.rows.every(r=>r.gear.every((g,k)=>k>9&&k<14||g.id==S.setup.gear[k].id))'), 'a search among the items on the list touches no other')
+  need(await page.evaluate('J.v.rows.every(r=>r.gear.every((g,k)=>g.ench==S.setup.gear[k].ench||(EN(g.ench,k)?.ph||1)<=1))'), 'nor an enchant that is not in the game yet')
+  await page.evaluate('S.bulk.phase=1;save()')
   await page.click('#nav button:has-text("Rotation")'); await page.click('#easy'); await page.waitForFunction('EZ?.v?.fights>4e5||EZ?.v?.done', null, { timeout: 120000 })
   // the Stop button stays the same one while the search goes on, or clicks get lost; it can also be over before the click
   if (!await page.evaluate('EZ.v.done')) {
