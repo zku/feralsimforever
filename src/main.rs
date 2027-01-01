@@ -9,12 +9,14 @@ feralsim bench [fights] [setup.json]
 feralsim rotations [setup.json]
 feralsim tune rotation.apl [setup.json]
 feralsim update   fetch newer game data
-feralsim verify [setup.json]   compare with the newest wowsims release";
+feralsim verify [setup.json]   compare the DPS with the newest wowsims release
+feralsim speed   compare the speed with it
+With a class in front (druid, rogue or paladin), such as `feralsim rogue speed`, a command is for that class.";
 
 fn main() {
     let mut a: Vec<String> = std::env::args().collect();
     for c in &CLASSES { (c.load)() }
-    // `feralsim rogue <command>` is the same command for the rogue
+    // `feralsim rogue <command>` is the same command for that class
     let named = a.get(1).and_then(|x| CLASSES.iter().find(|c| c.name == x));
     if named.is_some() { a.remove(1); }
     if (named.unwrap_or(&CLASSES[0]).run)(&a) { return }

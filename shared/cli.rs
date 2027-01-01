@@ -46,6 +46,9 @@ pub fn run(a: &[String]) -> bool {
         Some("reference") => { // reference [file]: the test characters, simulated again by the newest wowsims
             match update::reference(a.get(2).unwrap_or(&format!("{}/reference.json", class::DATA))) { Ok(t) => println!("{t}"), Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
         }
+        Some("speed") => { // speed: fights a second on one core, here and in the newest wowsims
+            match update::speed() { Ok(t) => println!("{t}"), Err(e) => { eprintln!("{e}"); std::process::exit(1) } }
+        }
         Some("verify") => { // verify [setup.json]: against the newest wowsims release
             match update::verify(a.get(2).map(|_| load(a.get(2)))) {
                 Ok(v) => { println!("wowsims {}", v["version"].as_str().unwrap_or("")); for r in v["rows"].as_array().unwrap() { let (x, y) = (r["here"].as_f64().unwrap(), r["there"].as_f64().unwrap()); println!("{:<32} here {x:8.2}  wowsims {y:8.2}  {:+.2}%", r["name"].as_str().unwrap(), (x / y - 1.0) * 100.0) } }

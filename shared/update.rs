@@ -195,7 +195,7 @@ pub fn reset() -> Result<Value, String> {
 
 // ------------------------------------------------------------------------------------------------- against wowsims
 /// The newest release of wowsims' command line program.
-struct Wowsims { at: PathBuf, exe: PathBuf, version: String }
+struct Wowsims { at: PathBuf, exe: PathBuf, version: String, /** held to one core, to compare speeds */ alone: bool }
 impl Wowsims {
     fn newest() -> Result<Wowsims, String> {
         let at = dir().join("wowsimcli");
@@ -211,7 +211,7 @@ impl Wowsims {
         let exe = at.join(if cfg!(windows) { "wowsimcli.exe" } else { "wowsimcli" });
         let version = Command::new(&exe).arg("version").output().map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string()).unwrap_or_default();
         let _ = std::fs::remove_file(&zip);
-        Ok(Wowsims { at, exe, version })
+        Ok(Wowsims { at, exe, version, alone: false })
     }
     /// DPS of a character with the Adaptive rotation, and its standard error.
     fn ask(&self, s: &Setup, fights: u64) -> Result<(f64, f64), String> {
@@ -231,7 +231,9 @@ impl Wowsims {
         let (i, o) = (at.join("in.json"), at.join("out.json"));
         std::fs::write(&i, q.to_string()).map_err(|e| e.to_string())?;
         let _ = std::fs::remove_file(&o);
-        let r = Command::new(exe).arg("sim").arg("--infile").arg(&i).arg("--outfile").arg(&o).output().map_err(|e| format!("cannot run wowsims: {e}"))?;
+        let mut c = Command::new(exe);
+        if self.alone { c.env("GOMAXPROCS", "1"); }
+        let r = c.arg("sim").arg("--infile").arg(&i).arg("--outfile").arg(&o).output().map_err(|e| format!("cannot run wowsims: {e}"))?;
         let t: Value = std::fs::read_to_string(&o).ok().and_then(|t| serde_json::from_str(&t).ok()).ok_or_else(|| format!("wowsims gave no result: {}", String::from_utf8_lossy(&r.stderr).trim().chars().take(300).collect::<String>()))?;
         let d = &t["raidMetrics"]["dps"];
         let Some(there) = d["avg"].as_f64() else { return Err(format!("wowsims gave no result: {}", t["error"])) };
@@ -250,6 +252,33 @@ pub fn take(to: &str) -> Result<Option<String>, String> {
     for (h, v) in [("Abilities, talents and buffs", &c.spells), ("Changed, but not read by the simulator", &c.unread), ("Items", &c.items)] { if !v.is_empty() { o += &format!("{h}\n{}\n", v.iter().map(|x| format!("- {x}\n")).collect::<String>()) } }
     if c.more > 0 { o += &format!("and {} more items\n", c.more) }
     Ok(Some(if o.is_empty() { "Texts or icons only\n".into() } else { o }))
+}
+/// Fights a second on one core, here and in the newest wowsims, for the default character of the class with the Adaptive
+/// rotation. The time wowsims needs to start is left out: it is timed with few and with many fights.
+pub fn speed() -> Result<String, String> {
+    let mut wow = Wowsims::newest()?; wow.alone = true;
+    let mut s = presets::default_setup();
+    s.apl = presets::ADAPTIVE.into(); crate::class::as_wowsims(&mut s);
+    let time = |n: u64| { let t = std::time::Instant::now(); wow.ask(&s, n).map(|r| (t.elapsed().as_secs_f64(), r)) };
+    time(100)?; // the first start reads the file from the disk
+    let (few, many) = (1000, 9000);
+    let mut there = (0f64, 0f64, 0f64); // fights a second, DPS, spread of one fight
+    for _ in 0..3 { let ((a, _), (b, (dps, se))) = (time(few)?, time(many)?); there = (there.0.max((many - few) as f64 / (b - a)), dps, se * (many as f64).sqrt()) }
+    let f = Fighter::new(&s)?; let r = Ready::new(&f);
+    let row = |what: &str, (rate, dps, sd): (f64, f64, f64)| format!("{what:<34}{rate:>9.0} fights/s   {dps:8.2} DPS   spread of one fight {sd:5.1}\n");
+    let (n, mut lanes, mut exact) = (400_000u64, (0f64, 0f64, 0f64), (0f64, 0f64, 0f64));
+    for _ in 0..3 {
+        let (t, mut m, mut q) = (std::time::Instant::now(), 0f64, 0f64);
+        r.batches(1, 0, n / 16, |_, x| { m += x as f64; q += (x as f64).powi(2) });
+        let (rate, k) = (n as f64 / t.elapsed().as_secs_f64(), (n / 16) as f64);
+        lanes = (lanes.0.max(rate), m / k, ((q / k - (m / k).powi(2)) * 16.0).sqrt());
+        let (t, k, mut m, mut q) = (std::time::Instant::now(), (n / 4) as f64, 0f64, 0f64);
+        r.exact(1, 0, n / 4, &mut crate::engine::Detail::default(), &mut [0.0; crate::engine::NA], |x| { m += x as f64; q += (x as f64).powi(2) });
+        exact = (exact.0.max(k / t.elapsed().as_secs_f64()), m / k, (q / k - (m / k).powi(2)).sqrt());
+    }
+    Ok(format!("{}, {} s, one core, best of 3\n{}{}{}{:.0} times the fights, {:.0} times as fast to the same error bar", crate::class::NAME, s.encounter.duration,
+        row("feralsim, sixteen at a time", lanes), row("feralsim, every hit rolled", exact), row(&format!("wowsims {}", wow.version), there),
+        lanes.0 / there.0, lanes.0 / there.0 * (there.2 / lanes.2).powi(2)))
 }
 /// For the repository: lets the newest wowsims simulate the characters of the reference file again.
 pub fn reference(file: &str) -> Result<String, String> {
