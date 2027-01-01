@@ -788,7 +788,10 @@ async function easier(){
 }
 function easy(){
   const el=$('#ez');if(!el||!EZ)return;const v=EZ.v,b=EZ.base;el.hidden=false
-  if(!v||!v.done){el.innerHTML=`<h2>Easier to play</h2><p>${v?`Trying ${esc(v.phase)}. ${big(v.fights)} fights so far.`:'Starting.'} <button id="ezstop">Stop</button></p><div class="prog"><i style="width:${(100*(v?.progress||0)).toFixed(0)}%"></i></div>`;$('#ezstop').onclick=()=>api('stop/'+EZ.id,{});return}
+  if(!v||!v.done){
+    // only the words and the bar change while it runs: a button that is made anew all the time loses clicks
+    if($('#ezstop')?.dataset.of!=EZ.id){el.innerHTML=`<h2>Easier to play</h2><p><span></span> <button id="ezstop" data-of="${EZ.id}">Stop</button></p><div class="prog"><i></i></div>`;$('#ezstop').onclick=()=>api('stop/'+EZ.id,{})}
+    $('p span',el).textContent=v?`Trying ${v.phase}. ${big(v.fights)} fights so far.`:'Starting.';$('.prog i',el).style.width=`${(100*(v?.progress||0)).toFixed(0)}%`;return}
   if(v.error||!v.rows.length){el.innerHTML=`<h2>Easier to play</h2><p class="err">${esc(v.error||'Nothing was found.')}</p>`;return}
   const t=document.createElement('div');t.innerHTML=inWords(b.apl);const n=$$('li[data-n]:not(.off)',t).length,two=v.also.length>0
   const rows=v.rows.map((r,i)=>({n:r.apl.split('\n').length,t:r.apl,a:r.dps,b:two?v.also[i+1]:r.dps})),me={n,a:v.base.dps,b:two?v.also[0]:v.base.dps},score=r=>r.a+r.b
@@ -1312,7 +1315,11 @@ async function run(q,kind){
   U.tab='Find the best';J={kind,base:clone(S.setup),v:null,go:true};draw()
   try{const r=await api('bulk',{setup:S.setup,...q});J.id=r.id;clearTimeout(poll);tick()}catch(e){J=null;$('#res').innerHTML=`<p class="err">${esc(e.message)}</p>`}
 }
-async function tick(){if(!J)return;const id=J.id;try{const v=await api('bulk/'+id);if(!J||J.id!=id)return;J.v=v;if(U.tab=='Find the best')results();if(!v.done)poll=setTimeout(tick,180)}catch{poll=setTimeout(tick,800)}}
+// the results are not drawn anew between pressing and letting go of a button in them, or the click would be lost
+let held=false
+addEventListener('pointerdown',e=>{held=!!e.target.closest?.('#res')})
+for(const t of['pointerup','pointercancel'])addEventListener(t,()=>{if(held)setTimeout(()=>{held=false;if(J?.v&&U.tab=='Find the best')results()})})
+async function tick(){if(!J)return;const id=J.id;try{const v=await api('bulk/'+id);if(!J||J.id!=id)return;J.v=v;if(U.tab=='Find the best'&&!held)results();if(!v.done)poll=setTimeout(tick,180)}catch{poll=setTimeout(tick,800)}}
 const why={talents:'Talents',rotations:'Rotations',bulk:'Combinations'}
 function results(){
   const el=$('#res');if(!el||!J)return;const v=J.v;if(!v){el.innerHTML='<p>Starting.</p>';return}
