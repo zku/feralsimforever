@@ -82,6 +82,10 @@ try {
   await page.waitForFunction('PLAN&&!PLAN.run', null, { timeout: 180000 })
   need(await page.evaluate("PLAN.done&&!PLAN.err&&Object.keys(PLAN.rows).length==23&&PLAN.rows[3488].swaps.some(x=>x.g.id==280573)&&!PLAN.rows[3491].swaps.some(x=>x.g.id==280573)"), 'a trinket against demons is worn against the demons only')
   if (program) { const file = join(tmpdir(), `sets-${who}.txt`); writeFileSync(file, await page.evaluate('planText()')); console.log(execFileSync('lua5.1', ['addon/test_raid.lua', file], { encoding: 'utf8' }).trim()) }
+  // rings and trinkets have two slots each: the small picture and the tooltip say which one a swap is for
+  const tusk2 = page.locator('[data-col="3488"] .fly:has([data-i="280573"])'); need(await tusk2.locator('.was').count() == 1, 'a trinket above a boss shows the one it replaces')
+  await tusk2.scrollIntoViewIfNeeded(); await page.waitForTimeout(800); await tusk2.locator('.ic').hover() // scrolling hides a tooltip
+  need(/DPS as trinket [12]\s+instead of \S/.test(await page.innerText('#tip')), 'and names it')
   await page.click('[data-face="3488"]'); await page.click('#rwb'); await dps()
   need(await page.evaluate('S.setup.encounter.boss==3488&&S.setup.gear.some(g=>g.id==280573)&&PLAN.done'), 'and can be put on')
   await page.evaluate(x => { S.setup = JSON.parse(x); S.bulk.slots = LAB.map(() => []); S.bulk.only = false; changed() }, before); await dps()

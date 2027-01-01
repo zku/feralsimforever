@@ -70,7 +70,7 @@ The portraits are loaded from the picture server of Warcraft Logs; without them 
 The tab *Raid* shows the 23 bosses with their items above them, as high as the DPS they add.
 
 - **Loot by boss**: everything the raids drop is tried on your character, 512 fights each and 4,096 for what comes close to what you wear. Below each boss stands how many drops are better. *I have it* wears an item and keeps the old one on your list. Who drops what is from the data of wowsims/forever; Sonya Darkhallow's loot is in the Cache of the Warden there, Del'lynar Songwood's in Del'lynar's Effects.
-- **What to wear**: takes what you wear and the items on your list, and first finds the best set for a fight without type and biome, one swap after the other. It starts from what you wear and from every set bonus you could put together. From there it does the same for every boss, and takes back what is worth less than 1 DPS there. Items from the list are tried with the enchant you wear in that slot.
+- **What to wear**: takes what you wear and the items on your list, and first finds the best set for a fight without type and biome, one swap after the other. It starts from what you wear and from every set bonus you could put together. From there it does the same for every boss, and takes back what is worth less than 1 DPS there. Items from the list are tried with the enchant you wear in that slot. On a ring or trinket a small picture shows which of your two it replaces.
 
 *Copy for the addon* takes the sets into the game.
 

@@ -149,6 +149,7 @@ p.wide{max-width:none;margin-bottom:12px}
 .seg{display:inline-flex;gap:2px;margin:0 0 12px;padding:3px;background:var(--deep);border-radius:7px} .seg button{border-color:transparent;background:none;color:var(--dim);min-height:32px} .seg button[aria-pressed=true]{background:var(--raise);color:var(--text);border-color:var(--line)}
 .sky2{display:flex;flex-wrap:wrap;gap:18px 26px;margin:6px 0 10px} .sky2>div{max-width:100%} .sky2 h3{margin:0 0 4px;font-size:13px;font-weight:400;color:var(--dim)} .cols17{display:flex;flex-wrap:wrap;row-gap:12px} @media(max-width:700px){.cols17{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}} .col{flex:0 0 74px;text-align:center} .col small{display:block;color:var(--dim);font-size:11.5px;min-height:16px} .col .face{margin:0 auto;width:74px;min-height:104px;font-size:11.7px;letter-spacing:-.01em}
 .up{position:relative;margin:0 3px;background:linear-gradient(#0000,color-mix(in srgb,var(--deep) 75%,#0000));border-bottom:1px solid var(--line)} .up .ic{width:26px;height:26px;display:block} .fly{position:absolute;bottom:2px;left:calc(50% - 13px);transform:translate(var(--x),calc(-1*var(--y)));animation:fly .6s cubic-bezier(.2,.9,.3,1.15) var(--t) backwards} .up b{position:absolute;left:0;right:0;font-size:13px;line-height:1;color:var(--good);animation:show .3s .5s backwards}
+.was{position:absolute;right:-5px;bottom:-4px;width:15px;height:15px;border-radius:3px;overflow:hidden;background:#0c1314;box-shadow:0 0 0 1.5px #060a0b,0 0 0 2.5px var(--dim);pointer-events:none} .was img{width:100%;height:100%;display:block;filter:grayscale(.5) brightness(.85)} .was img.x{visibility:hidden}
 @keyframes fly{from{transform:translate(0,26px) scale(.5);opacity:0}} @keyframes show{from{opacity:0}} @keyframes turn{to{rotate:1turn}}
 .col.none .face{opacity:.5} .col.none .face:hover,.col.none .face[aria-pressed=true]{opacity:1} .col.busy .face>span{overflow:visible} .col.busy .face>span::after{content:'';position:absolute;inset:-5px;border-radius:50%;border:3px solid transparent;border-top-color:var(--druid);border-right-color:color-mix(in srgb,var(--druid) 45%,transparent);animation:turn .8s linear infinite} .col.busy img{border-radius:50%}
 .who{justify-content:flex-start;align-items:center} .who>span:last-child{margin-left:auto} .who .pic{position:relative;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;overflow:hidden;background:var(--deep)} .pic img{position:absolute;inset:0;width:100%;height:100%}
@@ -230,7 +231,7 @@ const icon=(n,cls='',at='')=>`<span class="ic ${cls}" ${at}>${pic(n)}</span>`
 // the database has no picture for the newest items: a typical one of their kind stands in
 const STAND={trinket:'inv_jewelry_talisman_05',Mace:'inv_hammer_02',Staff:'inv_staff_28',finger:'inv_jewelry_ring_40',hands:'inv_gauntlets_25',chest:'inv_chest_leather_07',neck:'inv_jewelry_necklace_08',legs:'inv_pants_06',Dagger:'inv_weapon_shortblade_15',head:'inv_helmet_09',back:'inv_misc_cape_18',feet:'inv_boots_08',waist:'inv_belt_17',wrist:'inv_bracer_09',Held:'inv_misc_book_06',shoulder:'inv_shoulder_02',Polearm:'inv_spear_08',Fist:'inv_misc_monsterclaw_04',ranged:{rogue:'inv_throwingknife_02',druid:'inv_relics_idolofferocity',paladin:'inv_relics_libramoftruth'}[CLASS],Shield:'inv_shield_04',Sword:'inv_sword_04',Axe:'inv_axe_01'}
 const itemPic=i=>i.ic||STAND[i.wt||i.s]
-const itemIcon=(g,cls='',k)=>g&&I[g.id]?icon(itemPic(I[g.id]),`${cls} f${I[g.id].q}`,`data-i="${g.id}" data-e="${g.ench||0}" data-x="${g.sfx||0}" ${k===undefined?'':`data-k="${k}"`}`):icon('',cls)
+const itemIcon=(g,cls='',k,more='')=>g&&I[g.id]?icon(itemPic(I[g.id]),`${cls} f${I[g.id].q}`,`data-i="${g.id}" data-e="${g.ench||0}" data-x="${g.sfx||0}" ${k===undefined?'':`data-k="${k}"`} ${more}`):icon('',cls)
 let TIP={items:{},sets:{},icons:{ability:{},buff:{},cons:{}}}
 /// A small link to the page of an item or spell on Wowhead.
 const wh=(kind,id,name)=>`<a class="wh" href="https://www.wowhead.com/forever/${kind}=${id}" target="_blank" rel="noopener noreferrer" aria-label="${esc(name)} on Wowhead" data-tip="Open on Wowhead"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 3H4a1.5 1.5 0 0 0-1.5 1.5V12A1.5 1.5 0 0 0 4 13.5h7.5A1.5 1.5 0 0 0 13 12V9.5M9.5 2.5h4v4M13.2 2.8 7.5 8.5"/></svg></a>`
@@ -266,10 +267,12 @@ function tipItem(id,ench,k,sx,own){
   if(i.note)L.push(`<div class="err">${esc(i.note)}</div>`)
   return L.map(l=>l[0]=='<'&&l.startsWith('<div')?l:`<div>${l}</div>`).join('')
 }
+/// What an item above a boss would add, and in whose place.
+const swapTip=d=>{const[id,sx]=d.was.split('.').map(Number);return`<hr><div class="good">${sign(+d.d)} DPS as ${LAB[d.k].toLowerCase()}</div><div>${I[id]?`instead of <span class="q${I[id].q}">${esc(I[id].n+sfn({id,sfx:sx}))}</span>`:'which is empty now'}</div>`}
 const tip=$('#tip');let tipEl=null
 function showTip(el,x,y){
   const d=el.dataset;let h=''
-  if(d.i&&I[d.i])h=tipItem(+d.i,+d.e||0,d.k===undefined?undefined:+d.k,+d.x||0,d.own!==undefined);else if(d.t&&T)h=tipTalent(d.t);else if(d.tip)h=d.tip
+  if(d.i&&I[d.i])h=tipItem(+d.i,+d.e||0,d.k===undefined?undefined:+d.k,+d.x||0,d.own!==undefined)+(d.was===undefined?'':swapTip(d));else if(d.t&&T)h=tipTalent(d.t);else if(d.tip)h=d.tip
   if(!h)return hideTip()
   if(tipEl!=el){tipEl=el;tip.innerHTML=h;tip.style.display='block'}
   const w=tip.offsetWidth,H=tip.offsetHeight;tip.style.left=Math.max(6,x+18+w>innerWidth?x-w-14:x+18)+'px';tip.style.top=Math.max(6,Math.min(y+14,innerHeight-H-8))+'px'
@@ -1183,7 +1186,7 @@ function skyline(el,of,sel,pickIt){
     // the best ones first, each beside or under what is there already
     for(const x of o.items.slice().sort((a,b)=>b.d-a.d).slice(0,12)){let y=Math.pow(Math.min(1,x.d/most),.75)*(H-S0-16),at=null;for(let n=0;n<40&&at===null;n++){for(const dx of[0,-14,14])if(!set.some(s=>Math.abs(s.y-y)<S0+2&&Math.abs(s.dx-dx)<S0+2)){at=dx;break}if(at===null)y-=6}if(y<-2)break;set.push({x,y,dx:at})}
     const b0=BOSS[b]&&RAIDS.flatMap(r=>r[1]).find(x=>x[0]==b)
-    return`<div class="col ${o.none?'none':''} ${o.busy?'busy':''}" data-col="${b}"><div class="up" style="height:${H}px">${set.map((s,n)=>`<span class="fly" style="--y:${s.y.toFixed(0)}px;--x:${s.dx}px;--t:${n*45}ms">${itemIcon(s.x.g,'',s.x.k)}</span>`).join('')}${set[0]&&!o.busy?`<b style="bottom:${(Math.max(...set.map(s=>s.y))+S0+3).toFixed(0)}px">${sign(o.total??set[0].x.d)}</b>`:''}</div>${b0?faceOf(b,b0[1],portrait(b0),false,'data-face'):faceOf(b,'Trash',TRASH,false,'data-face')}<small>${o.note||''}</small></div>`}
+    return`<div class="col ${o.none?'none':''} ${o.busy?'busy':''}" data-col="${b}"><div class="up" style="height:${H}px">${set.map((s,n)=>`<span class="fly" style="--y:${s.y.toFixed(0)}px;--x:${s.dx}px;--t:${n*45}ms">${itemIcon(s.x.g,'',s.x.k,`data-was="${s.x.was.id}.${s.x.was.sfx||0}" data-d="${s.x.d}"`)}${o.swap&&s.x.k>9&&s.x.k<14&&I[s.x.was.id]?`<i class="was">${pic(itemPic(I[s.x.was.id]))}</i>`:''}</span>`).join('')}${set[0]&&!o.busy?`<b style="bottom:${(Math.max(...set.map(s=>s.y))+S0+3).toFixed(0)}px">${sign(o.total??set[0].x.d)}</b>`:''}</div>${b0?faceOf(b,b0[1],portrait(b0),false,'data-face'):faceOf(b,'Trash',TRASH,false,'data-face')}<small>${o.note||''}</small></div>`}
   // only the columns that have changed are drawn again, or everything would fly each time
   const all=RAIDS.map(([z,l],r)=>[z,[...l.map(x=>x[0]),-1-r].map(b=>[b,col(b)]).filter(x=>x[1])]).filter(x=>x[1].length),was=el.cols,now=el.cols=new Map(all.flatMap(x=>x[1]))
   if(!was||[...was.keys()].join()!=[...now.keys()].join())el.innerHTML=all.map(([z,c])=>`<div role="group" aria-label="${esc(z)}"><h3>${esc(z)}</h3><div class="cols17">${c.map(x=>x[1]).join('')}</div></div>`).join('')
@@ -1223,7 +1226,7 @@ function lootShow(){
   if(!by){skyline($('#sk'),b=>b>0?{items:[],busy:true}:null,0,()=>{});$('#lt').textContent='Trying everything the raids drop.';return}
   const sum=[...by].map(([b,v])=>({b,v,n:v.filter(up).length,d:v[0].d})).sort((a,b)=>b.d-a.d)
   if(U.boss===undefined||U.boss&&!by.has(U.boss))U.boss=0
-  skyline($('#sk'),b=>{const v=by.get(b);if(!v)return b>0?{items:[],none:true,note:'no drops'}:null;const n=v.filter(up);return{items:n.map(x=>({g:x.o,d:x.d,k:x.k})),none:!n.length,note:n.length?`${n.length} of ${v.length}`:`0 of ${v.length}`}},U.boss,b=>{U.boss=U.boss==b?0:b;lootShow()})
+  skyline($('#sk'),b=>{const v=by.get(b);if(!v)return b>0?{items:[],none:true,note:'no drops'}:null;const n=v.filter(up);return{items:n.map(x=>({g:x.o,d:x.d,k:x.k,was:g[x.k]})),none:!n.length,note:n.length?`${n.length} of ${v.length}`:`0 of ${v.length}`}},U.boss,b=>{U.boss=U.boss==b?0:b;lootShow()})
   const first=sum.filter(x=>x.n).slice(0,3)
   $('#lt').innerHTML=first.length?`Most to gain: ${first.map(x=>`${esc(whoDrops(x.b))} (${sign(x.d)})`).join(', ')}. Below each boss stands how many of the drops are better than what you wear.`:'Nothing in these raids is better than what you wear.'
   const b=U.boss,v=b?by.get(b):[...by.values()].flat().sort((a,b)=>b.d-a.d).filter(up).slice(0,15),good=v.filter(up),rest=b?v.filter(x=>!up(x)):[],b0=b>0&&RAIDS.flatMap(r=>r[1]).find(x=>x[0]==b)
@@ -1285,7 +1288,7 @@ async function planWork(P){
 function outfits(){
   const key=planKey(),n=new Set(S.bulk.slots.flat()).size
   if(PLAN?.key!=key)PLAN=S.plan?.key==key?{key,base:S.plan.base,up:S.plan.up,rows:S.plan.rows,done:true}:null
-  $('#rv').innerHTML=`<p class="dim small">The best set for every boss from the items you own, since some do more against one type of creature or in one kind of place. Swaps that add less than 1 DPS are left out. An item from the list is tried with the enchant you wear in that slot.</p>
+  $('#rv').innerHTML=`<p class="dim small">The best set for every boss from the items you own, since some do more against one type of creature or in one kind of place. Swaps that add less than 1 DPS are left out. The small picture on a ring or trinket is the one it replaces. An item from the list is tried with the enchant you wear in that slot.</p>
   <div class="row"><span>${n?`<b>${n}</b> item${n==1?'':'s'} on your list, and what you wear`:'Your list is empty: it needs the items you could change into'}</span><button id="rpaste">Add items</button>${n?'<button id="rlist">See the list</button>':''}<button class="go" id="rgo" ${n?'':'disabled'}></button><button id="rcopy" hidden data-tip="The addon reminds you of the swaps when you target the boss">Copy for the addon</button></div>${n?'':'<p class="small dim">Easiest with the addon: its Export has everything in your bags. Paste it under Import. Or press + beside an item on the Gear tab.</p>'}<div class="sky2" id="sk"></div><p class="small dim" id="lt" aria-live="polite"></p>`
   $('#rpaste').onclick=pasteBox;if($('#rlist'))$('#rlist').onclick=()=>{S.bulk.only=true;save();U.tab='Find the best';draw()}
   $('#rgo').onclick=()=>{if(PLAN?.run){PLAN.run=false;return planShow()}if(!PLAN||PLAN.done)PLAN={key:planKey(),rows:{},up:0};Object.assign(PLAN,{run:true,done:false,err:'',todo:RAIDS.flatMap(r=>r[1].map(x=>x[0]))});planShow();planWork(PLAN)}
@@ -1299,7 +1302,7 @@ function planShow(){
   const P=PLAN,el=$('#sk');if(!el)return
   const n=Object.keys(P?.rows||{}).length,all=RAIDS.flatMap(r=>r[1]).length,go=$('#rgo')
   go.textContent=P?.run?'Stop':P?.done?'Work it out again':P&&n?'Go on':'Find the best set for each boss';$('#rcopy').hidden=!P?.done
-  skyline(el,b=>b<0?null:P?.rows[b]?{items:P.rows[b].swaps.map(x=>({g:x.g,d:x.d,k:x.k})),total:P.rows[b].gain,none:!P.rows[b].swaps.length,note:P.rows[b].swaps.length?`${P.rows[b].swaps.length} swap${P.rows[b].swaps.length==1?'':'s'}`:'usual set'}:{items:[],busy:P?.at==b,none:P?.at!=b},U.boss2||0,b=>{if(!P?.rows[b])return;U.boss2=U.boss2==b?0:b;planShow()})
+  skyline(el,b=>b<0?null:P?.rows[b]?{swap:true,items:P.rows[b].swaps.map(x=>({g:x.g,d:x.d,k:x.k,was:P.base[x.k]})),total:P.rows[b].gain,none:!P.rows[b].swaps.length,note:P.rows[b].swaps.length?`${P.rows[b].swaps.length} swap${P.rows[b].swaps.length==1?'':'s'}`:'usual set'}:{items:[],busy:P?.at==b,none:P?.at!=b},U.boss2||0,b=>{if(!P?.rows[b])return;U.boss2=U.boss2==b?0:b;planShow()})
   $('#lt').innerHTML=P?.err?`<span class="err">${esc(P.err)}</span>`:P?.run?`<span class="prog" style="display:block"><i style="width:${100*n/all}%"></i></span>${P.at?`${esc(BOSS[P.at].name)}, ${n+1} of ${all}`:'Looking for your best set for any fight.'}`:P?.done?(()=>{const m=Object.values(P.rows).filter(x=>x.swaps.length).length;return m?`Changing clothes helps against ${m} of ${all} bosses. Click one to see the swaps.`:'One set is best for every boss: nothing you own does more than 1 DPS extra somewhere.'})():''
   if(!P?.base){$('#rd').innerHTML='';return}
   const g=S.setup.gear,b=U.boss2,r=b&&P.rows[b],line=(x,o,d)=>`<div class="lr">${itemIcon(x.g,'',x.k)}<span>${nameI(x.g,x.k).replace(/^<span class="ic.*?<\/span>/,'')}${wh('item',x.g.id,I[x.g.id].n)}<small>${LAB[x.k]}, ${o.id&&I[o.id]?`instead of ${esc(I[o.id].n+sfn(o))}`:'empty before'}</small></span><b class="good">${d?sign(d):''}</b></div>`
