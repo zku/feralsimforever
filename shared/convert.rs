@@ -118,13 +118,36 @@ fn phase(i: &Value) -> u64 {
     if nowhere && !SEEN.contains(&u(&i["id"])) { 2 } else { i["phase"].as_u64().unwrap_or(1) }
 }
 
-fn source(i: &Value, zone: &HashMap<u64, &str>, npc: &HashMap<u64, &str>) -> String {
+const CRAFT: [&str; 12] = ["", "Alchemy", "Blacksmithing", "Enchanting", "Engineering", "Herbalism", "", "", "Leatherworking", "Mining", "Skinning", "Tailoring"];
+const LEVEL: [&str; 9] = ["", "Hated", "Hostile", "Unfriendly", "Neutral", "Friendly", "Honored", "Revered", "Exalted"];
+/// Every way to get an item, for the page: what kind it is and what has to be known about it. Sides: 1 Alliance, 2 Horde, 0 both.
+/// raid, dungeon, world: who drops it, where; craft: the profession, and whether only who has it can wear it;
+/// quest: its name, where, side; rep: whose, how much of it, side; pvp: whether it takes a rank, side; sold: by whom, where, side
+fn ways(i: &Value, zone: &HashMap<u64, &str>, npc: &HashMap<u64, &str>, rep: &HashMap<u64, &str>) -> Vec<Value> {
+    let (at, only) = (|x: &Value| zone.get(&u(&x["zoneId"])).copied().unwrap_or(""), u(&i["factionRestriction"]));
+    let side = |x: &Value, k: &str| if only > 0 { only } else { u(&x[k]) };
+    let mut v: Vec<Value> = vec![];
+    for s in list(&i["sources"]) {
+        let w = if let Some(d) = s.get("drop") {
+            let kind = match u(&d["difficulty"]) { 0 => "world", 1 => "dungeon", _ => "raid" };
+            json!([kind, npc.get(&u(&d["npcId"])).copied().or(d["otherName"].as_str()).unwrap_or(""), at(d)])
+        } else if let Some(c) = s.get("crafted") { json!(["craft", CRAFT.get(u(&c["profession"]) as usize).unwrap_or(&""), (u(&i["requiredProfession"]) > 0) as u32]) }
+        else if let Some(q) = s.get("quest") { json!(["quest", text(&q["name"]), at(q), side(q, "faction")]) }
+        else if let Some(x) = s.get("rep") { json!(["rep", rep.get(&u(&x["repFactionId"])).unwrap_or(&""), LEVEL[(u(&x["repLevel"]) as usize).min(8)], side(x, "factionId")]) }
+        else if let Some(p) = s.get("pvp") { json!(["pvp", p["rankGear"].as_bool().unwrap_or(false) as u32, side(p, "faction")]) }
+        else if let Some(q) = s.get("soldBy") { json!(["sold", text(&q["npcName"]), at(q), side(q, "faction")]) }
+        else { continue };
+        if !v.contains(&w) { v.push(w) }
+    }
+    v
+}
+fn source(i: &Value, zone: &HashMap<u64, &str>, npc: &HashMap<u64, &str>, rep: &HashMap<u64, &str>) -> String {
     for s in list(&i["sources"]) {
         if let Some(d) = s.get("drop") { // a chest or a fight of several has a name of its own
             let v: Vec<&str> = [npc.get(&u(&d["npcId"])).copied().or(d["otherName"].as_str()), zone.get(&u(&d["zoneId"])).copied()].into_iter().flatten().filter(|x| !x.is_empty()).collect(); return if v.is_empty() { "Drop".into() } else { v.join(" · ") } }
-        if s.get("crafted").is_some() { return "Crafted".into() }
+        if let Some(c) = s.get("crafted") { return match CRAFT.get(u(&c["profession"]) as usize) { Some(n) if !n.is_empty() => format!("Crafted: {n}"), _ => "Crafted".into() } }
         if let Some(q) = s.get("quest") { return format!("Quest: {}", text(&q["name"])) }
-        if s.get("rep").is_some() { return "Reputation".into() }
+        if let Some(x) = s.get("rep") { return match rep.get(&u(&x["repFactionId"])) { Some(n) => format!("Reputation: {n}, {}", LEVEL[(u(&x["repLevel"]) as usize).min(8)]), None => "Reputation".into() } }
         if let Some(p) = s.get("pvp") { return if p["rankGear"].as_bool() == Some(true) { "PvP rank" } else { "PvP" }.into() }
         if let Some(q) = s.get("soldBy") { return format!("Vendor: {}", text(&q["npcName"])) }
     }
@@ -147,7 +170,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
     for m in Regex::new(r"(?s)TriggerSpellID: (\d+)(.*?)\n\t+\}\)").unwrap().captures_iter(&source_text) { for i in ids.captures_iter(&m[2]) { trig.insert(i[1].parse().unwrap(), m[1].parse().unwrap_or(0)); } }
 
     let named = |k: &str| -> HashMap<u64, &str> { list(&db[k]).map(|z| (u(&z["id"]), text(&z["name"]))).collect() };
-    let (zone, npc) = (named("zones"), named("npcs"));
+    let (zone, npc, rep) = (named("zones"), named("npcs"), named("factions"));
     let suffix: HashMap<u64, &Value> = list(&db["randomSuffixes"]).map(|x| (u(&x["id"]), x)).collect();
     let null = Value::Null;
     let mine = |i: &Value| i.get("classAllowlist").map_or(true, |c| list(c).any(|x| u(x) == class::ID) || list(c).next().is_none());
@@ -160,7 +183,8 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         let sc = &i["scalingOptions"]["0"];
         let mut o = Map::new();
         let st = conv(&sc["stats"], &i["pseudoStats"]);
-        for (k, v) in [("id", json!(id)), ("n", i["name"].clone()), ("s", json!(SLOT[ty])), ("il", sc["ilvl"].clone()), ("q", json!(i["quality"].as_u64().unwrap_or(1))), ("ph", json!(phase(i))), ("src", json!(source(i, &zone, &npc))), ("ic", json!(text(&i["icon"]))), ("st", json!(st))] { o.insert(k.into(), v); }
+        for (k, v) in [("id", json!(id)), ("n", i["name"].clone()), ("s", json!(SLOT[ty])), ("il", sc["ilvl"].clone()), ("q", json!(i["quality"].as_u64().unwrap_or(1))), ("ph", json!(phase(i))), ("src", json!(source(i, &zone, &npc, &rep))), ("ic", json!(text(&i["icon"]))), ("st", json!(st))] { o.insert(k.into(), v); }
+        let w = ways(i, &zone, &npc, &rep); if !w.is_empty() { o.insert("from".into(), json!(w)); }
         if i["unique"].as_bool() == Some(true) { o.insert("u".into(), json!(1)); }
         if u(&i["limitCategory"]) != 0 { o.insert("lc".into(), json!([i["limitCategory"], u(&i["limitQuantity"]).max(1)])); }
         if !text(&i["setName"]).is_empty() { o.insert("set".into(), i["setName"].clone()); }

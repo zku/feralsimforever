@@ -58,7 +58,8 @@ Where the speed comes from:
 - **Find the best**: gear, enchants, talents and rotation together, from every item in the game or only from what you own, with conditions such as a speed enchant on the boots.
 - **Better rotations**: tunes the numbers of a rotation. The tuned ones are included, beside those of wowsims and the guides.
 - **Simpler rotations**: finds the best rotation with fewer rules to remember. Cat loses 2 of 1,022 DPS going from 15 rules to 9: [see both lists side by side](research/fewer-rules.md).
-- **Raid**: which drops of each boss are better for you, and what to wear for each boss from the items you own. Bonuses against demons, in forests and so on count.
+- **Loot**: where you get something better than what you wear: each raid boss, dungeons, reputation, crafted items, quests, vendors and PvP.
+- **Raid**: what to wear for each boss from the items you own. Bonuses against demons, in forests and so on count.
 - **Real mistakes**: shows what slow reactions and wrong buttons cost, and finds the best gear for a player who makes them.
 - **Why is it better?** Two characters side by side, with the difference split by ability.
 - **An [addon](addon/README.md)**: your own DPS numbers on every item tooltip in the game, and a reminder to change gear before a boss.

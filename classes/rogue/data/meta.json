@@ -1,19 +1,19 @@
 {
-  "format": 10,
-  "made": 1798683886,
+  "format": 11,
+  "made": 1798839488,
   "tags": {
-    "assets/database/db.json": "\"ca39b7d07c7e20687b47e431fa16c4b634d2a239f98eb6890a3f78137f53d299\"",
-    "assets/database/tooltips.json": "\"1da0abd55bda57a366b9390195fa44d77901079b73ebe3d70e7fb01718fef64b\"",
+    "assets/database/db.json": "\"069f7e4d3e7a0f112613c301993d435ded9f96870804740a3588463c4a07a0cd\"",
+    "assets/database/tooltips.json": "\"1667c189f03dcb087950baeecfe02d023097d361984263d4ca57a3bdaf73629b\"",
     "sim/common/forever/enchants.go": "\"2f1199c0171b33d28df3190055b09bb54aa763de6b8dc24c9c594a098bb1a71f\"",
     "sim/common/forever/enchants_auto_gen.go": "\"65f2ed67caa9d35e41f7c36593d3c16be66634379593a4e39cb17ac1e5864fa3\"",
-    "sim/common/forever/item_sets_auto_gen.go": "\"efd624e63c80c057be99ca4030dcc95113e87c8e09cfbaabea8f7a1ba6469e5f\"",
-    "sim/common/forever/items_armor.go": "\"78028b590013db942fbf72ac4572400e8bf918e9c9217c6432fb6b6c6db18302\"",
-    "sim/common/forever/items_sets.go": "\"942413669d1f90a4926267e9b078bf490de5f72b1fa7f4aabb7dec908d697918\"",
+    "sim/common/forever/item_sets_auto_gen.go": "\"47d7ea8d1d99cc4c71bb833e2016c485e65708f5ea2bba022f16309fe4a5b752\"",
+    "sim/common/forever/items_armor.go": "\"601f6e341e70e8b2a8c4167f4355698395c3420ae65ac7caaaf26a2883174041\"",
+    "sim/common/forever/items_sets.go": "\"6feaf531113d8bc0b3b0677b42830e0ca475aabb140d7a2cedf6e1ab1f2fbb03\"",
     "sim/common/forever/items_trinkets.go": "\"05f17f17cc1bad088bbf30db991236f0ce0d185c787eb13c5ef1793ed2822dd9\"",
     "sim/common/forever/items_weapons.go": "\"fa477967d55d4927e177f65fe5b398d5d61fd521cb71978adaa21f8abed18a00\"",
     "sim/common/forever/stat_bonus_procs_auto_gen.go": "\"465309c625e1b80817859746be9d71d032a9dc2994e01e640e2debfe1806d006\"",
-    "sim/common/shared/item_sets.go": "\"8beb64ad263ee88b3792c24e8c227651285ef3624f191ef51a3f7091067491ea\"",
-    "sim/core/spelldata/spells_auto_gen.go": "\"48a41d71a4f2c706983f1f2a15017654963457b29ca2905f02f20b2bb6fd122a\"",
+    "sim/common/shared/item_sets.go": "\"11f02e8878882a1892502bb00d8f141d58ea6ef12abcedd2007398befac6a82c\"",
+    "sim/core/spelldata/spells_auto_gen.go": "\"ae2414d77ab203b484631375f431a69617facf9bc4a1f3741bf0a2878215ba04\"",
     "sim/rogue/item_sets.go": "\"e4c77e58924375c469af1a489376826eb0867f5ac23d890c11f4030cd33758a2\"",
     "ui/sim/talents/trees/rogue.json": "\"a7c365ef1718d92b7ebe89891477291be6a4384a4606a36db6b48fc1cab5f49d\""
   }

@@ -75,10 +75,17 @@ try {
   need(await page.evaluate('S.setup.gear[0].id') == next && await page.locator(`#bags [data-own="${helm}"]`).count() == 1 && await page.locator(`#bags [data-own="${next}"]`).count() == 0, 'an item from the bags changes places with the worn one')
   await page.click('.slot[data-s="0"] .ic'); need(/^on your list/.test(await page.innerText(`#list [data-i="${helm}"] small`)) && (await page.innerText('.slot[data-s="0"] small')).startsWith('Head'), 'and the item list says what is yours')
   await page.evaluate(x => { S.setup = JSON.parse(x); S.bulk.slots = S.bulk.slots.map(() => []); S.bag = []; changed() }, before); await dps()
-  // the raid: what every boss drops, and the best set for each from a list of items; one of them only works against demons
-  await page.click('#nav button:has-text("Raid")'); await page.waitForFunction('LOOT.by', null, { timeout: 120000 })
-  need(await page.evaluate("[...LOOT.by.keys()].filter(b=>b>0).length") >= 20 && await page.locator('#sk .col').count() >= 23, 'the raid bosses show what they drop')
-  await page.evaluate('addItems([280573,22321,11815,280032,19289])'); await page.click('[data-rv=wear]'); await page.click('#rgo')
+  // loot: where better items come from. Raid: the best set for each boss from a list of items; one of them only works against demons
+  await page.click('#nav button:has-text("Loot")'); await page.waitForFunction("LOOT.done.size==10&&document.querySelectorAll('#sk [data-face]').length>=23", null, { timeout: 300000 })
+  const ways = await page.evaluate("JSON.stringify(Object.fromEntries([...document.querySelectorAll('[data-way]')].map(b=>[b.dataset.way,[...LOOT.best.values()].filter(x=>x.w.some(w=>w[0]==b.dataset.way)).length])))")
+  need(Object.values(JSON.parse(ways)).length == 10 && Object.values(JSON.parse(ways)).every(n => n > 5), `every kind of place has items: ${ways}`)
+  await page.evaluate("for(const w of ['0','1','2'])document.querySelector(`[data-way=\"${w}\"]`).click()"); need(await page.locator('#sk .col').count() == 0, 'switched off, the raids are gone')
+  // in dungeon gear there is something better in the dungeons, one thing for each slot, and wearing it is worth what was said
+  await page.evaluate("S.setup.gear=S.setup.gear.map((x,k)=>k==4||k==7?{id:0,ench:0,sfx:0}:x);S.ways=['dungeon','craft'];changed()"); await page.waitForFunction("LOOT.key==JSON.stringify(S.setup)&&LOOT.done.has('craft')&&document.querySelector('#rd [data-got]')", null, { timeout: 300000 })
+  need(await page.evaluate("(()=>{const k=[...document.querySelectorAll('#rd section>.lr [data-got]')].map(x=>x.dataset.got.split('.')[2]);return k.includes('4')&&k.includes('7')&&k.length<=17&&document.querySelectorAll('#sk .col').length<=24})()"), 'the best for each empty slot')
+  const took = await page.evaluate("(()=>{const x=document.querySelector('#rd section>.lr [data-got]'),i=x.dataset.got.split('.');x.click();return S.setup.gear[i[2]].id==i[0]})()"); need(took, '"I have it" wears the item')
+  await page.evaluate(x => { S.setup = JSON.parse(x); S.bulk.slots = LAB.map(() => []); S.ways = undefined; changed() }, before)
+  await page.evaluate('addItems([280573,22321,11815,280032,19289])'); await page.click('#nav button:has-text("Raid")'); await page.click('#rgo')
   await page.waitForFunction('PLAN&&!PLAN.run', null, { timeout: 180000 })
   need(await page.evaluate("PLAN.done&&!PLAN.err&&Object.keys(PLAN.rows).length==23&&PLAN.rows[3488].swaps.some(x=>x.g.id==280573)&&!PLAN.rows[3491].swaps.some(x=>x.g.id==280573)"), 'a trinket against demons is worn against the demons only')
   if (program) { const file = join(tmpdir(), `sets-${who}.txt`); writeFileSync(file, await page.evaluate('planText()')); console.log(execFileSync('lua5.1', ['addon/test_raid.lua', file], { encoding: 'utf8' }).trim()) }

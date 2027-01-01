@@ -145,9 +145,9 @@ p.wide{max-width:none;margin-bottom:12px}
 .face>span{position:relative;display:grid;place-items:center;width:56px;height:56px;flex:none;border-radius:50%;overflow:hidden;background:var(--deep);box-shadow:0 0 0 1px #000,0 0 0 2px var(--line);font-size:21px} .face img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover} .face svg{width:30px;height:30px} .face[aria-pressed=true]>span{box-shadow:0 0 0 1px #000,0 0 0 3px var(--druid)}
 .spot{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:4px 20px;align-items:end;padding-top:14px;border-top:1px solid var(--line);margin-bottom:12px} .spot .fields{grid-template-columns:repeat(2,minmax(0,1fr));grid-row:span 2;align-self:start} #nowhere{justify-self:start} .places{display:flex;flex-wrap:wrap;gap:4px 18px} .places label{display:flex;align-items:baseline;padding:2px 0;white-space:nowrap}
 @media(max-width:700px){.spot{grid-template-columns:minmax(0,1fr);gap:10px}.raids>div:nth-child(-n+2){width:100%}.raids>div:nth-child(-n+2)>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr))}.raids>div:nth-child(-n+2) .face{width:auto}}
-/* the raid tab: every boss with its items above it, as high as what they add */
-.seg{display:inline-flex;gap:2px;margin:0 0 12px;padding:3px;background:var(--deep);border-radius:7px} .seg button{border-color:transparent;background:none;color:var(--dim);min-height:32px} .seg button[aria-pressed=true]{background:var(--raise);color:var(--text);border-color:var(--line)}
-.sky2{display:flex;flex-wrap:wrap;gap:18px 26px;margin:6px 0 10px} .sky2>div{max-width:100%} .sky2 h3{margin:0 0 4px;font-size:13px;font-weight:400;color:var(--dim)} .cols17{display:flex;flex-wrap:wrap;row-gap:12px} @media(max-width:700px){.cols17{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}} .col{flex:0 0 74px;text-align:center} .col small{display:block;color:var(--dim);font-size:11.5px;min-height:16px} .col .face{margin:0 auto;width:74px;min-height:104px;font-size:11.7px;letter-spacing:-.01em}
+/* loot and raid: every boss or other place with its items above it, as high as what they add */
+.ways{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px} .ways button{display:block;text-align:left;min-width:116px;padding:6px 11px;background:none;color:var(--dim);line-height:1.3} .ways b{display:block;font-weight:500} .ways small{display:block;font-size:12.5px} .ways button:hover{background:var(--raise)} .ways button[aria-pressed=true]{background:var(--raise);color:var(--text);border-color:var(--druid)}
+.sky2{display:flex;flex-wrap:wrap;gap:18px 26px;margin:6px 0 10px} .sky2>div{max-width:100%} .sky2 h3{margin:0 0 4px;font-size:13px;font-weight:400;color:var(--dim)} .cols17{display:flex;flex-wrap:wrap;row-gap:12px} @media(max-width:700px){.cols17{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}} .col{flex:0 0 74px;text-align:center} .col:has(.face[data-face^="craft|"]){flex-basis:94px} .col .face[data-face^="craft|"]{width:94px} .face em{font-style:normal;font-size:17px;font-weight:600} .col small{display:block;color:var(--dim);font-size:11.5px;min-height:16px} .col .face{margin:0 auto;width:74px;min-height:104px;font-size:11.7px;letter-spacing:-.01em}
 .up{position:relative;margin:0 3px;background:linear-gradient(#0000,color-mix(in srgb,var(--deep) 75%,#0000));border-bottom:1px solid var(--line)} .up .ic{width:26px;height:26px;display:block} .fly{position:absolute;bottom:2px;left:calc(50% - 13px);transform:translate(var(--x),calc(-1*var(--y)));animation:fly .6s cubic-bezier(.2,.9,.3,1.15) var(--t) backwards} .up b{position:absolute;left:0;right:0;font-size:13px;line-height:1;color:var(--good);animation:show .3s .5s backwards}
 .was{position:absolute;right:-5px;bottom:-4px;width:15px;height:15px;border-radius:3px;overflow:hidden;background:#0c1314;box-shadow:0 0 0 1.5px #060a0b,0 0 0 2.5px var(--dim);pointer-events:none} .was img{width:100%;height:100%;display:block;filter:grayscale(.5) brightness(.85)} .was img.x{visibility:hidden}
 @keyframes fly{from{transform:translate(0,26px) scale(.5);opacity:0}} @keyframes show{from{opacity:0}} @keyframes turn{to{rotate:1turn}}
@@ -549,9 +549,9 @@ function alertBox(m){$('#dlg').innerHTML=`<p>${esc(m)}</p><button data-x>Close</
 $('#dlg').onclick=e=>{if(e.target.closest('[data-x]')||e.target==$('#dlg'))$('#dlg').close()}
 
 // ------------------------------------------------------------ tabs
-const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fightTab,'Find the best':bulkTab,Raid:raidTab}
+const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fightTab,'Find the best':bulkTab,Loot:lootTab,Raid:raidTab}
 /// Where the guide explains a tab.
-const GUIDE={Gear:'your-character',Talents:'your-character',Rotation:'rotations','Fight and buffs':'boss-type-and-biome','Find the best':'find-the-best',Raid:'raid'}
+const GUIDE={Gear:'your-character',Talents:'your-character',Rotation:'rotations','Fight and buffs':'boss-type-and-biome','Find the best':'find-the-best',Loot:'loot',Raid:'raid'}
 function draw(){$('#guide').href=$('#guide').href.split('#')[0]+'#'+GUIDE[U.tab];$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()
   // what was changed on another tab counts here too: numbers from before go, unless a simulation is under way that brings new ones
   if(U.tab=='Gear'&&simmed==JSON.stringify(S.setup)){races();if(rankedFor!=simmed){D={};list()}if(rankedFor!=simmed||bagKey!=bagOf())deltas()}
@@ -1171,66 +1171,109 @@ function pasteBox(){$('#dlg').innerHTML=`<h2>Paste items</h2><p>Any text with it
 // ------------------------------------------------------------ the raid, boss by boss
 /// Who a drop comes from, by the name of its source. Some bosses drop as one of several, or into a chest.
 const DROPPER={Kathris:3346,Vaelorian:3339,'Valdrus Blackthorne':3349,Ravus:3485,Darlissa:3485,"Del'lynar's Effects":3487,'Cache of the Warden':3490,'Bandalar, Summit Guardian':3337}
-const dropOf=i=>{const[n,z]=(i.src||'').split(' · ');if(!z)return 0;const r=RAIDS.findIndex(x=>x[0]==z);if(r<0)return 0;return n=='Trash'?-1-r:DROPPER[n]||RAIDS[r][1].find(b=>b[1]==n)?.[0]||0}
 const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 5l11 11M19 5 8 16M14 18l4-4M6 14l4 4M17 17l2.5 2.5M7 17l-2.5 2.5"/></svg>'
-const whoDrops=b=>b<0?`Trash in ${RAIDS[-1-b][0].replace(/^The/,'the')}`:BOSS[b].name
 /// The raids as rows of bosses, each with its items above it as high as the DPS they add. `of(b)` gives {items:[{g,d,k}], note, busy, none}.
-function skyline(el,of,sel,pickIt){
-  const most=Math.max(4,...RAIDS.flatMap(([,l],r)=>[...l.map(x=>x[0]),-1-r]).flatMap(b=>(of(b)?.items||[]).map(x=>x.d))),H=170,S0=26
-  const col=b=>{
-    const o=of(b);if(!o)return'';const set=[]
+/// `parts`: what stands side by side, [heading, [[id, name, picture]]]. `of`: what belongs to an id.
+const BOSSES=RAIDS.map(([z,l])=>[z,l.map(x=>[x[0],x[1],portrait(x)])])
+function skyline(el,parts,of,sel,pickIt){
+  const got=parts.map(([h,l])=>[h,l.map(([id,n,p])=>({id,n,p,o:of(id)}))]),most=Math.max(4,...got.flatMap(x=>x[1]).flatMap(x=>x.o.items.map(y=>y.d))),H=170,S0=26
+  const col=({id,n,p,o})=>{
+    const set=[]
     // the best ones first, each beside or under what is there already
     for(const x of o.items.slice().sort((a,b)=>b.d-a.d).slice(0,12)){let y=Math.pow(Math.min(1,x.d/most),.75)*(H-S0-16),at=null;for(let n=0;n<40&&at===null;n++){for(const dx of[0,-14,14])if(!set.some(s=>Math.abs(s.y-y)<S0+2&&Math.abs(s.dx-dx)<S0+2)){at=dx;break}if(at===null)y-=6}if(y<-2)break;set.push({x,y,dx:at})}
-    const b0=BOSS[b]&&RAIDS.flatMap(r=>r[1]).find(x=>x[0]==b)
-    return`<div class="col ${o.none?'none':''} ${o.busy?'busy':''}" data-col="${b}"><div class="up" style="height:${H}px">${set.map((s,n)=>`<span class="fly" style="--y:${s.y.toFixed(0)}px;--x:${s.dx}px;--t:${n*45}ms">${itemIcon(s.x.g,'',s.x.k,`data-was="${s.x.was.id}.${s.x.was.sfx||0}" data-d="${s.x.d}"`)}${o.swap&&s.x.k>9&&s.x.k<14&&I[s.x.was.id]?`<i class="was">${pic(itemPic(I[s.x.was.id]))}</i>`:''}</span>`).join('')}${set[0]&&!o.busy?`<b style="bottom:${(Math.max(...set.map(s=>s.y))+S0+3).toFixed(0)}px">${sign(o.total??set[0].x.d)}</b>`:''}</div>${b0?faceOf(b,b0[1],portrait(b0),false,'data-face'):faceOf(b,'Trash',TRASH,false,'data-face')}<small>${o.note||''}</small></div>`}
+    return`<div class="col ${o.none?'none':''} ${o.busy?'busy':''}" data-col="${esc(id)}"><div class="up" style="height:${H}px">${set.map((s,n)=>`<span class="fly" style="--y:${s.y.toFixed(0)}px;--x:${s.dx}px;--t:${n*45}ms">${itemIcon(s.x.g,'',s.x.k,`data-was="${s.x.was.id}.${s.x.was.sfx||0}" data-d="${s.x.d}"`)}${o.swap&&s.x.k>9&&s.x.k<14&&I[s.x.was.id]?`<i class="was">${pic(itemPic(I[s.x.was.id]))}</i>`:''}</span>`).join('')}${set[0]&&!o.busy?`<b style="bottom:${(Math.max(...set.map(s=>s.y))+S0+3).toFixed(0)}px">${sign(o.total??set[0].x.d)}</b>`:''}</div>${faceOf(esc(id),n,p,false,'data-face')}<small>${o.note||''}</small></div>`}
   // only the columns that have changed are drawn again, or everything would fly each time
-  const all=RAIDS.map(([z,l],r)=>[z,[...l.map(x=>x[0]),-1-r].map(b=>[b,col(b)]).filter(x=>x[1])]).filter(x=>x[1].length),was=el.cols,now=el.cols=new Map(all.flatMap(x=>x[1]))
-  if(!was||[...was.keys()].join()!=[...now.keys()].join())el.innerHTML=all.map(([z,c])=>`<div role="group" aria-label="${esc(z)}"><h3>${esc(z)}</h3><div class="cols17">${c.map(x=>x[1]).join('')}</div></div>`).join('')
-  else for(const[b,h]of now)if(h!=was.get(b))$(`[data-col="${b}"]`,el).outerHTML=h
-  $$('[data-face]',el).forEach(x=>{x.setAttribute('aria-pressed',x.dataset.face==sel);x.onclick=()=>{pickIt(+x.dataset.face);$(`[data-face="${x.dataset.face}"]`,el)?.focus({preventScroll:true})}})
+  const all=got.map(([h,l])=>[h,l.map(x=>[x.id,col(x)])]).filter(x=>x[1].length),was=el.cols,now=el.cols=new Map(all.flatMap(x=>x[1])),key=all.map(x=>x[0]+x[1].map(y=>y[0])).join(),same=was&&el.key==key;el.key=key
+  if(!same)el.innerHTML=all.map(([h,c])=>`<div role="group" aria-label="${esc(h)}"><h3>${esc(h)}</h3><div class="cols17">${c.map(x=>x[1]).join('')}</div></div>`).join('')
+  else for(const[b,h]of now)if(h!=was.get(b))$$('[data-col]',el).find(x=>x.dataset.col==b).outerHTML=h
+  $$('[data-face]',el).forEach(x=>{const id=x.dataset.face;x.setAttribute('aria-pressed',id==sel);x.onclick=()=>{pickIt(id);$$('[data-face]',el).find(y=>y.dataset.face==id)?.focus({preventScroll:true})}})
 }
 const rankOf=async(setup,v,groups)=>(await api('rank',{setup,options:v.map(x=>x.o),slots:v.map(x=>x.k),groups}))
 const keepEnch=(id,k,g=S.setup.gear)=>!id?0:k==14&&!two(id)&&EN(g[k].ench,14)?.two?2564:g[k].ench
 /// Puts what is worn now on the list of own items, so that changing clothes loses nothing.
 const keepWorn=()=>{const g=S.setup.gear;addItems(g.map(x=>x.id).filter(i=>I[i]));for(const x of g)if(x.sfx)S.sfx={...S.sfx,[x.id]:x.sfx};save()}
-function raidTab(){
-  const v=S.raidView||'loot'
-  $('#tab').innerHTML=`<div class="stack"><section class="panel"><div class="seg" role="group" aria-label="What to show"><button data-rv="loot" aria-pressed="${v=='loot'}">Loot by boss</button><button data-rv="wear" aria-pressed="${v=='wear'}">What to wear</button></div><div id="rv"></div></section><div id="rd"></div></div>`
-  $$('[data-rv]').forEach(b=>b.onclick=()=>{S.raidView=b.dataset.rv;save();raidTab()})
-  v=='loot'?loot():outfits()
-}
-const raidOpen=v=>U.tab=='Raid'&&(S.raidView||'loot')==v&&$('#rv')
-// ---- loot
-let LOOT={key:'',by:null,of:0}
-async function loot(){
-  const e=S.setup.encounter,key=JSON.stringify(S.setup)
-  $('#rv').innerHTML=`<p class="dim small">What each boss drops that would add DPS for you, as high as what it adds. ${BOSS[e.boss]?`The values are for the fight against ${esc(BOSS[e.boss].name)}`:'The values are for a fight without type or biome'}, which you choose under Fight and buffs.</p><div class="sky2" id="sk"></div><p class="small dim" id="lt" aria-live="polite"></p>`
-  if(LOOT.key!=key){
-    LOOT={key,by:null};lootShow();const g=S.setup.gear,s=clone(S.setup),all=[]
-    for(const i of DB.items){const b=i.ph<=1&&dropOf(i);if(!b)continue;for(let k=0;k<17;k++)if(fits(i,k)&&g[k].id!=i.id)for(const x of sfx(i).length?sfx(i).map(x=>x[0]):[0])all.push({b,k,o:{id:i.id,sfx:x,ench:keepEnch(i.id,k)},d:null})}
-    try{
-      let v=all;for(const groups of[32,256]){for(let a=0;a<v.length;a+=600){const p=v.slice(a,a+600),r=await rankOf(s,p,groups);if(LOOT.key!=key)return;p.forEach((x,i)=>x.d=r.delta[i])}v=all.filter(x=>x.d>-3)}
-    }catch{if(LOOT.key==key)LOOT.key='';return}
-    const best=new Map();for(const x of all)if(x.d!==null&&!(best.get(x.o.id)?.d>=x.d))best.set(x.o.id,x)
-    LOOT.by=new Map();for(const x of[...best.values()].sort((a,b)=>b.d-a.d))(LOOT.by.get(x.b)||LOOT.by.set(x.b,[]).get(x.b)).push(x)
-    if(!raidOpen('loot'))return
+// ---- loot: where better items come from
+/// The kinds of places, each a button: name, what one of them is called, the picture of all of them.
+const WAYS={dungeon:['Dungeons','boss','inv_misc_key_13'],rep:['Reputation','','inv_misc_note_02'],craft:['Crafted','','trade_blacksmithing'],quest:['Quests','','inv_misc_book_08'],sold:['Vendors','','inv_misc_coin_02'],pvp:['PvP','','inv_bannerpvp_02'],world:['World','','inv_misc_map_01']}
+const CRAFTS={Alchemy:'trade_alchemy',Blacksmithing:'trade_blacksmithing',Enchanting:'trade_engraving',Engineering:'trade_engineering',Leatherworking:'trade_leatherworking',Tailoring:'trade_tailoring'}
+/// A raid is its number here. What is switched on is part of the character; at first the raids are.
+const wayOn=w=>(S.ways??=RAIDS.map((_,r)=>''+r)).includes(''+w)
+const SIDES=['','Alliance','Horde'],mySide=()=>RACE[S.setup.race][1]+1
+/// The ways to get an item: [button, place, what to know]. What only the other side can get is left out; a quest of it is shown,
+/// as most have a twin.
+function waysTo(i){
+  const o=[],foe=s=>s&&s!=mySide()
+  for(const[k,a,b,c]of i.from||[]){
+    if(k=='raid'){const r=RAIDS.findIndex(x=>x[0]==b);if(r<0)continue;const n=a=='Trash'?-1-r:DROPPER[a]||RAIDS[r][1].find(x=>x[1]==a)?.[0];if(n)o.push([''+r,''+n,'']);continue}
+    if(k=='dungeon')o.push([k,b,a]);else if(k=='world')o.push([k,b||'World drops',b?a:''])
+    else if(k=='craft')o.push([k,a,b?`only for ${a}`:'']);else if(k=='quest')o.push([k,b||'Elsewhere',a+(foe(c)?` (${SIDES[c]})`:'')])
+    else if(k=='rep'){if(!foe(c))o.push([k,a,b])}else if(k=='sold'){if(!foe(c))o.push([k,b||'Elsewhere',a])}
+    else if(k=='pvp'&&a&&!foe(b))o.push([k,'Rank gear',''])
   }
-  lootShow()
+  // sold by someone for honor or reputation: that is said already
+  return o.filter(w=>w[0]!='sold'||!o.some(x=>x[0]=='rep'||x[0]=='pvp'))
 }
+const placeKey=w=>w[0]<'a'?w[1]:w[0]+'|'+w[1]
+/// The letters for a place without a picture: BD, DM, ZF, Str.
+const letters=n=>{const c=n.replace(/^(The|Ruins of|City of|The Temple of) /,'').replace(/\b(of|the|and)\b/g,''),u=c.match(/[A-Z]/g)||[];return`<em>${esc(u.length>1?u.slice(0,3).join(''):c.slice(0,3))}</em>`}
+/// A place in words: [name, picture].
+function placeOf(key){
+  const b=+key;if(b<0)return['Trash',TRASH];if(b)return[BOSS[b].name,portrait(RAIDS.flatMap(r=>r[1]).find(x=>x[0]==b))]
+  const[k,n]=key.split('|');return[n,k=='craft'?pic(CRAFTS[n]||'trade_engineering'):k=='dungeon'||k=='rep'?letters(n):pic(WAYS[k][2])]
+}
+const placeName=key=>+key<0?`Trash in ${RAIDS[-1-key][0].replace(/^The/,'the')}`:placeOf(key)[0]
+let LOOT={key:'',by:null,of:0}
+const lootOpen=()=>U.tab=='Loot'&&$('#sk')
+function lootTab(){
+  const e=S.setup.encounter,key=JSON.stringify(S.setup)
+  $('#tab').innerHTML=`<div class="stack"><section class="panel"><p class="dim small">Where you can get something better than what you wear. Switch on where you want to look. ${BOSS[e.boss]?`The values are for the fight against ${esc(BOSS[e.boss].name)}`:'The values are for a fight without type or biome'}, which you choose under Fight and buffs.</p><div class="ways" id="ways" role="group" aria-label="Where to look"></div><div class="sky2" id="sk"></div><p class="small dim" id="lt" aria-live="polite"></p></section><div id="rd"></div></div>`
+  if(LOOT.key!=key)lootRun(key);else lootShow()
+}
+/// Tries every item that can be had, what is switched on first: in short fights, and then in longer ones whatever is not
+/// plain yet: about as good as what is worn, or among the best for its slot, and of an item with many suffixes the best few.
+async function lootRun(key){
+  const me=LOOT={key,best:new Map(),done:new Set(),at:0},g=S.setup.gear,s=clone(S.setup),has=new Map(DB.items.filter(i=>i.ph<=1).map(i=>[i,waysTo(i)]).filter(x=>x[1].length)),names=[...RAIDS.map((_,r)=>''+r),...Object.keys(WAYS)]
+  const live=()=>LOOT==me;lootShow()
+  const seen=new Set(),left=new Set(names)
+  try{
+    while(left.size){
+      const on=[...left].filter(wayOn),t=on.length?on:[[...left][0]],all=[];t.forEach(w=>left.delete(w))
+      for(const[i,w]of has)if(!seen.has(i.id)&&w.some(x=>t.includes(x[0]))){seen.add(i.id);for(let k=0;k<17;k++)if(fits(i,k)&&g[k].id!=i.id)for(const x of sfx(i).length?sfx(i).map(x=>x[0]):[0])all.push({k,o:{id:i.id,sfx:x,ench:keepEnch(i.id,k)},d:null})}
+      let v=all;for(const[j,[groups,near,sure,top,each]]of[[8,-15,25,20,3],[32,-3,6,6,1],[256]].entries()){
+        for(let a=0;a<v.length;a+=200){const p=v.slice(a,a+200),r=await rankOf(s,p,groups);if(!live())return;p.forEach((x,i)=>x.d=r.delta[i]);me.at=(j+Math.min(1,(a+200)/v.length))/3;if(on.length&&lootOpen())lootBar()}
+        const n={},m={};v=v.filter(x=>x.d!==null&&x.d>near).sort((a,b)=>b.d-a.d).filter(x=>(m[x.o.id]=(m[x.o.id]||0)+1)<=each&&((n[x.k]=(n[x.k]||0)+1)<=top||x.d<sure))
+      }
+      for(const x of all)if(x.d!==null&&!(me.best.get(x.o.id)?.d>=x.d))me.best.set(x.o.id,{...x,w:has.get(I[x.o.id])})
+      t.forEach(w=>me.done.add(w));if(lootOpen())lootShow()
+    }
+  }catch(e){if(live()){LOOT.key='';if(lootOpen()&&e.message!='superseded')$('#lt').innerHTML=`<span class="err">${esc(e.message)}</span>`}}
+}
+const lootBar=()=>{const e=$('#lt .prog i');if(e)e.style.width=100*LOOT.at+'%'}
+/// At most this many places of a kind stand side by side.
+const MOST=12
 function lootShow(){
-  const by=LOOT.by,worn=new Set(S.setup.gear.map(g=>g.id)),mine=new Set(S.bulk.slots.flat()),up=x=>x.d>.5,g=S.setup.gear
-  if(!by){skyline($('#sk'),b=>b>0?{items:[],busy:true}:null,0,()=>{});$('#lt').textContent='Trying everything the raids drop.';return}
-  const sum=[...by].map(([b,v])=>({b,v,n:v.filter(up).length,d:v[0].d})).sort((a,b)=>b.d-a.d)
-  if(U.boss===undefined||U.boss&&!by.has(U.boss))U.boss=0
-  skyline($('#sk'),b=>{const v=by.get(b);if(!v)return b>0?{items:[],none:true,note:'no drops'}:null;const n=v.filter(up);return{items:n.map(x=>({g:x.o,d:x.d,k:x.k,was:g[x.k]})),none:!n.length,note:n.length?`${n.length} of ${v.length}`:`0 of ${v.length}`}},U.boss,b=>{U.boss=U.boss==b?0:b;lootShow()})
-  const first=sum.filter(x=>x.n).slice(0,3)
-  $('#lt').innerHTML=first.length?`Most to gain: ${first.map(x=>`${esc(whoDrops(x.b))} (${sign(x.d)})`).join(', ')}. Below each boss stands how many of the drops are better than what you wear.`:'Nothing in these raids is better than what you wear.'
-  const b=U.boss,v=b?by.get(b):[...by.values()].flat().sort((a,b)=>b.d-a.d).filter(up).slice(0,15),good=v.filter(up),rest=b?v.filter(x=>!up(x)):[],b0=b>0&&RAIDS.flatMap(r=>r[1]).find(x=>x[0]==b)
-  const row=x=>{const i=I[x.o.id],w=g[x.k];return`<div class="lr">${itemIcon(x.o,'',x.k)}<span><span class="q${i.q}" data-i="${i.id}" data-x="${x.o.sfx}" data-e="${x.o.ench}" data-k="${x.k}">${esc(i.n+sfn(x.o))}</span>${wh('item',i.id,i.n)}<small>${b?'':`${esc(whoDrops(x.b))}. `}${LAB[x.k]}, ${w.id&&I[w.id]?`instead of ${esc(I[w.id].n)}`:'empty now'}${mine.has(i.id)?'. On your list':''}</small></span><b class="${x.d>.05?'good':x.d<-.05?'bad':'dim'}">${sign(x.d)}</b><button class="small" data-got="${i.id}.${x.o.sfx}.${x.k}" data-tip="Wears it here, and keeps what you had on your list">I have it</button></div>`}
-  $('#rd').innerHTML=`<section class="panel"><h2 class="head who">${b0?`<span class="pic">${portrait(b0)}</span>`:''}${b?esc(whoDrops(b)):'Worth rolling on, from all raids'}<span>${b?`${good.length} of ${v.length} ${v.length==1?'drop is':'drops are'} better for you`:'the best 15'}</span></h2>${good.map(row).join('')||'<p class="dim">Nothing here is better than what you wear.</p>'}${rest.length?`<details><summary>${rest.length} that ${rest.length==1?'is':'are'} no better</summary>${rest.map(row).join('')}</details>`:''}${v.some(x=>I[x.o.id].set&&TIP.sets[I[x.o.id].set])?'<p class="small dim" style="margin-top:10px">A piece of a set counts with the bonus only if it completes one with what you wear.</p>':''}</section>`
-  $$('[data-got]').forEach(x=>x.onclick=()=>{const[id,sf,k]=x.dataset.got.split('.').map(Number);keepWorn();const G=S.setup.gear;G[k]={id,sfx:sf,ench:keepEnch(id,k)};if(sf)saidSfx(id,sf);if(k==14&&two(id))G[15]={id:0,ench:0,sfx:0};addItems([id]);D={};U.boss=b;changed()})
+  const{best,done}=LOOT,g=S.setup.gear,mine=new Set(S.bulk.slots.flat()),up=x=>x.d>.5,all=[...best.values()].sort((a,b)=>b.d-a.d),names=[...RAIDS.map((_,r)=>''+r),...Object.keys(WAYS)],nameOf=w=>w<'a'?RAIDS[w][0]:WAYS[w][0]
+  $('#ways').innerHTML=names.map(w=>{const v=all.filter(x=>up(x)&&x.w.some(y=>y[0]==w));return`<button data-way="${w}" aria-pressed="${wayOn(w)}"><b>${esc(nameOf(w))}</b><small>${!done.has(w)?'looking':v.length?`${v.length} better, up to <span class="good">${sign(v[0].d)}</span>`:'nothing better'}</small></button>`}).join('')
+  $$('[data-way]').forEach(b=>b.onclick=()=>{const w=b.dataset.way;S.ways=wayOn(w)?S.ways.filter(x=>x!=w):[...S.ways,w];save();U.place='';lootShow();$(`[data-way="${w}"]`).focus({preventScroll:true})})
+  // what each place has, as far as it is known
+  const by=new Map();for(const x of all)for(const k of new Set(x.w.filter(w=>wayOn(w[0])).map(placeKey)))(by.get(k)||by.set(k,[]).get(k)).push(x)
+  const parts=names.filter(wayOn).map(w=>w<'a'?[RAIDS[w][0],[...BOSSES[w][1],...by.has(''+(-1-w))?[[-1-w,...placeOf(''+(-1-w))]]:[]]]
+    :(l=>[WAYS[w][0]+(l.length>MOST?`, the best ${MOST} of ${l.length}`:''),l.slice(0,MOST).map(([k])=>[k,...placeOf(k)])])([...by].filter(([k,v])=>k.startsWith(w+'|')&&up(v[0])).sort((a,b)=>b[1][0].d-a[1][0].d)))
+  skyline($('#sk'),parts,id=>{const v=by.get(''+id),n=v?.filter(up)||[],way=+id?''+(id<0?-1-id:RAIDS.findIndex(r=>r[1].some(x=>x[0]==id))):id.split('|')[0];return!v?{items:[],busy:!done.has(way),none:true,note:done.has(way)?'no drops':''}:{items:n.map(x=>({g:x.o,d:x.d,k:x.k,was:g[x.k]})),none:!n.length,note:`${n.length} of ${v.length}`}},U.place,id=>{U.place=U.place==id?'':id;lootShow()})
+  const first=[...by].filter(([,v])=>up(v[0])).sort((a,b)=>b[1][0].d-a[1][0].d).slice(0,3),busy=names.some(w=>wayOn(w)&&!done.has(w)),dry=names.filter(w=>w>'a'&&wayOn(w)&&done.has(w)&&!all.some(x=>up(x)&&x.w.some(y=>y[0]==w))).map(w=>WAYS[w][0].toLowerCase())
+  $('#lt').innerHTML=!names.some(wayOn)?'Nothing is switched on.':busy?`<span class="prog" style="display:block"><i style="width:${100*LOOT.at}%"></i></span>Trying everything you could get.`:(first.length?`Most to gain: ${first.map(([k,v])=>`${esc(placeName(k))} (${sign(v[0].d)})`).join(', ')}. Below each place stands how many of its items are better than what you wear.`:'Nothing from there is better than what you wear.')+(dry.length&&first.length?` Nothing better from ${esc(dry.join(', '))}.`:'')
+  const p=by.has(U.place)?U.place:'',v=p?by.get(p):all.filter(x=>up(x)&&x.w.some(w=>wayOn(w[0])))
+  // without a place: the best one for each slot, two rings and two trinkets
+  const slot={},top=p?v.filter(up):v.filter(x=>{const k=x.k==11||x.k==13?x.k-1:x.k;slot[k]=(slot[k]||0)+1;return slot[k]<=(k==10||k==12?2:1)}),rest=v.filter(x=>!top.includes(x))
+  // every way that counts, in words
+  const how=x=>x.w.filter(w=>p?placeKey(w)==p:wayOn(w[0])).map(w=>[p||w[0]=='craft'&&w[2]?'':placeName(placeKey(w)),w[2]].filter(Boolean).join(': ')).filter((t,i,l)=>t&&l.indexOf(t)==i).slice(0,3).join('; ')
+  const row=x=>{const i=I[x.o.id],w=g[x.k],t=how(x);return`<div class="lr">${itemIcon(x.o,'',x.k)}<span><span class="q${i.q}" data-i="${i.id}" data-x="${x.o.sfx}" data-e="${x.o.ench}" data-k="${x.k}">${esc(i.n+sfn(x.o))}</span>${wh('item',i.id,i.n)}<small>${t?`${esc(t)}. `:''}${LAB[x.k]}, ${w.id&&I[w.id]?`instead of ${esc(I[w.id].n)}`:'empty now'}${mine.has(i.id)?'. On your list':''}</small></span><b class="${x.d>.05?'good':x.d<-.05?'bad':'dim'}">${sign(x.d)}</b><button class="small" data-got="${i.id}.${x.o.sfx}.${x.k}" data-tip="Wears it here, and keeps what you had on your list">I have it</button></div>`}
+  $('#rd').innerHTML=!names.some(wayOn)?'':`<section class="panel"><h2 class="head who">${p?`<span class="pic">${placeOf(p)[1]}</span>${esc(placeName(p))}`:'The best for each slot'}<span>${p?`${top.length} of ${v.length} ${v.length==1?'item is':'items are'} better for you`:v.length?`${v.length} better ${v.length==1?'item':'items'} in all`:''}</span></h2>${top.map(row).join('')||`<p class="dim">${busy?'':'Nothing here is better than what you wear.'}</p>`}${rest.length?`<details><summary>${p?`${rest.length} that ${rest.length==1?'is':'are'} no better`:`${rest.length} more that ${rest.length==1?'is':'are'} better than what you wear`}</summary>${rest.slice(0,100).map(row).join('')}</details>`:''}${v.some(x=>I[x.o.id].set&&TIP.sets[I[x.o.id].set])?'<p class="small dim" style="margin-top:10px">A piece of a set counts with the bonus only if it completes one with what you wear.</p>':''}</section>`
+  $$('[data-got]').forEach(x=>x.onclick=()=>{const[id,sf,k]=x.dataset.got.split('.').map(Number);keepWorn();const G=S.setup.gear;G[k]={id,sfx:sf,ench:keepEnch(id,k)};if(sf)saidSfx(id,sf);if(k==14&&two(id))G[15]={id:0,ench:0,sfx:0};addItems([id]);D={};changed()})
 }
-// ---- what to wear
+// ------------------------------------------------------------ raid: what to wear
+function raidTab(){$('#tab').innerHTML='<div class="stack"><section class="panel" id="rv"></section><div id="rd"></div></div>';outfits()}
+const raidOpen=()=>U.tab=='Raid'&&$('#rv')
 /// The spot without its boss: only the time of day and the water stay.
 const plainSpot=e=>({...e,boss:0,mob_type:0,family:0,areas:(e.areas||0)&~1023})
 const atBoss=(e,b)=>({...e,boss:b,mob_type:BOSS[b].type,family:BOSS[b].kind,areas:bits(BOSS[b].places)|(e.areas||0)&~1023})
@@ -1240,7 +1283,7 @@ let PLAN=null
 /// Finds the best clothes for every boss among what is worn and what is on the list: one swap after the other, as long as
 /// one helps, from what is best in a fight without type and biome. Then takes back what is worth less than 1 DPS.
 async function planWork(P){
-  const g0=S.setup.gear,live=()=>PLAN==P&&P.run&&planKey()==P.key&&raidOpen('wear'),setup={...clone(S.setup),encounter:plainSpot(S.setup.encounter)}
+  const g0=S.setup.gear,live=()=>PLAN==P&&P.run&&planKey()==P.key&&raidOpen(),setup={...clone(S.setup),encounter:plainSpot(S.setup.encounter)}
   const own=LAB.map((_,k)=>[...new Set([g0[k].id,...S.bulk.slots[k],...k==10||k==12?[g0[k+1].id]:k==11||k==13?[g0[k-1].id]:[]])].filter(i=>I[i]&&fits(I[i],k)).flatMap(id=>{const w=g0.find(x=>x.id==id),known=w?.sfx||S.sfx?.[id],l=known?[known]:sfx(I[id]).map(x=>x[0]);return(l.length?l:[0]).map(x=>({id,sfx:x,ench:keepEnch(id,k)}))}))
   const ask=async(gear,e,v,n)=>{if(!live())throw Error('stop');const r=await rankOf({...setup,gear,encounter:e},v,n);if(!live())throw Error('stop');return r}
   const put=(gear,k,o)=>{const g=clone(gear);g[k]={...o};if(k==14&&two(o.id))g[15]={...NOTHING};return g}
@@ -1279,7 +1322,7 @@ async function planWork(P){
     }
     P.at=0;P.run=false;P.done=true;S.plan={key:P.key,base:P.base,up:P.up,rows:P.rows};save()
   }catch(e){P.run=false;P.at=0;if(e.message!='stop'&&e.message!='superseded')P.err=e.message}
-  if(raidOpen('wear'))planShow()
+  if(raidOpen())planShow()
 }
 function outfits(){
   const key=planKey(),n=new Set(S.bulk.slots.flat()).size
@@ -1298,7 +1341,7 @@ function planShow(){
   const P=PLAN,el=$('#sk');if(!el)return
   const n=Object.keys(P?.rows||{}).length,all=RAIDS.flatMap(r=>r[1]).length,go=$('#rgo')
   go.textContent=P?.run?'Stop':P?.done?'Work it out again':P&&n?'Go on':'Find the best set for each boss';$('#rcopy').hidden=!P?.done
-  skyline(el,b=>b<0?null:P?.rows[b]?{swap:true,items:P.rows[b].swaps.map(x=>({g:x.g,d:x.d,k:x.k,was:P.base[x.k]})),total:P.rows[b].gain,none:!P.rows[b].swaps.length,note:P.rows[b].swaps.length?`${P.rows[b].swaps.length} swap${P.rows[b].swaps.length==1?'':'s'}`:'usual set'}:{items:[],busy:P?.at==b,none:P?.at!=b},U.boss2||0,b=>{if(!P?.rows[b])return;U.boss2=U.boss2==b?0:b;planShow()})
+  skyline(el,BOSSES,b=>P?.rows[b]?{swap:true,items:P.rows[b].swaps.map(x=>({g:x.g,d:x.d,k:x.k,was:P.base[x.k]})),total:P.rows[b].gain,none:!P.rows[b].swaps.length,note:P.rows[b].swaps.length?`${P.rows[b].swaps.length} swap${P.rows[b].swaps.length==1?'':'s'}`:'usual set'}:{items:[],busy:P?.at==b,none:P?.at!=b},U.boss2||0,b=>{b=+b;if(!P?.rows[b])return;U.boss2=U.boss2==b?0:b;planShow()})
   $('#lt').innerHTML=P?.err?`<span class="err">${esc(P.err)}</span>`:P?.run?`<span class="prog" style="display:block"><i style="width:${100*n/all}%"></i></span>${P.at?`${esc(BOSS[P.at].name)}, ${n+1} of ${all}`:'Looking for your best set for any fight.'}`:P?.done?(()=>{const m=Object.values(P.rows).filter(x=>x.swaps.length).length;return m?`Changing clothes helps against ${m} of ${all} bosses. Click one to see the swaps.`:'One set is best for every boss: nothing you own does more than 1 DPS extra somewhere.'})():''
   if(!P?.base){$('#rd').innerHTML='';return}
   const g=S.setup.gear,b=U.boss2,r=b&&P.rows[b],line=(x,o,d)=>`<div class="lr">${itemIcon(x.g,'',x.k)}<span>${nameI(x.g,x.k).replace(/^<span class="ic.*?<\/span>/,'')}${wh('item',x.g.id,I[x.g.id].n)}<small>${LAB[x.k]}, ${o.id&&I[o.id]?`instead of ${esc(I[o.id].n+sfn(o))}`:'empty before'}</small></span><b class="good">${d?sign(d):''}</b></div>`

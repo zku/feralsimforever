@@ -8,6 +8,7 @@ What the tabs and buttons do, in more detail than the [readme](../README.md).
 - [Why is it better?](#why-is-it-better)
 - [How well do you play?](#how-well-do-you-play)
 - [Boss, type and biome](#boss-type-and-biome)
+- [Loot](#loot)
 - [Raid](#raid)
 - [New game data](#new-game-data)
 
@@ -65,12 +66,23 @@ The page says which of your items are stronger there, and every ranking counts i
 
 The portraits are loaded from the picture server of Warcraft Logs; without them each boss shows its first letter. How we know what each boss is: [bosses](../research/bosses.md).
 
+## Loot
+
+Where you can get something better than what you wear. The buttons at the top switch the places on and off: each raid, dungeons, reputation, crafted items, quests, vendors, PvP and the world. Each button says how many better items there are, and how much the best one adds, before you switch it on. What is on stays on for your character.
+
+- Every item you could get is tried on your character, with the enchant you wear in that slot: 128 fights each, 512 for what is not plainly worse, and 4,096 for what comes close to what you wear or is among the best for its slot. What is switched on goes first.
+- The items stand above their boss, dungeon, faction or profession, as high as the DPS they add. Below it stands how many of its items are better. Of dungeons, quest zones and so on, the 12 with the most to gain are shown.
+- The list below has the best item for each slot from everything that is switched on. Click a place for its items only. *I have it* wears an item and keeps the old one on your list.
+- Crafted items that only the crafter can wear say so. Reputation rewards, vendors and PvP gear of the other faction are left out.
+- An item with random suffixes ("of the Tiger") counts with its best one.
+
+Where items come from is from the data of wowsims/forever. Sonya Darkhallow's loot is in the Cache of the Warden there, Del'lynar Songwood's in Del'lynar's Effects. Items that it has no source for are missing here; *Find the best* tries them too.
+
 ## Raid
 
-The tab *Raid* shows the 23 bosses with their items above them, as high as the DPS they add.
+The best set for each of the 23 bosses from the items you own, with the swaps above each boss as high as the DPS they add.
 
-- **Loot by boss**: everything the raids drop is tried on your character, 512 fights each and 4,096 for what comes close to what you wear. Below each boss stands how many drops are better. *I have it* wears an item and keeps the old one on your list. Who drops what is from the data of wowsims/forever; Sonya Darkhallow's loot is in the Cache of the Warden there, Del'lynar Songwood's in Del'lynar's Effects.
-- **What to wear**: takes what you wear and the items on your list, and first finds the best set for a fight without type and biome, one swap after the other. It starts from what you wear and from every set bonus you could put together. From there it does the same for every boss, and takes back what is worth less than 1 DPS there. Items from the list are tried with the enchant you wear in that slot. On a ring or trinket a small picture shows which of your two it replaces.
+It takes what you wear and the items on your list, and first finds the best set for a fight without type and biome, one swap after the other. It starts from what you wear and from every set bonus you could put together. From there it does the same for every boss, and takes back what is worth less than 1 DPS there. Items from the list are tried with the enchant you wear in that slot. On a ring or trinket a small picture shows which of your two it replaces.
 
 *Copy for the addon* takes the sets into the game.
 
