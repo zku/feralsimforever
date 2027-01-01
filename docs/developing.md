@@ -43,7 +43,9 @@ The class comes first; without one it is druid. `speed` and `verify` download th
 
 ## Speed comes first
 
-Run `speed` before and after any change to an engine. A change that makes fights slower has to find the time somewhere else, and one that gives up accuracy for speed is not an option either: `verify` has to agree as before.
+Every change to an engine is timed on GitHub (`.github/speed.mjs`), and a version that is more than 5% slower than the commit in `.github/speed-from` is not published. Both are built the same way and take turns on the same machine, with two characters per class. When an engine gets faster, put the new commit into that file, so that it stays that fast. Accuracy is no way to pay for speed: `verify` has to agree as before.
+
+On your own computer `feralsim rogue speed` times a class against wowsims, and `node .github/speed.mjs <old program> <new program>` two versions against each other.
 
 ## Tests
 
