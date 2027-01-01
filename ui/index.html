@@ -67,7 +67,9 @@ button,select,input:not([type=checkbox],[type=radio],[type=range]){min-height:36
 /* as high as the window; your bags take what the slots leave */
 @media(min-width:1281px){.gear{height:clamp(740px,calc(100vh - var(--foot) - 155px),1130px)}.rogue .gear{height:clamp(740px,calc(100vh - var(--foot) - 217px),1130px)}.gear .worn,.gear .pick{height:100%;min-height:0}}
 .bags.panel{flex:0 1 auto;min-height:92px;overflow:auto;padding:10px 14px 12px} .bags h3{margin:0 0 8px;font-size:15px} .bags h3:not(:first-child){margin-top:12px} .bags p{margin:0}
-.bag{display:grid;grid-template-columns:repeat(auto-fill,40px);gap:6px} .own{position:relative;width:40px;height:40px;min-height:0;padding:0;border:0;background:none;border-radius:4px} .own .ic{width:40px;height:40px} .own:hover .ic{filter:brightness(1.25)} .own b{position:absolute;right:2px;bottom:1px;font-size:12.5px;line-height:1.1;font-weight:700;color:var(--good);text-shadow:0 0 2px #000,0 1px 2px #000,0 0 4px #000;pointer-events:none}
+.bag{display:grid;grid-template-columns:repeat(auto-fill,40px);gap:6px} .own{position:relative;width:40px;height:40px;min-height:0;padding:0;border:0;background:none;border-radius:4px} .own .ic{width:40px;height:40px} .own:hover .ic{filter:brightness(1.25)} .own b{position:absolute;z-index:3;right:2px;bottom:1px;font-size:14px;line-height:1;font-weight:700;letter-spacing:-.2px;color:#a8f59a;-webkit-text-stroke:3.5px #060a0b;paint-order:stroke fill;pointer-events:none} .own:has(b) .ic::before{content:'';position:absolute;z-index:1;inset:45% 0 0;background:linear-gradient(#0000,#0009)} .own .ic::after{z-index:2}
+/* what is only on the list, and not yours as far as the last import knows */
+.bag.wish .ic{box-shadow:none;border:1px dashed var(--dim);opacity:.8} .bag.wish .ic img{filter:grayscale(.55) brightness(.85)} .bag.wish .own:hover .ic{opacity:1}
 .have{color:var(--text)}
 @media(max-width:1280px){.gear{grid-template-columns:minmax(210px,2fr) minmax(0,3fr)}.gear .slots{grid-template-columns:minmax(0,1fr);grid-template-rows:none;grid-auto-rows:minmax(56px,auto);grid-auto-flow:row}.gear .pick{position:sticky;top:67px;max-height:calc(100vh - var(--foot) - 83px);align-self:start}}
 @media(max-width:700px){.gear{grid-template-columns:minmax(0,1fr)}.gear .worn{display:contents}.gear .bags{order:3}.gear .pick{position:static;max-height:75vh}}
@@ -618,8 +620,8 @@ const yours=()=>{const worn=new Set(S.setup.gear.map(g=>g.id));return[...new Set
 function bags(){
   const el=$('#bags');if(!el)return
   const all=yours(),mine=new Set(S.bag||[]),own=i=>{const b=BG[i];return`<button class="own" data-own="${i}" data-i="${i}" data-x="${b?.sfx||S.sfx?.[i]||0}" aria-label="${esc(I[i].n)}">${icon(itemPic(I[i]),'f'+I[i].q)}${b?.d>=.5?`<b>+${b.d.toFixed(0)}</b>`:''}</button>`}
-  const part=(t,l)=>{const n=l.filter(i=>BG[i]?.d>=.5).length;return l.length?`<h3 class="head">${t}<span>${l.length} item${l.length==1?'':'s'}${n?`, <span class="good">${n} better</span>`:''}</span></h3><div class="bag">${l.map(own).join('')}</div>`:''}
-  el.innerHTML=all.length?part('In your bags',all.filter(i=>mine.has(i)))+part('On your list',all.filter(i=>!mine.has(i))):`<h3>In your bags</h3><p class="small dim">Nothing yet. <button class="link" id="bagio">Import</button> the text of the addon to see what you carry, or put items here with the + beside them.</p>`
+  const part=(t,l,c='')=>{const n=l.filter(i=>BG[i]?.d>=.5).length;return l.length?`<h3 class="head">${t}<span>${l.length} item${l.length==1?'':'s'}${n?`, <span class="good">${n} better</span>`:''}</span></h3><div class="bag${c}">${l.map(own).join('')}</div>`:''}
+  el.innerHTML=all.length?part('In your bags',all.filter(i=>mine.has(i)))+part(mine.size?'On your list, but not in your bags':'On your list',all.filter(i=>!mine.has(i)),mine.size?' wish':''):`<h3>In your bags</h3><p class="small dim">Nothing yet. <button class="link" id="bagio">Import</button> the text of the addon to see what you carry, or put items here with the + beside them.</p>`
   if($('#bagio'))$('#bagio').onclick=()=>$('#io').click()
 }
 const bagOf=()=>JSON.stringify([S.setup,yours(),S.sfx])
