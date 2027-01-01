@@ -244,7 +244,7 @@ fn points(b: &str) -> Result<Value, String> {
 static TURN: AtomicU64 = AtomicU64::new(0);
 /// The character with other buffs, consumables, talents or another race, each against the character as it is: DPS difference and its error.
 fn variants(b: &str) -> Result<Value, String> {
-    #[derive(Deserialize)] struct V { #[serde(default)] consumes: Option<Vec<u32>>, #[serde(default)] buffs: Option<Buffs>, #[serde(default)] race: Option<String>, #[serde(default)] talents: Option<String> }
+    #[derive(Deserialize)] struct V { #[serde(default)] consumes: Option<Vec<u32>>, #[serde(default)] buffs: Option<Buffs>, #[serde(default)] race: Option<String>, #[serde(default)] talents: Option<String>, #[serde(default)] apl: Option<String> }
     #[derive(Deserialize)] struct Q { setup: Setup, variants: Vec<V>, #[serde(default)] show: Option<u64> }
     let q: Q = serde_json::from_str(b).map_err(|e| e.to_string())?;
     fighter(&q.setup)?;
@@ -253,7 +253,7 @@ fn variants(b: &str) -> Result<Value, String> {
     const G: u64 = 16;
     const N: u64 = 16;
     let turn = TURN.fetch_add(1, Relaxed) + 1;
-    let setup = |v: Option<&V>| { let mut s = q.setup.clone(); if let Some(v) = v { if let Some(c) = &v.consumes { s.consumes = c.clone() } if let Some(b) = &v.buffs { s.buffs = b.clone() } if let Some(r) = &v.race { s.race = r.clone() } if let Some(t) = &v.talents { s.talents = t.clone() } } s };
+    let setup = |v: Option<&V>| { let mut s = q.setup.clone(); if let Some(v) = v { if let Some(c) = &v.consumes { s.consumes = c.clone() } if let Some(b) = &v.buffs { s.buffs = b.clone() } if let Some(r) = &v.race { s.race = r.clone() } if let Some(t) = &v.talents { s.talents = t.clone() } if let Some(a) = &v.apl { s.apl = a.clone() } } s };
     let all: Vec<Fighter> = std::iter::once(None).chain(q.variants.iter().map(Some)).map(|v| Fighter::new(&setup(v))).collect::<Result<_, _>>()?;
     let all: Vec<Ready> = all.iter().map(Ready::new).collect();
     let v = compare("variants", q.show, 16 * N, Value::Null, all.len(), G as usize, |o, g| {
@@ -385,7 +385,7 @@ fn swarm(id: Option<&str>, from: Option<&str>) -> Result<Value, String> {
 }
 
 fn info() -> Value {
-    json!({"class": crate::class::NAME, "slots": SLOTS, "races": RACES, "talents": presets::TALENTS.iter().map(|(n, t)| json!({"name": n, "talents": t})).collect::<Vec<_>>(),
+    json!({"class": crate::class::NAME, "slots": SLOTS, "races": RACES, "talents": presets::TALENTS.iter().zip(presets::BUILT_BY).map(|((n, t), by)| json!({"name": n, "talents": t, "source": by})).collect::<Vec<_>>(),
         "rotations": presets::ROTATIONS.iter().map(|(n, s, t)| json!({"name": n, "source": s, "text": t})).collect::<Vec<_>>(),
         "features": crate::apl::FEATURES.iter().map(|f| f.0).collect::<Vec<_>>(), "setup": presets::default_setup(), "useful": USEFUL, "mistakes": presets::MISTAKES, "stats": STATS.iter().map(|x| [x.0, x.1]).collect::<Vec<_>>(),
         "levels": presets::LEVELS.iter().map(|(n, lo, hi, s)| json!({"name": n, "react_min_ms": lo, "react_max_ms": hi, "slips": s})).collect::<Vec<_>>(), "made": data().meta.made, "cores": crate::work::cores()})

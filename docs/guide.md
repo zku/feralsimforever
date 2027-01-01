@@ -20,6 +20,8 @@ The addon has [its own page](../addon/README.md).
 
 `Reset` at the top puts the whole character back to the defaults, or only its buffs, consumables and fight, and can be undone until the page is reloaded. The page keeps your last character between versions.
 
+*Talents* starts with the best build for each way to play, such as Combat with Venom or Hemorrhage: those of wowsims, or a better one that this simulator found. Each shows its DPS with your gear and buffs, and the crown is on the one that does the most. The number is with the rotation that suits the build best, named below it if it is not the one you use, and a click chooses both. If you wrote or changed your rotation yourself, that one is used and stays.
+
 Icons are loaded by your browser from Wowhead's image server. Without internet the frames stay empty and everything else works. About 400 of the newest items have no icon in the data and show a typical one of their kind.
 
 ## Find the best

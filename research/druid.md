@@ -43,7 +43,7 @@ Three fights are missing, because their talents could not be read. On bosses tha
 
 What they do:
 
-- **Talents**: nearly all play the Shred build. 379 of the 887 take a second point in Nature's Reach, most of them instead of Feral Charge. With the best gear in the logs that is worth 12 DPS; it is now one of the ready-made builds. 98 leave Leader of the Pack to another druid in the group, which costs nothing if there is one.
+- **Talents**: nearly all play the Shred build. 379 of the 887 take a second point in Nature's Reach, most of them instead of Feral Charge. With the best gear in the logs that is worth 12 DPS; the ready-made Shred build has both points, and two more in Furor instead of Feral Swiftness (1 DPS). The one with Feral Charge is there as well. 98 leave Leader of the Pack to another druid in the group, which costs nothing if there is one.
 - **Mighty Rage Potion**: 750 drink it, 38 Major Frenzy Potion. For a cat it adds 1 to 2 DPS more, so the full raid set now has it.
 - **Explosives**: 617 use them, 543 of these Goblin Sapper Charge. On the boss alone the sapper adds 6 DPS over 100 s and 3 over 180 s, SAF-T Clever Dynamite 8 and 7, both together 10 and 8.
 - **Manual Crowd Pummeler**: 256 start with it and change weapons when its haste ends. In the logs they do about 50 DPS more than the others while it lasts, and 20 less in the first 10 s. In the simulator the opening adds 5 DPS over 100 s with the best weapons, 10 with The Unstoppable Force.

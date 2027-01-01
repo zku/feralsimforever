@@ -75,6 +75,13 @@ try {
   need(await page.evaluate('S.setup.gear[0].id') == next && await page.locator(`#bags [data-own="${helm}"]`).count() == 1 && await page.locator(`#bags [data-own="${next}"]`).count() == 0, 'an item from the bags changes places with the worn one')
   await page.click('.slot[data-s="0"] .ic'); need(/^on your list/.test(await page.innerText(`#list [data-i="${helm}"] small`)) && (await page.innerText('.slot[data-s="0"] small')).startsWith('Head'), 'and the item list says what is yours')
   await page.evaluate(x => { S.setup = JSON.parse(x); S.bulk.slots = S.bulk.slots.map(() => []); S.bag = []; changed() }, before); await dps()
+  // talents: the crown is on the build that does the most, and a click gives what it says; a rotation of your own stays
+  await page.click('#nav button:has-text("Talents")'); const builds = () => page.waitForFunction("BD.key==JSON.stringify({...S.setup,talents:0})&&simmed==JSON.stringify(S.setup)&&document.querySelector('.builds .king')", null, { timeout: 120000 })
+  await builds(); need(await page.evaluate("(()=>{const v=[...document.querySelectorAll('[data-p]')].map(e=>[parseFloat(e.querySelector('i').textContent)||0,!!e.querySelector('.king svg')]),m=Math.max(...v.map(x=>x[0]));return v.every(x=>x[1]==(x[0]==m))})()"), 'the best build for the gear wears the crown')
+  const king = parseFloat(await page.innerText('.builds .king')); await page.click('.builds button:has(.king)'); await builds()
+  need(await page.evaluate("document.querySelector('.builds .king').closest('button').getAttribute('aria-pressed')=='true'") && Math.abs(await page.evaluate('last.dps') - king) < 3, `a click on it gives its ${king} DPS`)
+  const own = await page.evaluate("S.setup.apl+='\\n# mine'"); await page.evaluate('changed()'); await builds(); await page.click('.builds button:not([aria-pressed=true]):has(i:not(.dim))'); await dps()
+  need(await page.evaluate('S.setup.apl') == own, 'a rotation of your own stays when you choose a build'); await page.evaluate(x => { S.setup = JSON.parse(x); changed() }, before); await dps()
   // loot: where better items come from. Raid: the best set for each boss from a list of items; one of them only works against demons
   await page.click('#nav button:has-text("Loot")'); await page.waitForFunction("LOOT.done.size==10&&document.querySelectorAll('#sk [data-face]').length>=23", null, { timeout: 300000 })
   const ways = await page.evaluate("JSON.stringify(Object.fromEntries([...document.querySelectorAll('[data-way]')].map(b=>[b.dataset.way,[...LOOT.best.values()].filter(x=>x.w.some(w=>w[0]==b.dataset.way)).length])))")

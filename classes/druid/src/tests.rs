@@ -143,7 +143,7 @@ fn climb_leaves_the_claw_build() {
     let job = Job::default();
     let s = Search { base: &base, job: &job, seed: 3, keep: 10, goal: 0.1, t0: Instant::now(), rules: None };
     let r = now(s.best(&sp, 1024)).unwrap().0;
-    let mut shred = presets::default_setup(); shred.gear[16].id = 278969;
+    let mut shred = presets::default_setup(); shred.talents = presets::TALENTS[2].1.into(); shred.gear[16].id = 278969;
     assert!(r[0].a.mean() > mean(&shred, 1000) + 5.0, "stuck at {:.1}", r[0].a.mean());
 }
 /// Any one talent, and any two, can be asked for on top of any build, unless they cannot be learned together.

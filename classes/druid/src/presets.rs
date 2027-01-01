@@ -1,5 +1,9 @@
-/// The third is the first with a second point in Nature's Reach instead of Feral Charge: seen in a third of the ranked kills.
-pub const TALENTS: [(&str, &str); 3] = [("Cat (Shred)", "050021-53200032123012125001-055"), ("Hybrid (Claw)", "050012-50230302123110125011-055"), ("Cat (Shred, more hit)", "050022-53200032023012125001-055")];
+/// The best build for each way to play, as `.github/builds.mjs` finds them, and two that give up some DPS for something else.
+/// The first is the default.
+pub const TALENTS: [(&str, &str); 4] = [("Cat (Shred)", "050022-55000032023012125001-055"), ("Cat (Claw)", "050022-55100002123012125001-05501"),
+    ("Shred, with Feral Charge", "050021-53200032123012125001-055"), ("Hybrid, cat and bear", "050012-50230302123110125011-055")];
+/// Where each is from.
+pub const BUILT_BY: [&str; TALENTS.len()] = ["found by this simulator", "found by this simulator", "wowsims/forever", "wowsims/forever"];
 pub const ADAPTIVE: &str = include_str!("../data/rotations/adaptive.apl");
 /// name, where it comes from, source text
 pub const ROTATIONS: [(&str, &str, &str); 8] = [

@@ -1,6 +1,9 @@
-/// The builds of wowsims/forever.
-pub const TALENTS: [(&str, &str); 7] = [("Combat, Sinister Strike", "00530320201-3200132202012321551"), ("Combat, Backstab", "005303002-3203030202012321351-005"), ("Combat, Venom", "00530320241001-320013220201232115"), ("Mutilate", "00530311231251031-32030302020103-001"),
-    ("Hemorrhage, Seal Fate", "0053031121135102-02-0052030313210001"), ("Death Mark", "005320012-320002-025210231321101151"), ("Death Mark, Slice and Dice", "005303012-320001-025210231321101151")];
+/// The best build for each way to play, as `.github/builds.mjs` finds them, and Death Mark for those who keep Slice and Dice up.
+/// The first is the default.
+pub const TALENTS: [(&str, &str); 7] = [("Combat, Sinister Strike", "0053031121-3200132202012321551"), ("Combat, Backstab", "005303002-3203030202012321551-003"), ("Combat, Venom", "00530311250001-320013220201132125"), ("Mutilate", "00530221250151031-32030302020103-001"),
+    ("Hemorrhage, Seal Fate", "0053031123025102-02-0052030313210001"), ("Death Mark", "005320012-320002-025210231321101151"), ("Death Mark, Slice and Dice", "005303012-320001-025210231321101151")];
+/// Where each is from.
+pub const BUILT_BY: [&str; TALENTS.len()] = ["found by this simulator", "found by this simulator", "found by this simulator", "found by this simulator", "found by this simulator", "wowsims/forever", "wowsims/forever"];
 pub const ADAPTIVE: &str = include_str!("../data/rotations/adaptive.apl");
 /// name, where it comes from, source text
 pub const ROTATIONS: [(&str, &str, &str); 9] = [

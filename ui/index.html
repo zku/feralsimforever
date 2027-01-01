@@ -106,7 +106,7 @@ canvas{display:block;width:100%}
 .tw header{position:static;padding:8px 14px 8px 12px;gap:10px;background:var(--pane);font-weight:600;flex-wrap:nowrap;z-index:0} .tw header>span:last-child{margin-left:auto;color:var(--gold)}
 .tree{position:relative;height:500px;background-size:cover;background-position:center}
 .builds{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;margin-bottom:16px} @media(max-width:1380px){.builds{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
-.builds button{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;min-height:74px;padding:9px 12px;text-align:left;line-height:1.2;border-radius:6px;background:var(--pane)} .builds i{font-style:normal;font-weight:600;min-height:1.2em} .builds [aria-pressed=true]{background:var(--raise)} .builds [aria-pressed=true] i{color:var(--druid)} .builds .few{flex-direction:row;align-items:center;min-height:52px}
+.builds button{display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;min-height:88px;padding:9px 12px 7px;text-align:left;line-height:1.2;border-radius:6px;background:var(--pane)} .builds i{font-style:normal;font-weight:600;min-height:1.2em} .builds [aria-pressed=true]{background:var(--raise)} .builds [aria-pressed=true] i{color:var(--druid)} .builds i.king{display:flex;align-items:center;gap:5px;color:var(--gold)} .builds svg{width:17px;height:17px} .builds span{flex:1} .builds small{color:var(--dim);font-size:12px;min-height:1.2em} .builds .few{flex-direction:row;align-items:center;min-height:52px}
 .pts td{padding:5px 0;vertical-align:middle} .pts tr{cursor:default} .pts tr:first-child td{border-top:1px solid var(--line)}
 .tree svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .t{position:absolute;width:44px;height:44px;padding:0;border-radius:6px;background:#0c1314;border:2px solid #566267;overflow:visible;line-height:1;box-shadow:0 2px 5px #000a}
@@ -690,11 +690,13 @@ async function pointValues(){
   const more=b!=bdKey;pvKey=k;bdKey=b;await new Promise(r=>setTimeout(r,120));if(pvKey!=k){if(more&&bdKey==b)bdKey='';return}
   try{
     const r=await api('points',{setup:S.setup});if(pvKey==k){PV={};for(const[t,d,v]of r.points)(PV[t]??={})[d]=v;paintTalents()}
-    if(more){const v=await api('variants',{setup:S.setup,variants:INFO.talents.map(t=>({talents:t.talents}))});for(let i=0;i<200&&simmed!=k&&JSON.stringify(S.setup)==k;i++)await new Promise(r=>setTimeout(r,30));if(bdKey==b&&simmed==k){BD=v.rows.map(x=>last.dps+x[0]);paintTalents()}else if(bdKey==b)bdKey=''}
+    // each build with the rotation that suits it best, or with yours, if it is not one of ours or does as well
+    if(more){const mine=S.setup.apl,all=INFO.rotations.map(r=>r.text),rots=all.includes(mine)?[mine,...all.filter(a=>a!=mine)]:[mine],v=await api('variants',{setup:S.setup,variants:INFO.talents.flatMap(t=>rots.map(apl=>({talents:t.talents,apl})))});for(let i=0;i<200&&simmed!=k&&JSON.stringify(S.setup)==k;i++)await new Promise(r=>setTimeout(r,30));if(bdKey==b&&simmed==k){const d=v.rows.map(x=>last.dps+x[0]);BD=INFO.talents.map((_,i)=>{const o=d.slice(i*rots.length,(i+1)*rots.length),m=Math.max(...o),j=o[0]>m-1?0:o.indexOf(m);return{dps:o[j],apl:rots[j]}});BD.key=b;paintTalents()}else if(bdKey==b)bdKey=''}
   }catch{if(pvKey==k)pvKey='';if(bdKey==b&&more)bdKey=''}
   if(U.tab=='Talents'&&pvKey!=JSON.stringify(S.setup))pointValues()
   if(U.tab=='Talents'&&tipEl){const e=tipEl;tipEl=null;const b=e.getBoundingClientRect();if(e.isConnected)showTip(e,b.right-10,b.top)}
 }
+const CROWN='<svg viewBox="0 0 24 24" fill="currentColor" role="img" aria-label="Best for your gear"><path d="M3 7.5l4.6 4L12 4l4.4 7.5 4.6-4L19.3 17H4.7zM4.9 18.6h14.2V21H4.9z"/></svg>'
 /// Mutilate takes a dagger in each hand.
 const noDagger=n=>ROGUE&&n=='Mutilate'&&[14,15].some(k=>I[S.setup.gear[k].id]?.wt!='Dagger')
 /// What to write beside a talent with `n` points: what its last point is worth, or what a first one would add.
@@ -712,7 +714,12 @@ function paintTalents(){
   const mine=all.filter(a=>a.n&&a.w).sort((a,b)=>a.w.v-b.w.v),none=all.filter(a=>a.n&&!INFO.useful[a.id.split('.')[0]].includes(+a.id.split('.')[1])).reduce((t,a)=>t+a.n,0)
   $('#weak').innerHTML=pad(mine.slice(0,4).map(a=>row(a)));$('#none').textContent=none?`${none} more add${none==1?'s':''} no DPS`:''
   $('#strong').innerHTML=pad(all.filter(a=>!a.n&&a.w?.v>.05).sort((a,b)=>b.w.v-a.w.v).slice(0,4).map(a=>row(a,1)))
-  $$('[data-p]').forEach(e=>{const no=noDagger(INFO.talents[e.dataset.p].name),o=$('i',e);o.className=no?'dim':'';o.textContent=no?'needs two daggers':BD[e.dataset.p]?BD[e.dataset.p].toFixed(1):''})
+  const no=INFO.talents.map(t=>noDagger(t.name)),top=Math.max(...INFO.talents.map((_,i)=>!no[i]&&BD[i]?.dps||0))
+  $$('[data-p]').forEach(e=>{
+    const i=+e.dataset.p,t=INFO.talents[i],b=BD[i],o=$('i',e),king=b&&!no[i]&&b.dps==top
+    o.className=no[i]?'dim':king?'king':'';o.innerHTML=no[i]?'needs two daggers':b?(king?CROWN:'')+b.dps.toFixed(1):'';$('small',e).textContent=b&&!no[i]&&b.apl!=S.setup.apl?rotName(b.apl):''
+    e.dataset.tip=`${king?'The most DPS with your gear. ':''}${b&&!no[i]?`With the rotation ${rotName(b.apl)}${b.apl==S.setup.apl?'':', which a click also chooses'}. `:''}Talents ${t.source=='wowsims/forever'?'from wowsims/forever':t.source}.`
+  })
 }
 function tipTalent(id){
   const[i,j]=id.split('.').map(Number),x=T[i].t[j],b=parseT(S.setup.talents),n=b[i][j],use=INFO.useful[i].includes(j),v=PV[id]||{},L=[]
@@ -732,7 +739,7 @@ function talentTab(){
     const d=p.r==x.r?`M${x1+(x2>x1?22:-22)} ${y1}H${x2+(x2>x1?-29:29)}`:p.c==x.c?`M${x1} ${y1+22}V${y2-29}`:`M${x1+(x2>x1?22:-22)} ${y1}H${x2}V${y2-29}`
     return`<path d="${d}" fill="none" stroke="#000" stroke-width="8"/><path d="${d}" fill="none" stroke="${c}" stroke-width="4" marker-end="url(#h${i}${ok?1:0})"/>`}
   const n=INFO.talents.length,same=t=>showT(parseT(t))==showT(b)
-  $('#tab').innerHTML=`<div class="builds" style="--n:${n}">${INFO.talents.map((t,i)=>`<button data-p="${i}" class="${n<4?'few':''}" aria-pressed="${same(t.talents)}" data-tip="With your gear, buffs and rotation"><span>${t.name}</span><i></i></button>`).join('')}</div>
+  $('#tab').innerHTML=`<div class="builds" style="--n:${n}">${INFO.talents.map((t,i)=>`<button data-p="${i}" class="${n<4?'few':''}" aria-pressed="${same(t.talents)}"><span>${esc(t.name)}</span><i></i><small></small></button>`).join('')}</div>
   <div class="trees">${T.map((t,i)=>`<div class="tw"><header>${icon(TI[i],'m')}${t.n}<span>${sum(b[i])}</span></header><div class="tree" style="background-image:linear-gradient(#0d1416c4,#0d1416d8),url('${t.bg}')"><svg aria-hidden="true"></svg>${t.t.map((x,j)=>`<button class="t ${b[i][j]==x.m?'full has':b[i][j]?'has':can(i,j)?'can':''}" data-t="${i}.${j}" aria-label="${esc(x.n)}, ${b[i][j]} of ${x.m}">${pic(x.i)}<span>${b[i][j]}</span></button><div class="tv ${b[i][j]?'has':''}"><b>${b[i][j]}/${x.m}</b><i data-v="${i}.${j}"></i></div>`).join('')}</div></div>`).join('')}</div>
   <div class="g3" style="margin-top:16px"><section class="panel"><h3 class="head">Your weakest points<span id="none"></span></h3><table class="pts" id="weak"></table></section><section class="panel"><h3 class="head">Strongest points you don't have</h3><table class="pts" id="strong"></table></section>
   <section class="panel"><h3 class="head">${51-left} of 51 points spent<span>${left?`${left} left`:''}</span></h3><input id="ts" value="${esc(S.setup.talents)}" style="width:100%" aria-label="Talent string"><button id="tz" style="margin-top:10px">Remove all points</button></section></div>
@@ -744,7 +751,7 @@ function talentTab(){
     $$('.tree').forEach((el,i)=>{const t=T[i],at=$$('.t',el),v=$$('.tv',el);t.t.forEach((x,j)=>{at[j].style.left=TX(x.c)+'px';at[j].style.top=TY(x.r)+'px';v[j].style.left=TX(x.c)+(slim?-9:51)+'px';v[j].style.top=TY(x.r)+(slim?46:0)+'px'})
       $('svg',el).innerHTML=`<defs>${[0,1].map(o=>`<marker id="h${i}${o}" viewBox="0 0 8 8" refX="3" refY="4" markerWidth="2.6" markerHeight="2.6" orient="auto"><path d="M0 0L8 4L0 8z" fill="${o?'#e6b93c':'#5b676b'}"/></marker>`).join('')}</defs>${t.t.map((x,j)=>arrow(i,t,j)).join('')}`})}
   lay();new ResizeObserver(lay).observe($('.trees'));paintTalents()
-  $$('[data-p]').forEach(e=>e.onclick=()=>{S.setup.talents=INFO.talents[e.dataset.p].talents;changed()})
+  $$('[data-p]').forEach(e=>e.onclick=()=>{const i=e.dataset.p;S.setup.talents=INFO.talents[i].talents;if(BD.key==JSON.stringify({...S.setup,talents:0}))S.setup.apl=BD[i].apl;changed()})
   $('#ts').onchange=async e=>{const v=e.target.value.trim();try{const c=await api('check',{...S.setup,talents:v});if(c.problem)throw Error(c.problem);S.setup.talents=showT(parseT(v));changed()}catch(x){alertBox(x.message[0].toUpperCase()+x.message.slice(1)+'.');e.target.value=S.setup.talents}}
   $('#tz').onclick=()=>{S.setup.talents='';changed()}
   const step=(e,d)=>{const id=e.currentTarget.dataset.t,[i,j]=id.split('.').map(Number),n=clone(b);n[i][j]+=d;if(n[i][j]<0||n[i][j]>T[i].t[j].m||!legal(n))return;S.setup.talents=showT(n);changed();tipEl=null;const el=$(`[data-t="${id}"]`);if(e.clientX)showTip(el,e.clientX,e.clientY);else el.focus()}

@@ -48,6 +48,10 @@ Every change to an engine is timed on GitHub, the program by `.github/speed.mjs`
 
 On your own computer `feralsim rogue speed` times a class against wowsims, and `node .github/speed.mjs <old program> <new program>` two versions against each other; `.github/speed-web.mjs` does that with two folders of wasm files. Take a Node with a V8 like that of current browsers for it: Node 22 compiles rotations much worse than Chrome does.
 
+## Talent presets
+
+`node .github/builds.mjs http://localhost:7391/ rogue` checks with a running program whether the presets on the tab *Talents* are still the best builds: for each way to play it looks for the best gear, and then for a better build among all that have its key talents. Worth doing when game data changes a talent or a rotation gets better. It takes up to ten minutes per class on two cores.
+
 ## Tests
 
 `cargo test --release -p druid -p rogue -p paladin` runs them. On GitHub they run for every change (`.github/workflows/tests.yml`), side by side:

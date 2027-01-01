@@ -1,5 +1,8 @@
-/// The builds of wowsims/forever.
+/// The best build for each way to play: those of wowsims/forever, and `.github/builds.mjs` finds none better. The first is the
+/// default.
 pub const TALENTS: [(&str, &str); 2] = [("Unsealed Wrath", "050050002-503-05233011201301351"), ("Holy Shock", "05025210221021--0523300121130133")];
+/// Where each is from.
+pub const BUILT_BY: [&str; TALENTS.len()] = ["wowsims/forever", "wowsims/forever"];
 pub const ADAPTIVE: &str = include_str!("../data/rotations/adaptive.apl");
 /// name, where it comes from, source text
 pub const ROTATIONS: [(&str, &str, &str); 6] = [
