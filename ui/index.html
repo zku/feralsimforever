@@ -1449,7 +1449,7 @@ async function dataState(){
 function dataBox(){
   if(WEB){
     $('#dlg').innerHTML=`<h2>Game data</h2><p>Items, enchants, sets, consumables and the numbers of the ${ME.one}'s abilities, talents and raid buffs come from <a href="https://github.com/wowsims/forever" target="_blank" rel="noopener">wowsims/forever</a>, which follows the hotfixes of the game. This page looks for changes there every three hours and updates itself once they pass its tests.</p><p>In use: data from ${day(G.made)}.</p>
-    <h3>The version for your computer</h3><p>This page simulates in your browser, on ${INFO.cores} core${INFO.cores>1?'s':''}. The <a href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener">program</a> gives the same results about four times faster. It can also check itself against wowsims.</p><p class="small dim">Your character is kept in this browser only. Not affiliated with Blizzard Entertainment.</p><button data-x>Close</button>`
+    <h3>The version for your computer</h3><p>This page simulates in your browser, on ${INFO.cores} core${INFO.cores>1?'s':''}. The <a href="https://github.com/zku/feralsimforever" target="_blank" rel="noopener">program</a> gives the same results about twice as fast. It can also check itself against wowsims.</p><p class="small dim">Your character is kept in this browser only. Not affiliated with Blizzard Entertainment.</p><button data-x>Close</button>`
     if(!$('#dlg').open)$('#dlg').showModal();return
   }
   const j=G.job,c=j.check,off=c?c.rows.map(r=>r.here/r.there-1):[],worst=c?Math.max(...off.map(Math.abs)):0,ok=c&&c.rows.every((r,i)=>Math.abs(off[i])<.003+3*r.se/r.there),was=$('#gdlg')?.closest('dialog').scrollTop||0

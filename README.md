@@ -4,7 +4,7 @@ A very fast DPS simulator for WoW Forever. It covers feral druid (cat), rogue an
 
 **Try it in your browser: [cat](https://zku.github.io/feralsimforever/), [rogue](https://zku.github.io/feralsimforever/rogue/), [paladin](https://zku.github.io/feralsimforever/paladin/).** Nothing to install.
 
-On your own computer it is about four times as fast. You need [Rust](https://rustup.rs) 1.90 or newer:
+On your own computer it is about twice as fast. You need [Rust](https://rustup.rs) 1.90 or newer:
 
     cargo run --release     # builds it, and opens http://localhost:7373
 
@@ -25,23 +25,31 @@ It has two primary goals, and neither is traded for the other:
 
 ## Speed
 
-Fights of 180 seconds per second, on one core of a 2.1 GHz Xeon, same character and rotation in both:
+Fights of 180 seconds per second, on one core of a 2.1 GHz Xeon, with the same character and rotation everywhere. In brackets: how many times as many as wowsims.
 
-| | feralsim | wowsims 1.0.183 | fights | same precision |
+| | wowsims 1.0.184 | feralsim on your computer | feralsim in the browser | computer against browser |
 |---|---|---|---|---|
-| Cat | 211,000 | 1,200 | 176 times | 620 times as fast |
-| Rogue | 122,000 | 1,640 | 74 times | 170 times as fast |
-| Paladin | 133,000 | 1,510 | 88 times | 1,150 times as fast |
+| Cat | 1,160 | 211,000 (182 times) | 125,000 (108 times) | 1.7 times |
+| Rogue | 1,550 | 119,000 (77 times) | 55,000 (36 times) | 2.2 times |
+| Paladin | 1,470 | 147,000 (100 times) | 79,000 (54 times) | 1.9 times |
 
-On a processor without AVX-512 it is 146,000, 92,000 and 101,000 fights. `feralsim rogue speed` measures your own computer.
+And how much sooner the result is as precise as that of wowsims:
 
-*Same precision* is what counts when you compare two items. Each fight here says more, because luck that does not change the course of a fight is averaged out instead of rolled.
+| | on your computer | in the browser |
+|---|---|---|
+| Cat | 640 times | 380 times |
+| Rogue | 170 times | 80 times |
+| Paladin | 1,300 times | 710 times |
+
+On a processor without AVX-512 the program plays 168,000, 94,000 and 119,000 fights. The browser was V8 15.6, the engine of Chrome. Both use every core, the browser up to 16. `feralsim rogue speed` measures your own computer.
+
+Precision is what counts when you compare two items. Each fight here says more, because luck that does not change the course of a fight is averaged out instead of rolled.
 
 Where the speed comes from:
 
 - **Sixteen fights at once.** They run in lockstep in the lanes of the processor's vector unit, without branches for a single fight.
 - **Averages in place of dice.** A white crit or a high damage roll changes nothing that follows, so it counts with its average. What sets off something else is rolled.
-- **Rotations are compiled.** A rotation becomes a table of ranges. One look finds the button to press, or the moment when the next one opens, and the time in between is skipped.
+- **Rotations are compiled.** A rotation becomes a table of ranges. One look finds the button to press, or the moment when the next one opens, and the time in between is skipped. In the browser a rotation even becomes machine code of its own.
 - **The same luck for everybody.** Two sets of gear play the same fights with the same rolls, so their difference is clear after a few thousand fights.
 - **Losers leave early.** A search drops hopeless candidates after 16 fights and spends the time on the close ones.
 
