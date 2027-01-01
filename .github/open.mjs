@@ -24,6 +24,8 @@ const home = at
 const browser = await chromium.launch({ channel: 'chrome' }), page = await browser.newPage(), wrong = []
 page.on('pageerror', e => wrong.push(e.message))
 const need = (ok, what) => { if (!ok) throw Error(what); console.log('ok:', what) }
+// a link that opens another tab would put this one in the background, where Chrome hardly draws
+page.on('popup', x => wrong.push('a second tab was opened: ' + x.url()))
 const dps = async () => { await page.waitForFunction('simmed==JSON.stringify(S.setup)', null, { timeout: 60000 }); return parseFloat(await page.innerText('.dps')) }
 try {
   await page.route('**/wow.zamimg.com/**', r => r.abort())
@@ -46,7 +48,7 @@ try {
   need(docs[0].endsWith('docs/guide.md#boss-type-and-biome') && docs[1].endsWith('research/bosses.md'), 'links to the guide and the research')
   // a boss that is changed on this tab changes the ranking on the other one
   const tusk = async () => { await page.click('#nav button:has-text("Gear")'); await page.waitForFunction("rankedFor==JSON.stringify(S.setup)&&D[280573]!==undefined", null, { timeout: 60000 }); return page.evaluate("[D[280573],$('.ranked').textContent].join(' ')") }
-  await page.click('#nav button:has-text("Gear")'); await page.click('.slot[data-s="13"]')
+  await page.click('#nav button:has-text("Gear")'); await page.click('.slot[data-s="13"] .ic')
   await page.click('#nav button:has-text("Fight and buffs")'); await page.click('[data-boss="3488"]'); await dps(); const demon = await tusk()
   await page.click('#nav button:has-text("Fight and buffs")'); await page.selectOption('#mtype', '0'); await dps(); const other = await tusk()
   need(parseFloat(demon) > parseFloat(other) + 5 && demon.includes('Umbrinoth') && !other.includes('Umbrinoth'), `the Gear tab follows the boss: ${demon} / ${other}`)
@@ -62,7 +64,7 @@ try {
   const helm = await page.evaluate('S.setup.gear[0].id'), next = await page.locator('#bags .own').first().getAttribute('data-own')
   await page.click('#bags .own >> nth=0')
   need(await page.evaluate('S.setup.gear[0].id') == next && await page.locator(`#bags [data-own="${helm}"]`).count() == 1 && await page.locator(`#bags [data-own="${next}"]`).count() == 0, 'an item from the bags changes places with the worn one')
-  await page.click('.slot[data-s="0"]'); need(/^on your list/.test(await page.innerText(`#list [data-i="${helm}"] small`)) && (await page.innerText('.slot[data-s="0"] small')).startsWith('Head'), 'and the item list says what is yours')
+  await page.click('.slot[data-s="0"] .ic'); need(/^on your list/.test(await page.innerText(`#list [data-i="${helm}"] small`)) && (await page.innerText('.slot[data-s="0"] small')).startsWith('Head'), 'and the item list says what is yours')
   await page.evaluate(x => { S.setup = JSON.parse(x); S.bulk.slots = S.bulk.slots.map(() => []); S.bag = []; changed() }, before); await dps()
   // the raid: what every boss drops, and the best set for each from a list of items; one of them only works against demons
   await page.click('#nav button:has-text("Raid")'); await page.waitForFunction('LOOT.by', null, { timeout: 120000 })

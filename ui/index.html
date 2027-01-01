@@ -549,7 +549,7 @@ const TABS={Gear:gearTab,Talents:talentTab,Rotation:rotTab,'Fight and buffs':fig
 const GUIDE={Gear:'your-character',Talents:'your-character',Rotation:'rotations','Fight and buffs':'boss-type-and-biome','Find the best':'find-the-best',Raid:'raid'}
 function draw(){$('#guide').href=$('#guide').href.split('#')[0]+'#'+GUIDE[U.tab];$('#nav').innerHTML=Object.keys(TABS).map(t=>`<button role="tab" aria-selected="${t==U.tab}">${t}</button>`).join('');TABS[U.tab]()
   // what was changed on another tab counts here too: numbers from before go, unless a simulation is under way that brings new ones
-  if(U.tab=='Gear'&&simmed==JSON.stringify(S.setup)){races();if(rankedFor!=simmed){D={};list();deltas()}}
+  if(U.tab=='Gear'&&simmed==JSON.stringify(S.setup)){races();if(rankedFor!=simmed){D={};list()}if(rankedFor!=simmed||bagKey!=bagOf())deltas()}
 }
 $('#nav').onclick=e=>{if(e.target.tagName=='BUTTON'){U.tab=e.target.textContent;U.add=false;draw();scrollTo(0,0)}}
 /// The random suffix an item was given, and the ones worth looking at: none of the others has as much of everything.
@@ -603,7 +603,7 @@ function gearTab(){
   $$('.rc').forEach(b=>b.onclick=()=>{const r=b.dataset.r,d=RD[r]||0;for(const k in RD)RD[k]-=d;S.setup.race=r;hideTip();changed();$('.rc[aria-pressed=true]').focus({preventScroll:true})})
   $('#strip0').onclick=()=>{S.setup.gear=clone(INFO.setup.gear);D={};changed()}
   if($('#en'))$('#en').onchange=e=>{w.ench=+e.target.value;changed()}
-  list();bags();bagRank()
+  list();bags()
 }
 let shown=[]
 /// What the + or ✓ beside an item does, and whether it is one of yours.
@@ -611,7 +611,7 @@ const onList=on=>{const t=on?'On your list. Click to take it off':'Put this item
 const haveIt=id=>S.setup.gear.some(g=>g.id==id)||!S.bulk.slots.some(v=>v.includes(id))?'':`<span class="have">${S.bag?.includes(id)?'in your bags':'on your list'}</span>, `
 /// What is yours and not worn, below the gear: first what the last import found in the bags (S.bag), then what was put on the list
 /// by hand. On each item what it would add, in the better place if it fits two.
-let BG={},bagKey='',bagSeq=0
+let BG={},bagKey=''
 const yours=()=>{const worn=new Set(S.setup.gear.map(g=>g.id));return[...new Set(S.bulk.slots.flat())].filter(i=>I[i]&&!worn.has(i))}
 function bags(){
   const el=$('#bags');if(!el)return
@@ -620,15 +620,10 @@ function bags(){
   el.innerHTML=all.length?part('In your bags',all.filter(i=>mine.has(i)))+part('On your list',all.filter(i=>!mine.has(i))):`<h3>In your bags</h3><p class="small dim">Nothing yet. <button class="link" id="bagio">Import</button> the text of the addon to see what you carry, or put items here with the + beside them.</p>`
   if($('#bagio'))$('#bagio').onclick=()=>$('#io').click()
 }
-async function bagRank(){
-  const ids=yours(),key=JSON.stringify([S.setup,ids,S.sfx]);if(key==bagKey)return;const me=++bagSeq,g=S.setup.gear
-  // a known suffix counts as it is; one that is not known, as the best it can be
-  const v=ids.flatMap(id=>LAB.map((_,k)=>k).filter(k=>fits(I[id],k)).flatMap(k=>{const l=S.sfx?.[id]?[S.sfx[id]]:sfx(I[id]).map(x=>x[0]);return(l.length?l:[0]).map(x=>({k,o:{id,sfx:x,ench:keepEnch(id,k)}}))}))
-  try{
-    const r=v.length?await rankOf(S.setup,v):{delta:[]};if(me!=bagSeq)return
-    BG={};bagKey=key;r.delta.forEach((d,i)=>{const{k,o}=v[i];if(d!==null&&!(BG[o.id]?.d>=d))BG[o.id]={d,k,sfx:o.sfx}});if(U.tab=='Gear')bags()
-  }catch{}
-}
+const bagOf=()=>JSON.stringify([S.setup,yours(),S.sfx])
+/// What to try for the bags: each item in every slot it fits. A known suffix counts as it is, one that is not known as the best
+/// it can be.
+const bagTry=()=>yours().flatMap(id=>LAB.map((_,k)=>k).filter(k=>fits(I[id],k)).flatMap(k=>{const l=S.sfx?.[id]?[S.sfx[id]]:sfx(I[id]).map(x=>x[0]);return(l.length?l:[0]).map(x=>({k,o:{id,sfx:x,ench:keepEnch(id,k)}}))}))
 /// Changes places as in the game: it goes on, and what was there goes into the bags.
 function putOn(id){
   const b=BG[id],g=S.setup.gear,k=b?b.k:LAB.findIndex((_,k)=>fits(I[id],k)),off=[g[k],...k==14&&two(id)?[g[15]]:[]].filter(x=>I[x.id])
@@ -645,7 +640,7 @@ function list(){
 $('#tab').addEventListener('click',e=>{
   if(U.tab!='Gear')return
   const c=e.target.closest('[data-c]');if(c){const v=S.bulk.slots[U.slot],id=+c.dataset.c,i=v.indexOf(id);i<0?v.push(id):v.splice(i,1)
-    S.bulk.only=S.bulk.slots.some(v=>v.length);save();hideTip();const y=$('#list').scrollTop;list();$('#list').scrollTop=y;$(`#list [data-c="${id}"]`)?.focus({preventScroll:true});bags();bagRank();return}
+    S.bulk.only=S.bulk.slots.some(v=>v.length);save();hideTip();const y=$('#list').scrollTop;list();$('#list').scrollTop=y;$(`#list [data-c="${id}"]`)?.focus({preventScroll:true});bags();deltas();return}
   const o=e.target.closest('[data-own]');if(o)return putOn(+o.dataset.own)
   const r=e.target.closest('.it');if(r)wear(U.slot,+r.dataset.i)
 })
@@ -659,12 +654,19 @@ function wear(k,id){
   changed()
 }
 let dseq=0,rankedFor=''
-/// DPS difference of every listed item against the worn one.
+/// DPS difference of every listed item against the worn one, and of what is in the bags. In one request: a browser does one
+/// ranking at a time, and a second one would end the first.
 async function deltas(){
-  const me=++dseq,k=U.slot,w=S.setup.gear[k],v=shown.slice(0,400),key=JSON.stringify(S.setup)
+  const me=++dseq,k=U.slot,w=S.setup.gear[k],v=shown.slice(0,400),key=JSON.stringify(S.setup),bag=bagOf(),more=bag==bagKey?[]:bagTry()
   // an item with random suffixes stands for its best one
-  const opt=v.flatMap(i=>(sfx(i).length?sfx(i).map(x=>x[0]):[0]).map(x=>({id:i.id,sfx:x,ench:k==14&&!two(i.id)&&EN(w.ench,14)?.two?2564:w.ench})))
-  try{const r=await api('rank',{setup:S.setup,slot:k,options:opt});if(me!=dseq||U.tab!='Gear')return;D={};DX={};rankedFor=key;r.delta.forEach((d,i)=>{const o=opt[i];if(d!==null&&!(D[o.id]>=d)){D[o.id]=d;DX[o.id]=o.sfx}});const t=$('#list').scrollTop;list();$('#list').scrollTop=t}catch{}
+  const opt=v.flatMap(i=>(sfx(i).length?sfx(i).map(x=>x[0]):[0]).map(x=>({k,o:{id:i.id,sfx:x,ench:k==14&&!two(i.id)&&EN(w.ench,14)?.two?2564:w.ench}})))
+  try{
+    const r=await rankOf(S.setup,[...opt,...more]);if(me!=dseq||U.tab!='Gear')return
+    const best=(all,at)=>{const B={};all.forEach((x,i)=>{const d=r.delta[at+i];if(d!==null&&!(B[x.o.id]?.d>=d))B[x.o.id]={d,k:x.k,sfx:x.o.sfx}});return B}
+    D={};DX={};rankedFor=key;for(const[id,b]of Object.entries(best(opt,0))){D[id]=b.d;DX[id]=b.sfx}
+    if(bag!=bagKey){BG=best(more,opt.length);bagKey=bag;bags()}
+    const t=$('#list').scrollTop;list();$('#list').scrollTop=t
+  }catch{}
 }
 
 // ------------------------------------------------------------ talents
