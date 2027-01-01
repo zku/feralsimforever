@@ -125,6 +125,9 @@ fn builds() {
     let mut s = dressed(UNSEALED); let shield = crate::data::db().items.iter().find(|i| i.wt.as_deref() == Some("Shield") && i.il >= 60).unwrap();
     s.gear[15] = Gear { id: shield.id, ench: 0, sfx: 0 };
     assert!(gear_problem(&s).is_some());
+    let one = crate::data::db().items.iter().find(|i| i.hand.as_deref() == Some("1h") && i.il >= 60).unwrap();
+    s.gear[14] = Gear { id: one.id, ench: 0, sfx: 0 };
+    assert_eq!(gear_problem(&s), None);
 }
 /// Spell power, strength and hit all count; which of them is worth more depends on the build.
 #[test]

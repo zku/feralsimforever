@@ -745,7 +745,7 @@ impl Default for Pool { fn default() -> Pool { Pool { max_ilvl: 999, min_ilvl: 0
 pub fn slot_name(k: usize) -> &'static str { match k { 10 | 11 => "finger", 12 | 13 => "trinket", 14 | 15 => "weapon", _ => SLOTS[k] } }
 pub fn fits(i: &Item, k: usize) -> bool {
     let h = i.hand.as_deref();
-    i.s == slot_name(k) && match k { 14 => h != Some("oh"), 15 if class::DUAL => matches!(h, Some("oh" | "1h")), 15 => h == Some("oh") && i.wt.as_deref() == Some("Held"), _ => true }
+    i.s == slot_name(k) && match k { 14 => h != Some("oh"), 15 if class::DUAL => matches!(h, Some("oh" | "1h")), 15 => h == Some("oh") && matches!(i.wt.as_deref(), Some("Held" | "Shield")), _ => true }
 }
 /// Slots that take no enchant.
 pub fn plain(k: usize) -> bool { matches!(k, 10..=13 | 16) || k == 15 && !class::DUAL }
