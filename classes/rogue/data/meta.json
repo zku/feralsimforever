@@ -1,8 +1,8 @@
 {
   "format": 12,
-  "made": 1798886445,
+  "made": 1798905640,
   "tags": {
-    "assets/database/db.json": "\"e838fa6113e4eb44cfe81579fa23a682568681ebd8ee9337bc36a1ef4059dafd\"",
+    "assets/database/db.json": "\"09c628e46b3ce1202b1477457c2127889d5044822655a56747b01468e2666dcf\"",
     "assets/database/tooltips.json": "\"1667c189f03dcb087950baeecfe02d023097d361984263d4ca57a3bdaf73629b\"",
     "sim/common/forever/enchants.go": "\"2f1199c0171b33d28df3190055b09bb54aa763de6b8dc24c9c594a098bb1a71f\"",
     "sim/common/forever/enchants_auto_gen.go": "\"65f2ed67caa9d35e41f7c36593d3c16be66634379593a4e39cb17ac1e5864fa3\"",
@@ -13,7 +13,7 @@
     "sim/common/forever/items_weapons.go": "\"fa477967d55d4927e177f65fe5b398d5d61fd521cb71978adaa21f8abed18a00\"",
     "sim/common/forever/stat_bonus_procs_auto_gen.go": "\"465309c625e1b80817859746be9d71d032a9dc2994e01e640e2debfe1806d006\"",
     "sim/common/shared/item_sets.go": "\"11f02e8878882a1892502bb00d8f141d58ea6ef12abcedd2007398befac6a82c\"",
-    "sim/core/spelldata/spells_auto_gen.go": "\"ae2414d77ab203b484631375f431a69617facf9bc4a1f3741bf0a2878215ba04\"",
+    "sim/core/spelldata/spells_auto_gen.go": "\"5f5ec0967cfe67e1f87c381ded843a2b6e10d89473c6e23edabfa7da80c64879\"",
     "sim/rogue/item_sets.go": "\"e4c77e58924375c469af1a489376826eb0867f5ac23d890c11f4030cd33758a2\"",
     "ui/sim/talents/trees/rogue.json": "\"a7c365ef1718d92b7ebe89891477291be6a4384a4606a36db6b48fc1cab5f49d\""
   }
