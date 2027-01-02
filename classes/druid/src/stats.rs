@@ -103,6 +103,8 @@ pub const RACES: [&str; 4] = ["Night Elf", "Tauren", "High Order Skyborne", "Win
 /// What the character sheet would show in Cat Form, everything permanent included.
 #[derive(Clone, Copy, Debug, Default, Serialize)]
 pub struct Sheet {
+    /// arcane, fire, frost, nature, shadow: from items, sets and enchants alone
+    pub resist: [f64; 5],
     pub str: f64, pub agi: f64, pub sta: f64, pub int: f64, pub spi: f64, pub ap: f64, pub crit: f64, pub hit: f64, pub exp: f64, pub haste: f64,
     pub arp: f64, pub phys: f64, pub mana: f64, pub mp5: f64, pub weapon_min: f64, pub weapon_max: f64, pub skill: f64,
 }
@@ -245,6 +247,7 @@ impl Fighter {
                 for f in &bo.fx { fx.push((format!("{n} ({need})"), f.clone(), false)) }
             } } }
         }
+        let resist = raw.resist();
         // consumables: of elixirs, scrolls and Jujus the strongest counts per stat, and of each kind of elixir, and of food and drinks, only one is active
         let mut elixir = St::default();
         let (mut tea, mut potion, mut rune) = (false, None, None);
@@ -405,7 +408,7 @@ impl Fighter {
         let chance = |p: f64| (p.clamp(0.0, 1.0) * 65536.0) as u32;
         let bite = if s.bite_book { (k.bite6_dmg, k.bite6_var, k.bite6_cp as f32, k.bite6_energy) } else { (k.bite5_dmg, k.bite5_var, k.bite5_cp as f32, k.bite5_energy) };
         Ok(Fighter {
-            env, sheet: Sheet { str: f.str, agi: f.agi, sta: f.sta, int: f.int, spi: f.spi, ap: f.ap, crit: f.crit, hit: f.hit, exp: f.exp, haste: (f.haste - 1.0) * 100.0, arp: f.arp, phys: f.phys, mana: max_mana, mp5, weapon_min: wmin, weapon_max: wmax, skill: f.skill },
+            env, sheet: Sheet { resist, str: f.str, agi: f.agi, sta: f.sta, int: f.int, spi: f.spi, ap: f.ap, crit: f.crit, hit: f.hit, exp: f.exp, haste: (f.haste - 1.0) * 100.0, arp: f.arp, phys: f.phys, mana: max_mana, mp5, weapon_min: wmin, weapon_max: wmax, skill: f.skill },
             ap: f.ap as f32, crit: base_crit as f32, hit: (f.hit / 100.0) as f32, exp: (f.exp / 100.0) as f32, haste: f.haste as f32, arp: f.arp as f32, phys: f.phys as f32, skill: f.skill as f32,
             wmin: wmin as f32, wmax: wmax as f32,
             hw_min: (hw.0 + wflat) as f32, hw_max: (hw.1 + wflat) as f32, hw_speed: hw.2 as f32, hw_ap: (hum - 2.0 * f.str + 2.0 * hum_str) as f32,

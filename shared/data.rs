@@ -37,10 +37,18 @@ pub struct St {
     pub shitp: f64,
     pub scritp: f64,
     pub shastep: f64,
+    /// resistances: nothing for damage, but some fights ask for them
+    pub arcane: f64,
+    pub fire: f64,
+    pub frost: f64,
+    pub nature: f64,
+    pub shadow: f64,
 }
-macro_rules! each_stat { ($m:ident, $a:expr, $b:expr) => { $m!($a,$b; str agi sta int spi ap hit crit haste exp arp phys mp5 hitp critp expp wskill armor psn sp holy shitp scritp) } }
+macro_rules! each_stat { ($m:ident, $a:expr, $b:expr) => { $m!($a,$b; str agi sta int spi ap hit crit haste exp arp phys mp5 hitp critp expp wskill armor psn sp holy shitp scritp arcane fire frost nature shadow) } }
 macro_rules! add_fields { ($a:expr,$b:expr; $($f:ident)*) => { $( $a.$f += $b.$f; )* } }
 impl St {
+    /// Arcane, fire, frost, nature, shadow.
+    pub fn resist(&self) -> [f64; 5] { [self.arcane, self.fire, self.frost, self.nature, self.shadow] }
     pub fn add(&mut self, o: &St) {
         each_stat!(add_fields, self, o);
         self.hastep = ((1.0 + self.hastep / 100.0) * (1.0 + o.hastep / 100.0) - 1.0) * 100.0;
@@ -216,6 +224,10 @@ pub struct Bonus {
     /// stats in one kind of place
     #[serde(default)] pub at: Vec<(u32, St)>,
 }
+impl Bonus {
+    /// More than resistances.
+    pub fn more(&self) -> bool { !self.fx.is_empty() || !self.vsm.is_empty() || !self.at.is_empty() || St { arcane: 0.0, fire: 0.0, frost: 0.0, nature: 0.0, shadow: 0.0, ..self.st } != St::default() }
+}
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Consumable {
@@ -275,7 +287,7 @@ pub struct Meta {
     /// the versions of the files it was made from
     pub tags: HashMap<String, String>,
 }
-pub const FORMAT: u32 = 11;
+pub const FORMAT: u32 = 12;
 impl Data {
     pub fn parse(json: [String; 3], meta: Meta) -> Result<Data, String> {
         let r: Raw = serde_json::from_str(&json[0]).map_err(|e| format!("db.json: {e}"))?;

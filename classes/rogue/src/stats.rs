@@ -123,6 +123,8 @@ pub const RACES: [&str; 9] = ["Human", "Dwarf", "Night Elf", "Gnome", "High Orde
 /// What the character sheet would show, everything permanent included.
 #[derive(Clone, Copy, Debug, Default, Serialize)]
 pub struct Sheet {
+    /// arcane, fire, frost, nature, shadow: from items, sets and enchants alone
+    pub resist: [f64; 5],
     pub str: f64, pub agi: f64, pub sta: f64, pub ap: f64, pub crit: f64, pub hit: f64, pub exp: f64, pub haste: f64, pub arp: f64, pub phys: f64, pub energy: f64,
     /// main hand and off hand: damage with every bonus, speed, weapon skill above the usual
     pub mh_min: f64, pub mh_max: f64, pub mh_speed: f64, pub mh_skill: f64, pub oh_min: f64, pub oh_max: f64, pub oh_speed: f64, pub oh_skill: f64,
@@ -287,6 +289,7 @@ impl Fighter {
                 for f in &bo.fx { fx.push((format!("{n} ({need})"), f.clone(), 0)) }
             } } }
         }
+        let resist = raw.resist();
         // consumables: of elixirs, scrolls and Jujus the strongest counts per stat, and of each kind of elixir, and of food and drinks, only one is active
         let mut elixir = St::default();
         let mut tea = false;
@@ -463,7 +466,7 @@ impl Fighter {
         let health = 1543.0 + 15.0 * (f.sta + 70.0 * if b.kings { 1.1 } else { 1.0 } - 20.0);
         let kn = |x: f64| x as f32;
         Ok(Fighter {
-            env, k: k.clone(), sheet: Sheet { str: f.str, agi: f.agi, sta: f.sta, ap: f.ap, crit: f.crit, hit: f.hit, exp: f.exp, haste: (f.haste - 1.0) * 100.0, arp: f.arp, phys: f.phys, energy: max_energy, mh_min: m0, mh_max: m1, mh_speed: hands[0].speed as f64, mh_skill: hands[0].skill as f64, oh_min: o0, oh_max: o1, oh_speed: hands[1].speed as f64, oh_skill: hands[1].skill as f64, mana: 0.0 },
+            env, k: k.clone(), sheet: Sheet { resist, str: f.str, agi: f.agi, sta: f.sta, ap: f.ap, crit: f.crit, hit: f.hit, exp: f.exp, haste: (f.haste - 1.0) * 100.0, arp: f.arp, phys: f.phys, energy: max_energy, mh_min: m0, mh_max: m1, mh_speed: hands[0].speed as f64, mh_skill: hands[0].skill as f64, oh_min: o0, oh_max: o1, oh_speed: hands[1].speed as f64, oh_skill: hands[1].skill as f64, mana: 0.0 },
             ap: kn(f.ap), crit: kn(f.crit / 100.0), crit_sheet: kn((f.crit + stone_crit[0]) / 100.0), crit_aura: kn(f.aura / 100.0), hit: kn(f.hit / 100.0), exp: kn(f.exp / 100.0), haste: kn(f.haste), arp: kn(f.arp), phys: kn(f.phys),
             mh: hands[0], oh: hands[1], dual,
             dmg: kn(versus), ignore: kn(1.0 - ignore),

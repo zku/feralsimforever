@@ -1,7 +1,7 @@
 //! Everything the page can ask for: JSON in, JSON out. Used by the local server and by the version for browsers.
 use crate::data::{data, db, St};
 use crate::engine::*;
-use crate::must::{Must, Rules, STATS};
+use crate::must::{Must, Rules, RESIST};
 use crate::search::*;
 use crate::stats::*;
 use crate::presets;
@@ -284,7 +284,7 @@ fn space(q: &Bulk) -> Result<(Space, Option<Rules>), String> {
     q.must.check()?;
     let (mut pool, mut must) = (q.pool.clone(), q.must.clone());
     if q.mode != "all" { must.keep(&mut pool, &q.setup) }
-    pool.stamina = must.stats.iter().any(|s| s.0 == "sta");
+    pool.also = must.stats.iter().fold(0, |m, s| m | if s.0 == "sta" { 1 } else { RESIST.iter().position(|r| r.0 == s.0).map_or(0, |i| 2 << i) });
     let mut sp = q.space.clone();
     if q.mode != "all" { let p = pool.space(&q.setup); for k in 0..NSLOT { if sp.slots[k].is_empty() { sp.slots[k] = p.slots[k].clone() } } if pool.enchants { pool.add_enchants(&mut sp, &q.setup) } } else { pool.enchants = false }
     if must.is_empty() { return Ok((sp, None)) }
@@ -387,7 +387,7 @@ fn swarm(id: Option<&str>, from: Option<&str>) -> Result<Value, String> {
 fn info() -> Value {
     json!({"class": crate::class::NAME, "slots": SLOTS, "races": RACES, "talents": presets::TALENTS.iter().zip(presets::BUILT_BY).map(|((n, t), by)| json!({"name": n, "talents": t, "source": by})).collect::<Vec<_>>(),
         "rotations": presets::ROTATIONS.iter().map(|(n, s, t)| json!({"name": n, "source": s, "text": t})).collect::<Vec<_>>(),
-        "features": crate::apl::FEATURES.iter().map(|f| f.0).collect::<Vec<_>>(), "setup": presets::default_setup(), "useful": USEFUL, "mistakes": presets::MISTAKES, "stats": STATS.iter().map(|x| [x.0, x.1]).collect::<Vec<_>>(),
+        "features": crate::apl::FEATURES.iter().map(|f| f.0).collect::<Vec<_>>(), "setup": presets::default_setup(), "useful": USEFUL, "mistakes": presets::MISTAKES, "stats": crate::must::stats().map(|x| [x.0, x.1]).collect::<Vec<_>>(),
         "levels": presets::LEVELS.iter().map(|(n, lo, hi, s)| json!({"name": n, "react_min_ms": lo, "react_max_ms": hi, "slips": s})).collect::<Vec<_>>(), "made": data().meta.made, "cores": crate::work::cores()})
 }
 

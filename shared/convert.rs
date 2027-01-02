@@ -25,7 +25,7 @@ const CASTS: u64 = 256;
 
 type Stats = BTreeMap<&'static str, f64>;
 /// Spell damage and what belongs to it count for classes that have spells.
-fn stat(k: usize) -> Option<&'static str> { Some(match k { 5 if class::SPELLS => "sp", 9 if class::SPELLS => "holy", 0 => "str", 1 => "agi", 2 => "sta", 3 => "int", 13 => "spi", 14 | 16 => "ap", 17 => "hit", 18 => "crit", 19 => "haste", 20 => "arp", 21 => "exp", 27 | 28 => "armor", 31 => "mp5", 37 => "phys", _ => return None }) }
+fn stat(k: usize) -> Option<&'static str> { Some(match k { 5 if class::SPELLS => "sp", 9 if class::SPELLS => "holy", 0 => "str", 1 => "agi", 2 => "sta", 3 => "int", 13 => "spi", 14 | 16 => "ap", 17 => "hit", 18 => "crit", 19 => "haste", 20 => "arp", 21 => "exp", 27 | 28 => "armor", 31 => "mp5", 32 => "arcane", 33 => "fire", 34 => "frost", 35 => "nature", 36 => "shadow", 37 => "phys", _ => return None }) }
 fn pseudo(k: usize) -> Option<&'static str> { Some(match k { 13 if class::SPELLS => "shitp", 15 if class::SPELLS => "scritp", 22 if class::SPELLS => "shastep", 12 => "hitp", 14 => "critp", 20 => "hastep", 27 => "expp", 37 => "wskill", _ => return None }) }
 fn pairs(v: &Value) -> Vec<(usize, f64)> {
     match v { Value::Object(o) => o.iter().filter_map(|(k, v)| Some((k.parse().ok()?, v.as_f64()?))).collect(), Value::Array(a) => a.iter().enumerate().filter_map(|(k, v)| Some((k, v.as_f64()?))).collect(), _ => vec![] }
@@ -39,6 +39,7 @@ fn conv(s: &Value, p: &Value) -> Stats {
 }
 /// Set effects that a strike of Windfury Totem never sets off, as wowsims lists them.
 const DEAF: [u64; 2] = [450625, 450626];
+const RESIST: &str = "arcane fire frost nature shadow";
 const MAGIC: &str = "sp holy shitp scritp shastep";
 fn any(s: &Stats, names: &str) -> bool { names.split(' ').chain(MAGIC.split(' ')).any(|n| s.get(n).map_or(false, |v| *v != 0.0)) }
 fn f(v: &Value) -> f64 { v.as_f64().unwrap_or(0.0) }
@@ -210,7 +211,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
             let mut c = Stats::new();
             for (k, v) in pairs(&x["unitStats"]["stats"]) { if let (true, Some(n)) = (v != 0.0, stat(k)) { let v = (v * f(&sc["randPropPoints"]) / 1e4).round(); if v != 0.0 { *c.entry(n).or_default() += v } } }
             for (k, v) in pairs(&x["unitStats"]["pseudoStats"]) { if let (true, Some(n)) = (v != 0.0, pseudo(k)) { *c.entry(n).or_default() += v } }
-            any(&c, "str agi ap hit crit haste exp arp phys hitp critp int spi").then(|| json!([x["id"], x["name"], c]))
+            any(&c, &format!("str agi ap hit crit haste exp arp phys hitp critp int spi {RESIST}")).then(|| json!([x["id"], x["name"], c]))
         }).collect();
         if !sfx.is_empty() { o.insert("sfx".into(), json!(sfx)); }
         let (fx, note) = effects(i, id, ty, &s, &hand, &trig);
@@ -238,7 +239,7 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         let useful = !fx.is_null() || wd != 0.0 || any(&st, "str agi ap hit crit haste exp arp phys hitp critp hastep int spi mp5");
         // what else it does, for enchants somebody wants for another reason than damage
         let raw: Vec<f64> = list(&e["unitStats"]["stats"]).map(f).collect();
-        let other = [(if class::SPELLS { 99 } else { 5 }, "spell power"), (29, "health"), (30, "mana"), (32, "Arcane Resistance"), (33, "Fire Resistance"), (34, "Frost Resistance"), (35, "Nature Resistance"), (36, "Shadow Resistance"), (38, "armor")];
+        let other = [(if class::SPELLS { 99 } else { 5 }, "spell power"), (29, "health"), (30, "mana"), (38, "armor")];
         let mut what: Vec<String> = other.iter().filter_map(|&(k, n)| raw.get(k).filter(|x| **x != 0.0).map(|x| format!("{x} {n}"))).collect();
         let says = |id: &Value| list(&tt["spells"][u(id).to_string()]["d"]).map(text).collect::<String>();
         if let Some(c) = speed.captures(&list(&e["applySpellIds"]).map(says).collect::<String>()) { what.push(format!("{}% movement speed", &c[1])) }
@@ -248,7 +249,6 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
             8216 => what.push("more Spirit at times".into()), 8721 => what.push("heals when dodged or parried".into()), _ => {}
         }
         let missing = [36, 249, 853, 854, 912, 7210, 7940, 7943].contains(&id) || class::SPELLS && [7941, 7942, 8217].contains(&id);
-        if what.len() == 5 { what = vec![format!("{} to all resistances", raw[32])] }
         for ty in std::iter::once(&e["type"]).chain(list(&e["extraTypes"])) {
             let ty = u(ty) as usize;
             if ty >= SLOT.len() || !seen.insert((id, ty)) || u(&e["enchantType"]) == 2 { continue }
@@ -312,8 +312,15 @@ pub fn convert(files: &HashMap<String, String>) -> Result<Built, String> {
         let v: Vec<Value> = list(&tips["items"][i["id"].to_string()]["e"]).filter_map(|e| more(text(&e[1]))).collect();
         if !v.is_empty() && i.get("fx").is_some() { i["more"] = json!(v) }
     }
+    let gives = Regex::new(r"^\+(\d+) (All|Arcane|Fire|Frost|Nature|Shadow) Resistances?").unwrap();
     for (n, t) in tips["sets"].as_object().into_iter().flatten() {
         for b in list(&t["b"]) {
+            // a resistance that wowsims' source does not show
+            if let Some(c) = gives.captures(text(&b[1])) {
+                let (v, all) = (c[1].parse::<f64>().unwrap_or(0.0), &c[2] == "All");
+                let st = &mut sets[n.as_str()][b[0].to_string()]["st"];
+                for k in RESIST.split(' ') { if (all || c[2].to_lowercase() == k) && st[k].is_null() { st[k] = json!(v) } }
+            }
             let Some(m) = more(text(&b[1])) else { continue };
             let st = sets[n.as_str()][b[0].to_string()]["st"].clone();
             // doubled there: as much again
@@ -467,6 +474,7 @@ fn bonus(ids: &[String], s: &Rows) -> Value {
             match text(&e["Aura"]) {
                 "A_MOD_ATTACK_POWER" => add("ap"),
                 "A_MOD_STAT" => for (k, a) in ATTR.iter().enumerate() { if mi == -1 || mi == k as i64 { add(a) } },
+                "A_MOD_RESISTANCE" => for (bit, k) in [(4, "fire"), (8, "nature"), (16, "frost"), (32, "shadow"), (64, "arcane")] { if mi & bit != 0 { add(k) } },
                 "A_MOD_HIT_CHANCE" => add("hitp"), "A_MOD_POWER_REGEN" => add("mp5"),
                 "A_MOD_CRIT_PCT" if class::SPELLS => { add("critp"); *st.entry("scritp").or_default() += bp }
                 "A_MOD_CRIT_PCT" | "A_MOD_WEAPON_CRIT_PERCENT" => add("critp"),

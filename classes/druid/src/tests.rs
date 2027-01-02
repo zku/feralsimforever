@@ -166,12 +166,36 @@ fn found(q: serde_json::Value) -> serde_json::Value {
     let id = crate::api::call("bulk", &q.to_string()).unwrap().unwrap()["id"].clone();
     loop { let v = crate::api::call(&format!("bulk/{id}"), "").unwrap().unwrap(); if v["done"] == true { return v } std::thread::sleep(std::time::Duration::from_millis(20)) }
 }
+/// A resistance counts from items, random suffixes, sets and enchants, and a search finds it among the enchants alone.
+#[test]
+fn resistances_can_be_asked_for() {
+    use serde_json::json;
+    let base = presets::default_setup();
+    let fire = |s: &Setup| Fighter::new(s).unwrap().sheet.resist[1];
+    let had = fire(&base);
+    let mut s = base.clone();
+    let cloak = crate::data::db().items.iter().find(|i| i.s == "back" && i.sfx.iter().any(|x| x.2.fire > 0.0)).unwrap();
+    let x = cloak.sfx.iter().find(|x| x.2.fire > 0.0).unwrap();
+    s.gear[3] = Gear::default();
+    let bare = fire(&s);
+    s.gear[3] = Gear { id: cloak.id, ench: 2619, sfx: x.0 };
+    assert_eq!(fire(&s), bare + cloak.st.fire + x.2.fire + 15.0);
+    let ask = |least: f64| found(json!({"setup": base, "mode": "picked", "pool": {"fixed": (0..NSLOT).collect::<Vec<_>>(), "enchants": true, "phase": 1}, "space": {"slots": vec![Vec::<u32>::new(); NSLOT], "talents": [], "apls": [], "free_talents": false, "free_numbers": false}, "fights": 4096, "must": {"stats": [["fire", least]]}}));
+    let r = ask(had + 50.0);
+    assert_eq!(r["error"], "");
+    for r in r["rows"].as_array().unwrap() {
+        let mut s = base.clone(); s.gear = serde_json::from_value(r["gear"].clone()).unwrap();
+        let ids = |s: &Setup| { let mut v: Vec<u32> = s.gear.iter().map(|g| g.id).collect(); v.sort(); v };
+        assert!(fire(&s) >= had + 50.0 && ids(&s) == ids(&base), "{} of {}, {:?}", fire(&s), had + 50.0, s.gear);
+    }
+    assert!(ask(had + 400.0)["error"].as_str().unwrap().contains("Fire Resistance"));
+}
 /// With rules, the climb still finds what trying everything finds, and everything it shows keeps them.
 #[test]
 fn rules_are_kept() {
     use serde_json::json;
     let base = presets::default_setup();
-    let mut sp = Pool { max_ilvl: 66, min_ilvl: 60, phase: 1, enchants: false, stamina: true, ..Default::default() }.space(&base);
+    let mut sp = Pool { max_ilvl: 66, min_ilvl: 60, phase: 1, enchants: false, also: 1, ..Default::default() }.space(&base);
     let b = Point::of(&base);
     // a few plain items with different amounts of Stamina in seven slots
     let sta = |g: &Gear| crate::data::db().item(g.id).map_or(0.0, |i| i.st.sta);

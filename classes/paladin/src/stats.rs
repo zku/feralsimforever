@@ -102,6 +102,8 @@ const UNDEAD: u32 = 8;
 /// What the character sheet would show, everything permanent included.
 #[derive(Clone, Copy, Debug, Default, Serialize)]
 pub struct Sheet {
+    /// arcane, fire, frost, nature, shadow: from items, sets and enchants alone
+    pub resist: [f64; 5],
     pub str: f64, pub agi: f64, pub sta: f64, pub int: f64, pub spi: f64, pub ap: f64, pub crit: f64, pub hit: f64, pub exp: f64, pub haste: f64,
     pub arp: f64, pub phys: f64, pub mana: f64, pub mp5: f64, pub weapon_min: f64, pub weapon_max: f64, pub speed: f64, pub skill: f64,
     /// Holy spells: damage, crit, hit, and casting speed
@@ -256,6 +258,7 @@ impl Fighter {
                 for f in &bo.fx { fx.push((format!("{n} ({need})"), f.clone(), false)) }
             } } }
         }
+        let resist = raw.resist();
         // consumables: of elixirs, scrolls and Jujus the strongest counts per stat, and of each kind of elixir, and of food and drinks, only one is active
         let mut elixir = St::default();
         let (mut potion, mut rune) = (None, None);
@@ -438,7 +441,7 @@ impl Fighter {
         let longest = |ms: f64| us(ms.clamp(0.0, 10_000.0) * 2e-3);
         let dmg = (1.0 + if two_handed { rank(&k.two_handed, t.r(11)) } else { 0.0 }) * versus;
         Ok(Fighter {
-            env, sheet: Sheet { str: f.str, agi: f.agi, sta: f.sta, int: f.int, spi: f.spi, ap: f.ap, crit: f.crit, hit: f.hit, exp: f.exp, haste: (f.haste - 1.0) * 100.0, arp: f.arp, phys: f.phys, mana: max_mana, mp5, weapon_min: wmin, weapon_max: wmax, speed, skill, sp: f.sp, scrit: f.scrit, shit: holy_hit, chaste: (f.chaste - 1.0) * 100.0 },
+            env, sheet: Sheet { resist, str: f.str, agi: f.agi, sta: f.sta, int: f.int, spi: f.spi, ap: f.ap, crit: f.crit, hit: f.hit, exp: f.exp, haste: (f.haste - 1.0) * 100.0, arp: f.arp, phys: f.phys, mana: max_mana, mp5, weapon_min: wmin, weapon_max: wmax, speed, skill, sp: f.sp, scrit: f.scrit, shit: holy_hit, chaste: (f.chaste - 1.0) * 100.0 },
             ap: f.ap as f32, sp: f.sp as f32, crit: base_crit as f32, rcrit: ranged_crit as f32, scrit: (f.scrit / 100.0) as f32, hit: (f.hit / 100.0) as f32, shit: (holy_hit / 100.0) as f32, ohit: (f.shit / 100.0) as f32, exp: (f.exp / 100.0) as f32, haste: f.haste as f32, chaste: f.chaste as f32, arp: f.arp as f32, phys: f.phys as f32, skill: skill as f32,
             wmin: wmin as f32, wmax: wmax as f32, speed: speed as f32, norm: if two_handed { 3.3 } else { 2.4 }, armed: weapon.is_some(),
             dmg: dmg as f32, vengeance: rank(&k.vengeance, t.r(14)) as f32, ground: rank(&k.ground, t.h(12)) as f32,

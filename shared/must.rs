@@ -3,7 +3,6 @@
 //! Talents, items and enchants are hard rules: a character that breaks one is never simulated. A stat that falls short
 //! costs DPS instead while the search climbs, because the way from one good character to the next often leads through one
 //! that is a little short; at the end only those that have enough count.
-pub use crate::class::{stat, STATS};
 use crate::data::db;
 use crate::search::{fits, legal, show, trees, Build, Point, Pool, Space, ONE_HAND, plain, POINTS, USEFUL};
 use crate::stats::{Gear, Setup, Sheet, Talents, NSLOT, SLOTS};
@@ -11,6 +10,10 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 use std::sync::atomic::{AtomicU64, Ordering::Relaxed};
 
+/// What can be asked for: name, in words, and how much one point of it is worth beside the others.
+pub fn stats() -> impl Iterator<Item = &'static (&'static str, &'static str, f64)> { crate::class::STATS.iter().chain(RESIST) }
+pub const RESIST: &[(&str, &str, f64)] = &[("arcane", "Arcane Resistance", 1.0), ("fire", "Fire Resistance", 1.0), ("frost", "Frost Resistance", 1.0), ("nature", "Nature Resistance", 1.0), ("shadow", "Shadow Resistance", 1.0)];
+fn stat(s: &Sheet, k: &str) -> f64 { RESIST.iter().position(|r| r.0 == k).map_or_else(|| crate::class::stat(s, k), |i| s.resist[i]) }
 #[derive(Clone, Default, Debug, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Must {
@@ -19,7 +22,7 @@ pub struct Must {
     pub items: Vec<u32>,
     /// slot and enchant
     pub enchants: Vec<(usize, u32)>,
-    /// name and the least of it, with all buffs in Cat Form
+    /// name and the least of it: with all buffs, but resistances from items and enchants alone
     pub stats: Vec<(String, f64)>,
 }
 /// The rules of one search, and the character it starts from: the base setup, changed until it keeps the hard rules.
@@ -33,7 +36,7 @@ impl Rules {
 }
 impl Must {
     pub fn is_empty(&self) -> bool { self.talents.is_empty() && self.items.is_empty() && self.enchants.is_empty() && self.stats.is_empty() }
-    fn short(&self, s: &Sheet) -> f64 { self.stats.iter().map(|(k, min)| (min - stat(s, k) - 1e-6).max(0.0) * STATS.iter().find(|x| x.0 == k).map_or(1.0, |x| x.2)).sum() }
+    fn short(&self, s: &Sheet) -> f64 { self.stats.iter().map(|(k, min)| (min - stat(s, k) - 1e-6).max(0.0) * stats().find(|x| x.0 == k).map_or(1.0, |x| x.2)).sum() }
     pub fn talents_ok(&self, t: &str) -> bool { self.talents.is_empty() || self.build_ok(&Talents::parse(t).0) }
     fn build_ok(&self, b: &Build) -> bool { self.talents.iter().all(|&(t, k, lo, hi)| (lo..=hi).contains(&b[t][k])) }
     /// Does this character keep the hard rules?
@@ -44,7 +47,7 @@ impl Must {
     pub fn check(&self) -> Result<(), String> {
         for &(t, k, lo, hi) in &self.talents { let x = trees().get(t).and_then(|x| x.t.get(k)).ok_or("no such talent")?; if lo as u32 > x.m || lo > hi { return Err(format!("{} cannot have {lo} points", x.n)) } }
         for &(k, e) in &self.enchants { if k >= NSLOT || db().enchant(e, crate::search::slot_name(k)).is_none() { return Err(format!("no such enchant for {}", SLOTS.get(k).unwrap_or(&"that slot"))) } }
-        for (k, _) in &self.stats { if !STATS.iter().any(|x| x.0 == k) { return Err(format!("no such stat: {k}")) } }
+        for (k, _) in &self.stats { if !stats().any(|x| x.0 == k) { return Err(format!("no such stat: {k}")) } }
         Ok(())
     }
     /// The rules a character does not keep, in words.
@@ -54,7 +57,7 @@ impl Must {
         for &(t, k, lo, hi) in &self.talents { let x = &trees()[t].t[k]; let n = b[t][k]; if n < lo { o.push(format!("{} at {lo} of {} (it has {n})", x.n, x.m)) } else if n > hi { o.push(if hi == 0 { format!("no {}", x.n) } else { format!("{} at {hi} at most", x.n) }) } }
         for id in &self.items { if !p.gear.iter().any(|g| g.id == *id) { o.push(d.item(*id).map_or(id.to_string(), |i| i.n.clone())) } }
         for &(k, e) in &self.enchants { if p.gear[k].ench != e { if let Some(e) = d.enchant(e, crate::search::slot_name(k)) { o.push(e.n.clone()) } } }
-        for (k, min) in &self.stats { let have = stat(s, k); if have < min - 1e-6 { let n = STATS.iter().find(|x| x.0 == k).map_or("", |x| x.1); o.push(format!("{min}{}{n} (it has {})", if n.starts_with('%') { "" } else { " " }, (have * 100.0).round() / 100.0)) } }
+        for (k, min) in &self.stats { let have = stat(s, k); if have < min - 1e-6 { let n = stats().find(|x| x.0 == k).map_or("", |x| x.1); o.push(format!("{min}{}{n} (it has {})", if n.starts_with('%') { "" } else { " " }, (have * 100.0).round() / 100.0)) } }
         o
     }
 

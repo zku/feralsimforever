@@ -214,8 +214,9 @@ const PAGES={}
 }
 const LAB=['Head','Neck','Shoulder','Back','Chest','Wrist','Hands','Waist','Legs','Feet','Ring 1','Ring 2','Trinket 1','Trinket 2','Main hand','Off hand',ME.slot16]
 const KIND=['head','neck','shoulder','back','chest','wrist','hands','waist','legs','feet','finger','finger','trinket','trinket','weapon','weapon','ranged']
-const SN={str:'Strength',agi:'Agility',sta:'Stamina',int:'Intellect',spi:'Spirit',ap:'attack power',hit:'hit rating',crit:'crit rating',haste:'haste rating',exp:'expertise rating',arp:'armor penetration',phys:'weapon damage',mp5:'mana per 5 s',hitp:'% hit',critp:'% crit',hastep:'% attack speed',expp:'% expertise',wskill:CAT?'feral skill':'weapon skill',sp:'spell power',holy:'Holy spell power',shitp:'% spell hit',scritp:'% spell crit',shastep:'% casting speed'}
-const stats=st=>Object.entries(st||{}).filter(([k,v])=>v&&SN[k]).map(([k,v])=>`${+(+v).toFixed(1)}${SN[k][0]=='%'?'':' '}${SN[k]}`).join(', ')
+const SN={str:'Strength',agi:'Agility',sta:'Stamina',int:'Intellect',spi:'Spirit',ap:'attack power',hit:'hit rating',crit:'crit rating',haste:'haste rating',exp:'expertise rating',arp:'armor penetration',phys:'weapon damage',mp5:'mana per 5 s',hitp:'% hit',critp:'% crit',hastep:'% attack speed',expp:'% expertise',wskill:CAT?'feral skill':'weapon skill',sp:'spell power',holy:'Holy spell power',shitp:'% spell hit',scritp:'% spell crit',shastep:'% casting speed',arcane:'Arcane Resistance',fire:'Fire Resistance',frost:'Frost Resistance',nature:'Nature Resistance',shadow:'Shadow Resistance'}
+const RESIST=['arcane','fire','frost','nature','shadow']
+const stats=st=>{const all=st?.fire&&RESIST.every(k=>st[k]==st.fire);return Object.entries(st||{}).filter(([k,v])=>v&&SN[k]&&!(all&&RESIST.includes(k))).map(([k,v])=>`${+(+v).toFixed(1)}${SN[k][0]=='%'?'':' '}${SN[k]}`).concat(all?`${st.fire} to all resistances`:[]).join(', ')}
 let DB,I={},T,INFO,S,U={tab:'Gear',slot:14,job:null,add:false}
 const EN=(id,k)=>DB.enchants.find(e=>e.id==id&&e.s==KIND[k])
 const two=id=>I[id]?.hand=='2h'
@@ -249,7 +250,7 @@ function tipItem(id,ench,k,sx,own){
   L.push(`<div class="two"><span>${i.hand?HANDS[i.hand]:i.s=='ranged'?ME.slot16:i.s[0].toUpperCase()+i.s.slice(1)}</span><span>${i.wt&&(ROGUE||i.hand!='oh'||i.wt=='Shield')?i.wt:['','Cloth','Leather','Mail','Plate'][x.a]||''}</span></div>`)
   if(i.wd&&i.dps)L.push(`<div class="two"><span>${i.wd[0]} to ${i.wd[1]} damage</span><span>Speed ${i.spd.toFixed(2)}</span></div>(${i.dps.toFixed(1)} damage per second)`)
   if(st.armor)L.push(`${st.armor} armor`)
-  for(const s of WHITE)if(st[s])L.push(`+${st[s]} ${SN[s]}`)
+  for(const s of WHITE)if(st[s])L.push(`+${st[s]} ${SN[s]}`);for(const s of RESIST)if(st[s])L.push(`+${st[s]} ${SN[s]}`)
   if(e)L.push(`<span class="g">${esc(ename(ench,k))}</span>`)
   if(x.r)L.push(`Requires level ${x.r}`)
   const eq=Object.entries(st).filter(([s,v])=>v&&SN[s]&&!WHITE.includes(s)&&s!='armor').map(([s,v])=>`+${+(+v).toFixed(1)}${SN[s][0]=='%'?'':' '}${SN[s]}`),fx=x.e||[]
@@ -1091,7 +1092,7 @@ const showWorth=()=>worth()?.then(()=>{if(U.tab=='Fight and buffs')paintWorth()}
 const phaseOf=()=>S.bulk.only?1:S.bulk.phase
 function bulkReq(){
   const B=S.bulk,g=S.setup.gear,enchants=B.enc!==false
-  const own=(id,k)=>{const o=I[id]?sfx(I[id]).map(x=>x[0]):[];if(id==g[k].id&&!o.includes(g[k].sfx))o.push(g[k].sfx);const e=!id?0:KIND[k]=='weapon'&&!two(id)&&EN(g[k].ench,14)?.two?2564:g[k].ench;return(o.length?o:[0]).map(x=>({id,ench:e,sfx:x}))}
+  const own=(id,k)=>{const o=I[id]?sfx(I[id]).map(x=>x[0]):[],add=x=>{if(x&&!o.includes(x))o.push(x)};add(S.sfx?.[id]);for(const x of I[id]?.sfx||[])if(B.must.stats.some(([s])=>RESIST.includes(s)&&x[2][s]))add(x[0]);if(id==g[k].id&&!o.includes(g[k].sfx))o.push(g[k].sfx);const e=!id?0:KIND[k]=='weapon'&&!two(id)&&EN(g[k].ench,14)?.two?2564:g[k].ench;return(o.length?o:[0]).map(x=>({id,ench:e,sfx:x}))}
   const slots=LAB.map((_,k)=>B.only&&B.slots[k].length&&!B.lock.includes(k)?[...new Set([g[k].id,...B.slots[k]])].flatMap(id=>own(id,k)):[])
   const space={slots,talents:[],apls:B.allrot?allRots():B.rot.length?[...new Set([S.setup.apl,...allRots().filter(t=>B.rot.includes(rotName(t)))])]:[],free_talents:B.free,free_numbers:B.num}
   return{...B.only?{mode:'picked',pool:{fixed:[...LAB.keys()],enchants,phase:phaseOf()}}:{mode:'best',pool:{max_ilvl:B.maxil,phase:B.phase,quality:B.quality||5,ban:B.ban,fixed:B.lock,enchants}},space,fights:B.fights,must:B.must}
@@ -1123,7 +1124,7 @@ function mustWire(){
   const fill=()=>{
     if(kind=='talents'){const[t,k]=a.value.split('.'),m=T[t].t[k].m;U.ruleT=T[t].t[k].n;b.innerHTML=[...Array(m)].map((_,i)=>m-i).map(n=>`<option value="${n}">${n==m?`${n} of ${m}`:`${n} of ${m} or more`}</option>`).join('')+'<option value="0">not taken</option>'}
     if(kind=='enchants'){const k=U.ruleK=+a.value,o=v=>v.filter(e=>e.ph<=phaseOf()).map(e=>`<option value="${e.id}">${esc(e.n)}${eStats(e)?': '+eStats(e):''}</option>`).join('');b.innerHTML=`${idleEnch(k).length?`<optgroup label="No DPS">${o(idleEnch(k))}</optgroup>`:''}<optgroup label="With DPS">${o(goodEnch(k))}</optgroup>`;const s=[...b.options].find(x=>/^Boots - Speed/.test(x.text));if(s)s.selected=true}
-    if(kind=='stats'){U.ruleS=a.value;const v=last?.sheet[a.value];$('#r3').textContent=v==null?'':`you have ${+v.toFixed(1)} with your buffs`}
+    if(kind=='stats'){U.ruleS=a.value;const n=RESIST.indexOf(a.value),v=n<0?last?.sheet[a.value]:last?.sheet.resist[n];$('#r3').textContent=v==null?'':n<0?`you have ${+v.toFixed(1)} with your buffs`:`you have ${v} from your items and enchants. Buffs like Gift of the Wild come on top and do not count here`}
   };fill();if(a.tagName=='SELECT')a.onchange=fill
   $('#rk').onchange=()=>{U.rule=$('#rk').value;open()}
   const add=()=>{

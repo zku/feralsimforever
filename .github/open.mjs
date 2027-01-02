@@ -120,6 +120,10 @@ try {
   need(await page.evaluate('!J.v.error&&J.v.rows.length>1&&J.v.rows.every(r=>r.gear[9].ench==8737)'), 'a search keeps its rules')
   need(await page.evaluate('J.v.rows.every(r=>r.gear.every((g,k)=>g.ench==S.setup.gear[k].ench||(EN(g.ench,k)?.ph||1)<=1))'), 'and takes no enchant that is not in the game yet')
   await page.evaluate("Object.assign(S.bulk,{lock:[],must:{talents:[],items:[],enchants:[],stats:[]}});addItems(DB.items.filter(i=>i.s=='trinket'&&i.ph<=1&&fits(i,12)&&i.id!=S.setup.gear[12].id&&i.id!=S.setup.gear[13].id).slice(0,3).map(i=>i.id));bulkTab()")
+  // a resistance: the dropdown has it, and it comes from the enchants if the items stay
+  await page.selectOption('#rk', 'stats'); await page.selectOption('#r1', 'fire'); need(/from your items and enchants/.test(await page.innerText('#r3')), 'resistances can be asked for'); await page.fill('#r2', '50'); await page.click('#radd')
+  await page.evaluate("S.bulk.lock=[...LAB.keys()].slice(0,10);save();bulkTab()"); await page.click('#run'); await page.waitForFunction('J?.v?.done', null, { timeout: 180000 })
+  need(await page.evaluate("!J.v.error&&J.v.rows.every(r=>r.gear.reduce((n,g,k)=>n+(I[g.id]?.st.fire||0)+(SF(g)?.[2].fire||0)+(EN(g.ench,k)?.st.fire||0),0)>=35)"), 'and the search finds them'); await page.evaluate("Object.assign(S.bulk,{lock:[],must:{talents:[],items:[],enchants:[],stats:[]}});bulkTab()")
   // what was chosen for all items does not go on working unseen once only the list counts
   await page.selectOption('#mph', '9'); await page.selectOption('#mph', 'list'); await page.check('#fe'); await page.click('#run')
   await page.waitForFunction('J?.v?.done', null, { timeout: 120000 })

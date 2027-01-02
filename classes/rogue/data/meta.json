@@ -1,8 +1,8 @@
 {
-  "format": 11,
-  "made": 1798839488,
+  "format": 12,
+  "made": 1798886445,
   "tags": {
-    "assets/database/db.json": "\"069f7e4d3e7a0f112613c301993d435ded9f96870804740a3588463c4a07a0cd\"",
+    "assets/database/db.json": "\"e838fa6113e4eb44cfe81579fa23a682568681ebd8ee9337bc36a1ef4059dafd\"",
     "assets/database/tooltips.json": "\"1667c189f03dcb087950baeecfe02d023097d361984263d4ca57a3bdaf73629b\"",
     "sim/common/forever/enchants.go": "\"2f1199c0171b33d28df3190055b09bb54aa763de6b8dc24c9c594a098bb1a71f\"",
     "sim/common/forever/enchants_auto_gen.go": "\"65f2ed67caa9d35e41f7c36593d3c16be66634379593a4e39cb17ac1e5864fa3\"",
