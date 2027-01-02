@@ -33,6 +33,7 @@ try {
   if (!cat) { await page.click(`#cls a:has-text("${tab}")`); await page.waitForURL(u => u.pathname.includes('/' + who)) }
   await page.waitForSelector('.dps', { timeout: 60000 }).catch(async () => { throw Error('no result: ' + await page.innerText('#tab')) })
   const first = await dps()
+  await page.evaluate('window.seek0=seekSets;seekSets=()=>{}') // the search for the best sets, behind the page, has its own test below and would only slow down the others
   need(first > 300, `the page opens and simulates: ${first} DPS`)
   await page.evaluate('S.setup.buffs.kings=false;changed()')
   const less = await dps()
@@ -75,6 +76,17 @@ try {
   need(await page.evaluate('S.setup.gear[0].id') == next && await page.locator(`#bags [data-own="${helm}"]`).count() == 1 && await page.locator(`#bags [data-own="${next}"]`).count() == 0, 'an item from the bags changes places with the worn one')
   await page.click('.slot[data-s="0"] .ic'); need(/^on your list/.test(await page.innerText(`#list [data-i="${helm}"] small`)) && (await page.innerText('.slot[data-s="0"] small')).startsWith('Head'), 'and the item list says what is yours')
   await page.evaluate(x => { S.setup = JSON.parse(x); S.bulk.slots = S.bulk.slots.map(() => []); S.bag = []; changed() }, before); await dps()
+  // gear sets: your own gear is kept, BiS does more than the set without raids, and the ranking knows both
+  await page.evaluate('seekSets=window.seek0||seekSets;S.setup.gear[4]={id:0,ench:0,sfx:0};changed()'); const own1 = await page.evaluate('JSON.stringify(S.setup.gear)')
+  await page.click('#nav button:has-text("Gear")'); await page.waitForFunction(cat ? "ownSet('bis')&&ownSet('early')" : "ownSet('bis')", null, { timeout: 400000 })
+  const seen = {}; for (const w of ['early', 'bis']) { await page.click(`[data-set=${w}]`); await dps(); seen[w] = await page.evaluate('last.dps') }
+  need(seen.bis > seen.early + 20 && await page.evaluate("S.setup.gear.every(g=>!g.id||canGet(I[g.id]))"), `BiS does ${seen.bis.toFixed(1)}, before raids ${seen.early.toFixed(1)}`)
+  need(await page.evaluate("setOf('early').every(g=>!g.id||I[g.id].from.some(w=>w[0]!='raid'&&w[0]!='pvp'))"), 'the set before raids has nothing from raids')
+  await page.click('[data-a=mine]'); await dps(); need(await page.evaluate('JSON.stringify(S.setup.gear)') == own1 && await page.evaluate('!S.set&&!S.mine'), 'and your own gear comes back')
+  await page.click('.slot[data-s="4"]'); await page.waitForFunction("bd2Slot==4&&Object.keys(BD2).length>5&&document.querySelector('.it .king')", null, { timeout: 120000 })
+  need(await page.evaluate("Object.values(BD2).every(d=>d<1.5)&&Object.values(D).some(d=>d>10)&&document.querySelectorAll('.it .king').length==1"), 'one chest is the best in the end, others help now')
+  await page.click('[data-by=bis]'); need(await page.evaluate("!!document.querySelector('.it[data-i]:not([data-i=\"0\"])').querySelector('.king')"), 'sorted by BiS the best is on top'); await page.click('[data-by=now]'); await page.evaluate('seekSets=()=>{}')
+  await page.evaluate(x => { S.setup = JSON.parse(x); changed() }, before); await dps()
   // talents: the crown is on the build that does the most, and a click gives what it says; a rotation of your own stays
   await page.click('#nav button:has-text("Talents")'); const builds = () => page.waitForFunction("BD.key==JSON.stringify({...S.setup,talents:0})&&simmed==JSON.stringify(S.setup)&&document.querySelector('.builds .king')", null, { timeout: 120000 })
   await builds(); need(await page.evaluate("(()=>{const v=[...document.querySelectorAll('[data-p]')].map(e=>[parseFloat(e.querySelector('i').textContent)||0,!!e.querySelector('.king svg')]),m=Math.max(...v.map(x=>x[0]));return v.every(x=>x[1]==(x[0]==m))})()"), 'the best build for the gear wears the crown')
@@ -122,7 +134,7 @@ try {
   await page.evaluate("Object.assign(S.bulk,{lock:[],must:{talents:[],items:[],enchants:[],stats:[]}});addItems(DB.items.filter(i=>i.s=='trinket'&&i.ph<=1&&fits(i,12)&&i.id!=S.setup.gear[12].id&&i.id!=S.setup.gear[13].id).slice(0,3).map(i=>i.id));bulkTab()")
   // a resistance: the dropdown has it, and it comes from the enchants if the items stay
   await page.selectOption('#rk', 'stats'); await page.selectOption('#r1', 'fire'); need(/from your items and enchants/.test(await page.innerText('#r3')), 'resistances can be asked for'); await page.fill('#r2', '50'); await page.click('#radd')
-  await page.evaluate("S.bulk.lock=[...LAB.keys()].slice(0,10);save();bulkTab()"); await page.click('#run'); await page.waitForFunction('J?.v?.done', null, { timeout: 180000 })
+  await page.evaluate("S.bulk.lock=[...LAB.keys()];save();bulkTab()"); await page.click('#run'); await page.waitForFunction('J?.v?.done', null, { timeout: 180000 })
   need(await page.evaluate("!J.v.error&&J.v.rows.every(r=>r.gear.reduce((n,g,k)=>n+(I[g.id]?.st.fire||0)+(SF(g)?.[2].fire||0)+(EN(g.ench,k)?.st.fire||0),0)>=35)"), 'and the search finds them'); await page.evaluate("Object.assign(S.bulk,{lock:[],must:{talents:[],items:[],enchants:[],stats:[]}});bulkTab()")
   // what was chosen for all items does not go on working unseen once only the list counts
   await page.selectOption('#mph', '9'); await page.selectOption('#mph', 'list'); await page.check('#fe'); await page.click('#run')

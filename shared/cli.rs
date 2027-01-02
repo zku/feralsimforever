@@ -90,6 +90,36 @@ pub fn run(a: &[String]) -> bool {
             for r in search::views(&rows, &b, 10) { println!("{:.2} ±{:.2}  vs base {:+.2} ±{:.2}  vs top {:+.2} ±{:.2} n {} {} {:?}", r.dps, r.se, r.vs_base, r.vs_base_se, r.vs_top, r.vs_top_se, r.fights, r.talents, r.gear.iter().map(|g| data::db().item(g.id).map_or("-".into(), |i| format!("{}+{}", i.n, g.ench))).collect::<Vec<_>>()) }
             let v = job.view.lock().unwrap(); println!("{} total {} s {:.1} fights {} built {}", v.phase, v.total, s.t0.elapsed().as_secs_f64(), job.fights.load(std::sync::atomic::Ordering::Relaxed), job.built.load(std::sync::atomic::Ordering::Relaxed));
         }
+        Some("sets") => { // sets [folder]: the best gear for each talent build, with raids and without, for the repository
+            use serde_json::{json, Value};
+            let of = |s: &Setup, early: bool| -> Result<(Vec<Gear>, f64), String> {
+                let q = json!({"setup": s, "mode": "best", "pool": {"phase": 1, "enchants": true, "side": 1, "early": early}, "space": {"slots": vec![Vec::<u8>::new(); NSLOT], "talents": [], "free_talents": false, "apls": presets::ROTATIONS.iter().filter(|r| r.0 != "Simple").map(|r| r.2).collect::<Vec<_>>()}, "fights": 8192});
+                let id = crate::api::call("bulk", &q.to_string()).unwrap()?["id"].clone();
+                loop {
+                    let v = crate::api::call(&format!("bulk/{id}"), "").unwrap()?;
+                    if v["done"] == true { if v["error"] != "" { return Err(v["error"].to_string()) } let r = &v["rows"][0]; return Ok((serde_json::from_value(r["gear"].clone()).unwrap(), r["dps"].as_f64().unwrap())) }
+                    std::thread::sleep(std::time::Duration::from_millis(50))
+                }
+            };
+            let mut all = serde_json::Map::new();
+            for (n, t) in presets::TALENTS {
+                let mut s = presets::default_setup(); s.talents = t.into();
+                let mut one = serde_json::Map::new();
+                for (k, early) in [("bis", false), ("early", true)] {
+                    let mut from = s.clone(); if early { for g in &mut from.gear { if data::db().item(g.id).map_or(false, |i| !i.can_get(1, true)) { *g = Gear::default() } } }
+                    // the weapons that the build needs, or else the strongest: without one nothing can be tried
+                    let pool = search::Pool { phase: 1, side: 1, early, ..Default::default() }; let sp = pool.space(&from);
+                    let dps = |g: &Gear| data::db().item(g.id).map_or(0.0, |i| i.dps);
+                    for k in [14, 15] { if from.gear[k].id == 0 && (k == 14 || class::DUAL) { let o = from.gear[14].id; if let Some(g) = sp.slots[k].iter().filter(|g| g.id != o).max_by(|a, b| dps(a).total_cmp(&dps(b))) { from.gear[k] = *g } } }
+                    let mut g = [Gear::default(); NSLOT]; g.copy_from_slice(&from.gear[..NSLOT]); from.gear = class::arm(g, t, &sp).to_vec();
+                    let (g, d) = of(&from, early).unwrap_or_else(|e| { eprintln!("{n}: {e}"); std::process::exit(1) });
+                    println!("{n}, {k}: {d:.1} DPS\n  {}", g.iter().filter_map(|g| data::db().item(g.id)).map(|i| i.n.as_str()).collect::<Vec<_>>().join(", "));
+                    one.insert(k.into(), Value::Array(g.iter().map(|g| json!([g.id, g.ench, g.sfx])).collect()));
+                }
+                all.insert(t.into(), Value::Object(one));
+            }
+            std::fs::write(format!("{}/sets.json", a.get(2).map_or(class::DATA, |s| s)), serde_json::to_string(&all).unwrap().replace("},\"", "},\n\"") + "\n").unwrap();
+        }
         Some("simple") => { // simple file.apl [setup.json]: the same rotation with fewer and fewer rules
             let mut base = load(a.get(3)); if let Some(f) = a.get(2) { base.apl = std::fs::read_to_string(f).unwrap() } let job = search::Job::default();
             let s = search::Search { base: &base, job: &job, seed: 1, keep: 50, goal: 0.05, t0: Instant::now(), rules: None };

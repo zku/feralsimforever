@@ -52,6 +52,10 @@ On your own computer `feralsim rogue speed` times a class against wowsims, and `
 
 `node .github/builds.mjs http://localhost:7391/ rogue` checks with a running program whether the presets on the tab *Talents* are still the best builds: for each way to play it looks for the best gear, and then for a better build among all that have its key talents. Worth doing when game data changes a talent or a rotation gets better. It takes up to ten minutes per class on two cores.
 
+## Gear sets
+
+`feralsim rogue sets` finds the best gear for each talent preset, with and without raids, and writes `classes/rogue/data/sets.json`. The page starts from it. GitHub runs it when it takes over new game data; run it yourself after you change a talent preset or a rotation.
+
 ## Tests
 
 `cargo test --release -p druid -p rogue -p paladin` runs them. On GitHub they run for every change (`.github/workflows/tests.yml`), side by side:

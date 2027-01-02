@@ -740,8 +740,9 @@ impl Space {
 #[derive(Clone, Deserialize)]
 #[serde(default)]
 pub struct Pool { pub max_ilvl: u32, pub min_ilvl: u32, pub phase: u32, pub quality: u32, pub ban: Vec<u32>, pub src: Vec<String>, pub enchants: bool, pub fixed: Vec<usize>, /// Stamina matters too
-    pub also: u8 }
-impl Default for Pool { fn default() -> Pool { Pool { max_ilvl: 999, min_ilvl: 0, phase: 9, quality: 5, ban: vec![], src: vec![], enchants: true, fixed: vec![], also: 0 } } }
+    pub also: u8, /// only what this side can get (1 Alliance, 2 Horde), and only without raids and PvP
+    pub side: u32, pub early: bool }
+impl Default for Pool { fn default() -> Pool { Pool { max_ilvl: 999, min_ilvl: 0, phase: 9, quality: 5, ban: vec![], src: vec![], enchants: true, fixed: vec![], also: 0, side: 0, early: false } } }
 pub fn slot_name(k: usize) -> &'static str { match k { 10 | 11 => "finger", 12 | 13 => "trinket", 14 | 15 => "weapon", _ => SLOTS[k] } }
 pub fn fits(i: &Item, k: usize) -> bool {
     let h = i.hand.as_deref();
@@ -768,7 +769,7 @@ impl Pool {
         let b = Point::of(base);
         for k in 0..NSLOT {
             if self.fixed.contains(&k) { continue }
-            let ok = |i: &Item| fits(i, k) && i.il <= self.max_ilvl && i.il >= self.min_ilvl && i.ph <= self.phase && i.q <= self.quality && !self.ban.contains(&i.id) && (self.src.is_empty() || self.src.iter().any(|s| i.src.contains(s.as_str())));
+            let ok = |i: &Item| fits(i, k) && i.il <= self.max_ilvl && i.il >= self.min_ilvl && i.ph <= self.phase && i.q <= self.quality && !self.ban.contains(&i.id) && (self.side == 0 && !self.early || i.can_get(self.side, self.early)) && (self.src.is_empty() || self.src.iter().any(|s| i.src.contains(s.as_str())));
             // an item with random suffixes is one candidate per suffix
             let v: Vec<(&Item, [f64; 20], bool, u32)> = d.items.iter().filter(|i| ok(i)).flat_map(|i| {
                 let special = !i.fx.is_empty() || class::DUAL && !i.skill.is_empty() || i.set.as_ref().map_or(false, |s| d.sets.get(s).map_or(false, |b| b.iter().any(|(_, b)| self.also > 1 || b.more())));

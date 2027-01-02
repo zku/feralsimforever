@@ -179,6 +179,8 @@ pub struct Item {
     pub q: u32,
     #[serde(default)] pub ph: u32,
     #[serde(default)] pub src: String,
+    /// every way to get it: see `ways` in convert.rs
+    #[serde(default)] pub from: Vec<Vec<serde_json::Value>>,
     #[serde(default)] pub ic: String,
     #[serde(default)] pub st: St,
     #[serde(default)] pub u: u32,
@@ -201,6 +203,17 @@ pub struct Item {
     #[serde(default)] pub note: String,
     /// weapon skill: kind of weapon and how much more
     #[serde(default)] pub skill: Vec<(String, f64)>,
+}
+/// Quests, places and reputations that take a raid: Onyxia's head, and the faction of the Barrow Deeps.
+const BY_RAID: [&str; 4] = ["For All To See", "Celebrating Good Times", "Onyxia's Lair", "The Watchers"];
+impl Item {
+    /// Whether a character of a side (1 Alliance, 2 Horde, 0 either) can get it, and if `early` without raids and PvP.
+    pub fn can_get(&self, side: u32, early: bool) -> bool {
+        let of = |w: &Vec<serde_json::Value>, k: usize| w.get(k).and_then(|v| v.as_u64()).map_or(true, |s| s == 0 || side == 0 || s == side as u64);
+        self.from.is_empty() && !early || self.from.iter().any(|w| match w[0].as_str() {
+            Some("raid") => !early, Some("pvp") => !early && of(w, 2), Some("quest" | "rep" | "sold") => of(w, 3) && !(early && w.iter().any(|v| v.as_str().map_or(false, |v| BY_RAID.contains(&v)))), _ => true,
+        })
+    }
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

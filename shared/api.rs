@@ -388,7 +388,7 @@ fn info() -> Value {
     json!({"class": crate::class::NAME, "slots": SLOTS, "races": RACES, "talents": presets::TALENTS.iter().zip(presets::BUILT_BY).map(|((n, t), by)| json!({"name": n, "talents": t, "source": by})).collect::<Vec<_>>(),
         "rotations": presets::ROTATIONS.iter().map(|(n, s, t)| json!({"name": n, "source": s, "text": t})).collect::<Vec<_>>(),
         "features": crate::apl::FEATURES.iter().map(|f| f.0).collect::<Vec<_>>(), "setup": presets::default_setup(), "useful": USEFUL, "mistakes": presets::MISTAKES, "stats": crate::must::stats().map(|x| [x.0, x.1]).collect::<Vec<_>>(),
-        "levels": presets::LEVELS.iter().map(|(n, lo, hi, s)| json!({"name": n, "react_min_ms": lo, "react_max_ms": hi, "slips": s})).collect::<Vec<_>>(), "made": data().meta.made, "cores": crate::work::cores()})
+        "levels": presets::LEVELS.iter().map(|(n, lo, hi, s)| json!({"name": n, "react_min_ms": lo, "react_max_ms": hi, "slips": s})).collect::<Vec<_>>(), "made": data().meta.made, "sets": presets::sets(), "cores": crate::work::cores()})
 }
 
 /// Answers one request of the page; None if it is not one of these.

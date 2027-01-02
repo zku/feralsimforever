@@ -20,6 +20,16 @@ The addon has [its own page](../addon/README.md).
 
 `Reset` at the top puts the whole character back to the defaults, or only its buffs, consumables and fight, and can be undone until the page is reloaded. The page keeps your last character between versions.
 
+Above your gear are four sets to switch between. **My gear** is yours; the others leave it alone, and a click brings it back.
+
+- **BiS**: the best of everything that is in the game now, raids and PvP ranks included.
+- **Before raids**: the best from dungeons, professions, reputation, quests, vendors and the world.
+- **wowsims**: the set that wowsims starts with, if it is not the same as *Before raids*.
+
+The first two are for your talents, race, buffs, rotation and boss. The page comes with a set for each talent build and shows it at once. Behind the page it then looks for what is better for you, and remembers it. What only the other faction can get is left out.
+
+The list of items has two numbers. **Now** is what an item changes if you put it on, with everything else as you wear it. **In BiS** is how far it is behind the best one for that slot once everything else is BiS too. So something can help now (+12) and still not be what you want in the end (−3), and what you wear can be the piece you keep, although others help more today. A crown is the best one; *as good* is less than 1 DPS behind. Of two rings or trinkets, an item takes the place of the one that is missed less. Click *Now* or *In BiS* to sort. Pieces of your BiS set have a gold frame in your gear and a crown on *Loot*.
+
 *Talents* starts with the best build for each way to play, such as Combat with Venom or Hemorrhage: those of wowsims, or a better one that this simulator found. Each shows its DPS with your gear and buffs, and the crown is on the one that does the most. The number is with the rotation that suits the build best, and a click sets both: each build says below its number which one. If you wrote or changed your rotation yourself, that one is used and stays.
 
 Icons are loaded by your browser from Wowhead's image server. Without internet the frames stay empty and everything else works. About 400 of the newest items have no icon in the data and show a typical one of their kind.

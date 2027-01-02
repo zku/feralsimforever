@@ -21,6 +21,9 @@ use crate::stats::{Encounter, Gear, Setup, Slips};
 pub const SETS: &[&[(u32, u32)]] = &[&[(226792, 1508), (19491, 904), (226790, 2488), (13340, 7667), (252484, 1891), (226788, 7656), (19049, 8206), (272396, 0), (15065, 1508), (226794, 1887), (19325, 0), (272408, 0), (13965, 0), (280065, 0), (19323, 1896), (0, 0), (220606, 0)]];
 pub fn cat_gear() -> Vec<Gear> { SETS[0].iter().map(|&(id, ench)| Gear { id, ench, sfx: 0 }).collect() }
 /// Items the game no longer has are left out.
+/// For each of the builds above the best gear there is and the best without raids, as `feralsim <class> sets` finds them for
+/// the default character. The page starts from them and looks for what is better for somebody's own race, buffs and boss.
+pub fn sets() -> serde_json::Value { serde_json::from_str(include_str!("../data/sets.json")).unwrap() }
 pub fn default_setup() -> Setup { Setup { gear: cat_gear().into_iter().map(|g| if crate::data::db().item(g.id).is_some() { g } else { Gear::default() }).collect(), apl: ADAPTIVE.into(), prowl: true, ..Default::default() } }
 
 /// How well someone plays: name, reaction time from and to (ms), and what goes wrong. The first is the default.

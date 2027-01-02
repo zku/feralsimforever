@@ -48,6 +48,11 @@ jobs:
           export FERALSIM_DIR="$RUNNER_TEMP/feralsim"
           { for c in druid rogue paladin; do echo "The $c:"; ./target/release/feralsim $c take; done; } | tee "$RUNNER_TEMP/changes.txt"
           if git diff --quiet -- classes; then echo "new=no" >> "$GITHUB_OUTPUT"; else echo "new=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: The best sets with the new data
+        if: steps.look.outputs.new == 'yes'
+        run: |
+          cargo build --release --locked
+          for c in druid rogue paladin; do ./target/release/feralsim $c sets; done
       # A changed game changes the DPS of the reference characters too. Then the newest wowsims simulates them again, and
       # this simulator has to agree with it on the new data.
       - name: Tests on the new data

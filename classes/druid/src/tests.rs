@@ -299,3 +299,15 @@ fn the_log_holds_all_damage() {
         }
     } }
 }
+/// The sets that the page starts with: for every build one, complete, allowed, and without raids where it says so.
+#[test]
+fn sets_can_be_worn() {
+    let all = presets::sets();
+    for (n, t) in presets::TALENTS { for (k, early) in [("bis", false), ("early", true)] {
+        let mut s = presets::default_setup(); s.talents = t.into();
+        s.gear = serde_json::from_value::<Vec<(u32, u32, u32)>>(all[t][k].clone()).unwrap_or_else(|e| panic!("{n}, {k}: {e}; run `feralsim <class> sets`")).into_iter().map(|(id, ench, sfx)| Gear { id, ench, sfx }).collect();
+        // new game data can take an item away; the page copes with that
+        for g in &s.gear { if let Some(i) = crate::data::db().item(g.id) { assert!(i.can_get(1, early), "{n}, {k}: {}", i.n) } }
+        if s.gear.iter().all(|g| g.id == 0 || crate::data::db().item(g.id).is_some()) { assert_eq!(gear_problem(&s), None, "{n}, {k}") }
+    } }
+}
