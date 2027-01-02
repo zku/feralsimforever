@@ -89,7 +89,7 @@ Where you can get something better than what you wear. The buttons at the top sw
 - Crafted items that only the crafter can wear say so. Reputation rewards, vendors and PvP gear of the other faction are left out.
 - An item with random suffixes ("of the Tiger") counts with its best one.
 
-Where items come from is from the data of wowsims/forever. Sonya Darkhallow's loot is in the Cache of the Warden there, Del'lynar Songwood's in Del'lynar's Effects. Items that it has no source for are missing here; *Find the best* tries them too.
+Where items come from is from the data of wowsims/forever. Items that it has no source for are missing here; *Find the best* tries them too.
 
 ## Raid
 

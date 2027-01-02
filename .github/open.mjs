@@ -42,6 +42,7 @@ try {
   // whom you fight and where: an item that is better against dwarves, by hand and with a boss
   const before = await page.evaluate('JSON.stringify(S.setup)')
   await page.click('#nav button:has-text("Fight and buffs")'); need(await page.locator('[data-boss]').count() == 24, 'every boss can be chosen')
+  need(await page.evaluate("RAIDS.slice(0,2).every(([,v])=>v.filter(b=>DB.items.some(i=>waysTo(i).some(w=>w[1]==''+b[0]))).length>=v.length-1)"), 'and the data knows what they drop')
   await page.evaluate("S.setup.gear[12]={id:11815,ench:0,sfx:0};S.setup.gear[13]={id:0,ench:0,sfx:0};changed()"); const plain = await dps()
   await page.selectOption('#mtype', '6'); await page.selectOption('#mkind', { label: 'Dwarf' }); const dwarf = await dps()
   need(dwarf > plain && (await page.innerText('#stronger')).includes('Hand of Justice'), `Hand of Justice is better against a dwarf: ${plain}, ${dwarf}`)

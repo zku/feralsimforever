@@ -619,7 +619,7 @@ function setOf(w){
   return v
 }
 /// Of an item without a known source nobody can say that it is only for the other side.
-const canGet=i=>!i.from?.length||waysTo(i).some(w=>w[0]!='quest'||!/\((Alliance|Horde)\)$/.test(w[2]))
+const canGet=i=>!i.from?.length||i.from.some(w=>{const s=w[w[0]=='pvp'?2:['quest','rep','sold'].includes(w[0])?3:9];return!s||s==mySide()})
 const sameSet=(a,b)=>!!a&&!!b&&lineUp(a,b).every((g,k)=>g.id==b[k].id&&g.ench==b[k].ench&&(g.sfx||0)==(b[k].sfx||0))
 /// The pieces of the best set there is.
 const bisIds=()=>new Set((setOf('bis')||[]).map(g=>g.id).filter(Boolean))
@@ -1308,7 +1308,8 @@ const SIDES=['','Alliance','Horde'],mySide=()=>RACE[S.setup.race][1]+1
 function waysTo(i){
   const o=[],foe=s=>s&&s!=mySide()
   for(const[k,a,b,c]of i.from||[]){
-    if(k=='raid'){const r=RAIDS.findIndex(x=>x[0]==b);if(r<0)continue;const n=a=='Trash'?-1-r:DROPPER[a]||RAIDS[r][1].find(x=>x[1]==a)?.[0];if(n)o.push([''+r,''+n,'']);continue}
+    if(k=='raid'){const r=RAIDS.findIndex(x=>x[0]==b);if(r<0)continue;// by its name, or the first word of it, which survives when the data calls a boss something a little different
+      const first=t=>t.split(/[ ,]/)[0],n=DROPPER[a]||(RAIDS[r][1].find(x=>x[1]==a)||RAIDS[r][1].find(x=>first(x[1])==first(a)&&first(a).length>4))?.[0]||-1-r;o.push([''+r,''+n,'']);continue}
     if(k=='dungeon')o.push([k,b,a]);else if(k=='world')o.push([k,b||'World drops',b?a:''])
     else if(k=='craft')o.push([k,a,b?`only for ${a}`:'']);else if(k=='quest')o.push([k,b||'Elsewhere',a+(foe(c)?` (${SIDES[c]})`:'')])
     else if(k=='rep'){if(!foe(c))o.push([k,a,b])}else if(k=='sold'){if(!foe(c))o.push([k,b||'Elsewhere',a])}
