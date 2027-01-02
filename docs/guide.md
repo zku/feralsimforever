@@ -74,7 +74,7 @@ Where you can get something better than what you wear. The buttons at the top sw
 
 - Every item you could get is tried on your character, with the enchant you wear in that slot: 128 fights each, 512 for what is not plainly worse, and 4,096 for what comes close to what you wear or is among the best for its slot. What is switched on goes first.
 - The items stand above their boss, dungeon, faction or profession, as high as the DPS they add. Below it stands how many of its items are better. Of dungeons, quest zones and so on, the 12 with the most to gain are shown.
-- The list below has the best item for each slot from everything that is switched on. Click a place for its items only. *I have it* wears an item and keeps the old one on your list.
+- The list below has everything better than what you wear from what is switched on, the best first, and where each item is from. Click a place for its items only. *I have it* wears an item and keeps the old one on your list.
 - Crafted items that only the crafter can wear say so. Reputation rewards, vendors and PvP gear of the other faction are left out.
 - An item with random suffixes ("of the Tiger") counts with its best one.
 
